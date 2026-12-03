@@ -20,6 +20,40 @@ export function asyncHandler(
   };
 }
 
+function handlePrismaKnownError(err: Prisma.PrismaClientKnownRequestError, res: Response): boolean {
+  switch (err.code) {
+    case "P2002": {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(", ") : "field";
+      res.status(409).json({
+        error: `A record with this ${target} already exists.`,
+      });
+      return true;
+    }
+    case "P2003":
+      res.status(400).json({
+        error: "Invalid relationship reference provided.",
+      });
+      return true;
+    case "P2025":
+      res.status(404).json({
+        error: "Requested record was not found.",
+      });
+      return true;
+    case "P1001":
+      res.status(503).json({
+        error: "PostgreSQL database is unreachable. Start PostgreSQL first.",
+      });
+      return true;
+    case "P2021":
+      res.status(503).json({
+        error: "Database tables are missing. Run Prisma migrations and seed.",
+      });
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function errorHandler(
   err: unknown,
   _req: Request,
@@ -42,22 +76,20 @@ export function errorHandler(
   if (err instanceof Prisma.PrismaClientInitializationError) {
     res.status(503).json({
       error:
-        "PostgreSQL database is unreachable. Start Docker/PostgreSQL and run db:push + db:seed.",
+        "PostgreSQL database is unreachable. Check DATABASE_URL and ensure Postgres is running.",
     });
     return;
   }
 
-  if (
-    err instanceof Prisma.PrismaClientKnownRequestError &&
-    (err.code === "P1001" || err.code === "P2021")
-  ) {
-    res.status(503).json({
-      error:
-        err.code === "P2021"
-          ? "Database tables are not created yet. Run npm run db:push && npm run db:seed."
-          : "PostgreSQL database is unreachable. Start Docker/PostgreSQL first.",
+  if (err instanceof Prisma.PrismaClientValidationError) {
+    res.status(400).json({
+      error: "Invalid database query payload.",
     });
     return;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (handlePrismaKnownError(err, res)) return;
   }
 
   console.error("Unhandled API error:", err);

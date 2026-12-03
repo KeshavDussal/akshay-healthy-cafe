@@ -16,7 +16,11 @@
     "format:check": "prettier --check \"client/src/**/*.{ts,tsx,css}\" \"server/src/**/*.ts\" \"server/prisma/**/*.ts\"",
     "db:generate": "npm --prefix server run db:generate",
     "db:push": "npm --prefix server run db:push",
-    "db:seed": "npm --prefix server run db:seed"
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:migrate:deploy": "npm --prefix server run db:migrate:deploy",
+    "db:migrate:status": "npm --prefix server run db:migrate:status",
+    "db:seed": "npm --prefix server run db:seed",
+    "db:studio": "npm --prefix server run db:studio"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

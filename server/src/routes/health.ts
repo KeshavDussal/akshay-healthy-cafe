@@ -1,25 +1,30 @@
 import { Router } from "express";
-import { prisma } from "../lib/prisma.js";
+import { checkDatabaseHealth } from "../lib/prisma.js";
 
 const router = Router();
 
 router.get("/", async (_req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({
-      status: "ok",
-      service: "akshav-cafe-api",
-      database: "connected",
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
+  const health = await checkDatabaseHealth();
+
+  if (!health.connected) {
     res.status(503).json({
       status: "degraded",
       service: "akshav-cafe-api",
       database: "disconnected",
-      message: error instanceof Error ? error.message : "Database unavailable",
+      latencyMs: health.latencyMs,
+      message: health.error ?? "Database unavailable",
+      timestamp: new Date().toISOString(),
     });
+    return;
   }
+
+  res.json({
+    status: "ok",
+    service: "akshav-cafe-api",
+    database: "connected",
+    latencyMs: health.latencyMs,
+    timestamp: new Date().toISOString(),
+  });
 });
 
 export default router;
