@@ -27,11 +27,11 @@ Built incrementally **one single feature at a time** (Frontend + Backend + Postg
 2. Configure environment files:
    - Copy `server/.env.example` to `server/.env`
    - Copy `client/.env.example` to `client/.env` (optional locally; Vite proxies `/api` to `127.0.0.1:4000`)
-3. Start PostgreSQL, push schema, and seed data:
+3. Start PostgreSQL, run migrations, and seed data:
    ```bash
    docker compose up -d
    npm run db:generate
-   npm run db:push
+   npm run db:migrate:deploy
    npm run db:seed
    ```
 4. Run both backend (`http://localhost:4000`) and frontend (`http://localhost:5173`):
@@ -45,6 +45,22 @@ Built incrementally **one single feature at a time** (Frontend + Backend + Postg
    npm run typecheck
    npm run build
    ```
+
+## Database Setup & Migrations (Prisma + PostgreSQL)
+- **Foundational Entities**:
+  - RBAC foundation: `Role`, `Permission`, `RolePermission`, `User`
+  - Feature 1 storefront: `Category`, `Product`, `ProductVariant`, `ProductAddon`, `OfferBanner`, `CustomerReview`, `DeliveryConfig`
+  - Future feature tables (`CustomerProfile`, `Address`, `Order`, `OrderItem`, `Payment`, `Coupon`, `InventoryItem`, `Subscription`, `PartyOrder`, `Expense`) will be added incrementally inside their respective feature branches.
+- **Connection & Error Handling**:
+  - [server/src/lib/prisma.ts](server/src/lib/prisma.ts) exports the singleton `prisma` client alongside `connectDatabase()`, `disconnectDatabase()`, and `checkDatabaseHealth()`.
+  - [server/src/index.ts](server/src/index.ts) verifies PostgreSQL connectivity before listening and gracefully disconnects on `SIGINT` / `SIGTERM`.
+  - [server/src/middleware/errorHandler.ts](server/src/middleware/errorHandler.ts) maps Prisma errors (`P2002`, `P2003`, `P2025`, `P1001`, `P2021`, initialization, and validation errors) to structured HTTP responses.
+- **Migration Commands**:
+  - Create & apply a new development migration: `npm run db:migrate`
+  - Apply existing migrations (CI / staging / production): `npm run db:migrate:deploy`
+  - Check migration sync status: `npm run db:migrate:status`
+  - Seed initial data: `npm run db:seed`
+  - Open Prisma Studio GUI: `npm run db:studio`
 
 ## Deployment Strategy (Hostinger Premium -> Hostinger VPS)
 

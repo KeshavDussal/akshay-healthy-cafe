@@ -61,9 +61,10 @@ jobs:
           npx prisma validate
           npm run db:generate
 
-      - name: Push schema & seed test PostgreSQL database
+      - name: Run Prisma migrations & seed test PostgreSQL database
         run: |
-          npm run db:push
+          npm run db:migrate:deploy
+          npm run db:migrate:status
           npm run db:seed
 
       - name: Lint & type-check Express server

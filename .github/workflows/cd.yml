@@ -106,14 +106,14 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Sync Prisma schema to production PostgreSQL
+      - name: Run Prisma migrations on production PostgreSQL
         working-directory: server
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
         if: env.DATABASE_URL != ''
         run: |
           npm ci
-          npx prisma db push
+          npx prisma migrate deploy
 
       - name: Trigger backend deploy webhook
         env:
