@@ -43,6 +43,11 @@ export default function Footer() {
                 Delivery Zones &amp; Timings
               </a>
             </li>
+            <li>
+              <Link to="/dev/components" className="hover:text-white">
+                UI Components Preview
+              </Link>
+            </li>
           </ul>
         </div>
 
