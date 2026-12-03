@@ -8,8 +8,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onSelect }: ProductCardProps) {
-  const defaultVariant =
-    product.variants.find((v) => v.isDefault) ?? product.variants[0];
+  const defaultVariant = product.variants.find((v) => v.isDefault) ?? product.variants[0];
 
   const sellingPrice =
     defaultVariant?.discountedPrice ??
@@ -67,9 +66,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <DietBadge dietType={product.dietType} />
-            <span className="text-xs font-medium text-ink-muted">
-              {product.category.name}
-            </span>
+            <span className="text-xs font-medium text-ink-muted">{product.category.name}</span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
             <Clock className="h-3.5 w-3.5 text-terracotta" />
@@ -81,9 +78,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
           {product.name}
         </h3>
 
-        <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">
-          {product.description}
-        </p>
+        <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{product.description}</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {product.ingredients.slice(0, 3).map((ing) => (
@@ -114,9 +109,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
           <div className="flex items-baseline gap-2">
             <span className="text-lg font-bold text-forest">₹{sellingPrice}</span>
             {hasDiscount && (
-              <span className="text-xs text-ink-muted line-through">
-                ₹{originalPrice}
-              </span>
+              <span className="text-xs text-ink-muted line-through">₹{originalPrice}</span>
             )}
             {defaultVariant && (
               <span className="text-xs text-ink-muted">/ {defaultVariant.label}</span>

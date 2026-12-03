@@ -18,16 +18,10 @@ export default function DietBadge({ dietType, showLabel = false }: DietBadgeProp
           isVeg ? "border-emerald-700" : "border-red-700"
         }`}
       >
-        <span
-          className={`h-2 w-2 rounded-full ${isVeg ? "bg-emerald-700" : "bg-red-700"}`}
-        />
+        <span className={`h-2 w-2 rounded-full ${isVeg ? "bg-emerald-700" : "bg-red-700"}`} />
       </span>
       {showLabel && (
-        <span
-          className={`text-xs font-semibold ${
-            isVeg ? "text-emerald-800" : "text-red-800"
-          }`}
-        >
+        <span className={`text-xs font-semibold ${isVeg ? "text-emerald-800" : "text-red-800"}`}>
           {isVeg ? "Pure Veg" : "Non-Veg"}
         </span>
       )}

@@ -16,8 +16,7 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
 
   useEffect(() => {
     if (!product) return;
-    const defaultVariant =
-      product.variants.find((v) => v.isDefault) ?? product.variants[0];
+    const defaultVariant = product.variants.find((v) => v.isDefault) ?? product.variants[0];
     setSelectedVariantId(defaultVariant?.id ?? "");
     setSelectedAddonIds([]);
     setQuantity(1);
@@ -92,11 +91,7 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
 
         <div className="grid md:grid-cols-12">
           <div className="relative aspect-[4/3] bg-oat-warm md:col-span-5 md:aspect-auto">
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
+            <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
           </div>
 
           <div className="p-6 sm:p-7 md:col-span-7">
@@ -123,9 +118,7 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
               {product.name}
             </h2>
 
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {product.description}
-            </p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{product.description}</p>
 
             {/* Nutrition & Prep Highlights */}
             <div className="mt-4 flex flex-wrap gap-3 rounded-xl border border-forest/10 bg-white px-4 py-3 text-xs">
@@ -241,9 +234,7 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="min-w-[2rem] text-center text-sm font-bold">
-                    {quantity}
-                  </span>
+                  <span className="min-w-[2rem] text-center text-sm font-bold">{quantity}</span>
                   <button
                     type="button"
                     aria-label="Increase quantity"
