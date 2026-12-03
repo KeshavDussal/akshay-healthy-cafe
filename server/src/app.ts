@@ -1,10 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { RoleCode } from "@prisma/client";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { PERMISSIONS } from "./lib/permissions.js";
+import { authenticate, requirePermission, requireRole } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import adminRouter from "./routes/admin.js";
+import authRouter from "./routes/auth.js";
 import healthRouter from "./routes/health.js";
 import storefrontRouter from "./routes/storefront.js";
 
@@ -26,8 +32,17 @@ export function createApp() {
     })
   );
   app.use(express.json());
+  app.use(cookieParser());
 
   app.use("/api/health", healthRouter);
+  app.use("/api/auth", authRouter);
+  app.use(
+    "/api/admin",
+    authenticate,
+    requireRole(RoleCode.ADMIN),
+    requirePermission(PERMISSIONS.ADMIN_ACCESS),
+    adminRouter
+  );
   app.use("/api", storefrontRouter);
 
   // Optional single-server static frontend serving (useful when migrating to Hostinger VPS)

@@ -8,6 +8,7 @@ async function main() {
 
   // 1. RBAC Permissions (expandable without rebuilding)
   const permissionDefs = [
+    { key: "admin:access", description: "Access owner/admin dashboard and admin APIs" },
     { key: "menu:read", description: "View public menu and product catalog" },
     { key: "menu:write", description: "Create, edit, and toggle products & categories" },
     { key: "orders:create", description: "Place food and subscription orders" },
@@ -15,6 +16,7 @@ async function main() {
     { key: "orders:manage", description: "Accept, prepare, dispatch, and refund orders" },
     { key: "inventory:manage", description: "Manage ingredient stock and wastage" },
     { key: "delivery:manage", description: "Configure delivery zones, hours, and fees" },
+    { key: "users:manage", description: "Manage customer accounts, roles, and permissions" },
     { key: "reports:view", description: "Access sales, profit margin, and P&L reports" },
   ];
 
@@ -28,7 +30,7 @@ async function main() {
     permissions.set(perm.key, record.id);
   }
 
-  // 2. RBAC Roles (Active: CUSTOMER, OWNER_ADMIN | Future-ready: KITCHEN_STAFF, DELIVERY_EXEC)
+  // 2. RBAC Roles (Active: CUSTOMER, ADMIN | Future-ready: KITCHEN_STAFF, DELIVERY_EXECUTIVE)
   const roleDefs: {
     code: RoleCode;
     name: string;
@@ -44,8 +46,8 @@ async function main() {
       permKeys: ["menu:read", "orders:create", "orders:read_own"],
     },
     {
-      code: RoleCode.OWNER_ADMIN,
-      name: "Owner / Super Admin",
+      code: RoleCode.ADMIN,
+      name: "Owner / Admin",
       description: "Full control over menu, orders, inventory, delivery, and reports",
       isActive: true,
       permKeys: permissionDefs.map((p) => p.key),
@@ -58,7 +60,7 @@ async function main() {
       permKeys: ["menu:read", "orders:manage", "inventory:manage"],
     },
     {
-      code: RoleCode.DELIVERY_EXEC,
+      code: RoleCode.DELIVERY_EXECUTIVE,
       name: "Delivery Executive",
       description: "Future role for last-mile delivery dispatch and status updates",
       isActive: false,
