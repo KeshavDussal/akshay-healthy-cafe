@@ -1,0 +1,123 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    name: Verify & Package Production Artifacts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build server bundle
+        working-directory: server
+        run: |
+          npm ci
+          npm run db:generate
+          npm run typecheck
+          npm run build
+
+      - name: Build client bundle
+        working-directory: client
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || '/api' }}
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Upload server release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: akshav-server-release
+          path: |
+            server/dist
+            server/prisma
+            server/package.json
+            server/package-lock.json
+          retention-days: 14
+
+      - name: Upload client release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: akshav-client-release
+          path: client/dist
+          retention-days: 14
+
+  deploy-frontend:
+    name: Deploy Frontend (Vercel)
+    needs: verify-and-package
+    if: ${{ vars.ENABLE_VERCEL_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Vercel CLI & deploy client
+        working-directory: client
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  deploy-backend:
+    name: Deploy Backend & Migrate DB
+    needs: verify-and-package
+    if: ${{ vars.ENABLE_BACKEND_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync Prisma schema to production PostgreSQL
+        working-directory: server
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        if: env.DATABASE_URL != ''
+        run: |
+          npm ci
+          npx prisma db push
+
+      - name: Trigger backend deploy webhook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+        if: env.DEPLOY_HOOK_URL != ''
+        run: |
+          curl -fsSL -X POST "$DEPLOY_HOOK_URL"

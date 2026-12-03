@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server-ci:
+    name: Backend (Express + Prisma + PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: akshav
+          POSTGRES_PASSWORD: akshav_ci_password
+          POSTGRES_DB: akshav_cafe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U akshav -d akshav_cafe_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://akshav:akshav_ci_password@127.0.0.1:5432/akshav_cafe_test?schema=public
+      PORT: 4000
+      CLIENT_ORIGIN: http://localhost:5173
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema & generate client
+        run: |
+          npx prisma validate
+          npm run db:generate
+
+      - name: Push schema & seed test PostgreSQL database
+        run: |
+          npm run db:push
+          npm run db:seed
+
+      - name: Type-check Express server
+        run: npm run typecheck
+
+      - name: Build Express server
+        run: npm run build
+
+      - name: Smoke test compiled Express API
+        run: |
+          node dist/index.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4000/api/health; then
+              break
+            fi
+            sleep 1
+          done
+
+          echo ""
+          curl -fsS http://127.0.0.1:4000/api/health | grep -q '"database":"connected"'
+          curl -fsS http://127.0.0.1:4000/api/home | grep -q '"categories"'
+          curl -fsS http://127.0.0.1:4000/api/products | grep -q '"avocado-toast"'
+          echo "API smoke test passed."
+
+  client-ci:
+    name: Frontend (React + TypeScript + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        run: npm ci
+
+      - name: Type-check React client
+        run: npm run typecheck
+
+      - name: Build Vite production bundle
+        run: npm run build
+
+      - name: Upload client build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: client/dist
+          retention-days: 7

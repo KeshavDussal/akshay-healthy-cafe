@@ -32,3 +32,11 @@ Built incrementally **one single feature at a time** (Frontend + Backend + Postg
    npm run dev:server
    npm run dev:client
    ```
+
+## CI/CD Pipeline (GitHub Actions)
+- **CI (`.github/workflows/ci.yml`)**: Runs on pushes to `main` / `feat/**` / `feature/**` and pull requests to `main`:
+  - `server-ci`: Starts a PostgreSQL 16 service container, validates and generates Prisma Client, pushes schema + seeds data, runs `tsc --noEmit` and `tsc`, and smoke-tests `/api/health`, `/api/home`, and `/api/products`.
+  - `client-ci`: Runs `tsc --noEmit`, builds the Vite production bundle, and uploads `client/dist`.
+- **CD (`.github/workflows/cd.yml`)**: Runs on pushes to `main` (and `workflow_dispatch`):
+  - Packages `akshav-server-release` and `akshav-client-release` build artifacts.
+  - Optional automated production deploys (set GitHub Repository Variables `ENABLE_VERCEL_DEPLOY=true` / `ENABLE_BACKEND_DEPLOY=true` and add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `PROD_DATABASE_URL`, `BACKEND_DEPLOY_HOOK_URL`, and `VITE_API_URL`).
