@@ -1,0 +1,16 @@
+{
+  "name": "akshav-healthy-cafe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Akshav Healthy Cafe — Home-Based Cloud Kitchen Storefront & Management System",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "db:generate": "npm --prefix server run db:generate",
+    "db:push": "npm --prefix server run db:push",
+    "db:seed": "npm --prefix server run db:seed"
+  }
+}

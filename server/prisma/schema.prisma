@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// RBAC Foundation (Active: CUSTOMER, OWNER_ADMIN | Future: STAFF, DELIVERY, etc.)
+// ============================================================================
+
+enum RoleCode {
+  CUSTOMER
+  OWNER_ADMIN
+  KITCHEN_STAFF
+  DELIVERY_EXEC
+  BUSINESS_MANAGER
+  MARKETING_MANAGER
+}
+
+enum DietType {
+  VEG
+  NON_VEG
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        RoleCode         @unique
+  name        String
+  description String?
+  isActive    Boolean          @default(true)
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique // e.g., "menu:read", "menu:write", "orders:manage"
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  fullName     String
+  email        String   @unique
+  phone        String?  @unique
+  passwordHash String
+  isBlocked    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ============================================================================
+// Feature 1: Storefront Home, Categories, Products, Variants, Add-ons & Config
+// ============================================================================
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id              String           @id @default(cuid())
+  categoryId      String
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name            String
+  slug            String           @unique
+  description     String
+  ingredients     String[]
+  dietType        DietType         @default(VEG)
+  imageUrl        String
+  basePrice       Int              // Stored in INR (whole rupees)
+  discountedPrice Int?
+  isAvailable     Boolean          @default(true)
+  isTodaysSpecial Boolean          @default(false)
+  isBestseller    Boolean          @default(false)
+  dailyStockLimit Int?
+  prepTimeMins    Int              @default(15)
+  calories        Int?
+  proteinGrams    Int?
+  variants        ProductVariant[]
+  addons          ProductAddon[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([categoryId])
+  @@index([dietType])
+  @@index([isTodaysSpecial])
+  @@index([isBestseller])
+}
+
+model ProductVariant {
+  id              String   @id @default(cuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label           String   // e.g., "50g", "100g", "2 pieces", "4 pieces"
+  price           Int
+  discountedPrice Int?
+  isDefault       Boolean  @default(false)
+  isAvailable     Boolean  @default(true)
+  sortOrder       Int      @default(0)
+
+  @@index([productId])
+}
+
+model ProductAddon {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name        String
+  price       Int
+  dietType    DietType @default(VEG)
+  isAvailable Boolean  @default(true)
+
+  @@index([productId])
+}
+
+model OfferBanner {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  title         String
+  subtitle      String
+  discountLabel String
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model CustomerReview {
+  id             String   @id @default(cuid())
+  customerName   String
+  location       String
+  rating         Int      @default(5)
+  comment        String
+  productOrdered String
+  isFeatured     Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model DeliveryConfig {
+  id                    String   @id @default("default")
+  cafeName              String   @default("Akshav Healthy Cafe")
+  tagline               String
+  serviceAreas          String[]
+  minOrderAmount        Int      @default(199)
+  deliveryFee           Int      @default(35)
+  freeDeliveryThreshold Int      @default(499)
+  operatingHours        String
+  estimatedDeliveryMins String
+  whatsappNumber        String
+  isAcceptingOrders     Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+}

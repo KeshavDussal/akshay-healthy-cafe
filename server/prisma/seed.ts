@@ -1,0 +1,533 @@
+import "dotenv/config";
+import { DietType, PrismaClient, RoleCode } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log("Seeding Akshav Healthy Cafe database...");
+
+  // 1. RBAC Permissions (expandable without rebuilding)
+  const permissionDefs = [
+    { key: "menu:read", description: "View public menu and product catalog" },
+    { key: "menu:write", description: "Create, edit, and toggle products & categories" },
+    { key: "orders:create", description: "Place food and subscription orders" },
+    { key: "orders:read_own", description: "Track and view own orders" },
+    { key: "orders:manage", description: "Accept, prepare, dispatch, and refund orders" },
+    { key: "inventory:manage", description: "Manage ingredient stock and wastage" },
+    { key: "delivery:manage", description: "Configure delivery zones, hours, and fees" },
+    { key: "reports:view", description: "Access sales, profit margin, and P&L reports" },
+  ];
+
+  const permissions = new Map<string, string>();
+  for (const perm of permissionDefs) {
+    const record = await prisma.permission.upsert({
+      where: { key: perm.key },
+      update: { description: perm.description },
+      create: perm,
+    });
+    permissions.set(perm.key, record.id);
+  }
+
+  // 2. RBAC Roles (Active: CUSTOMER, OWNER_ADMIN | Future-ready: KITCHEN_STAFF, DELIVERY_EXEC)
+  const roleDefs: {
+    code: RoleCode;
+    name: string;
+    description: string;
+    isActive: boolean;
+    permKeys: string[];
+  }[] = [
+    {
+      code: RoleCode.CUSTOMER,
+      name: "Customer",
+      description: "Places and tracks orders, subscriptions, and party bookings",
+      isActive: true,
+      permKeys: ["menu:read", "orders:create", "orders:read_own"],
+    },
+    {
+      code: RoleCode.OWNER_ADMIN,
+      name: "Owner / Super Admin",
+      description: "Full control over menu, orders, inventory, delivery, and reports",
+      isActive: true,
+      permKeys: permissionDefs.map((p) => p.key),
+    },
+    {
+      code: RoleCode.KITCHEN_STAFF,
+      name: "Kitchen Staff",
+      description: "Future role for kitchen preparation and stock updates",
+      isActive: false,
+      permKeys: ["menu:read", "orders:manage", "inventory:manage"],
+    },
+    {
+      code: RoleCode.DELIVERY_EXEC,
+      name: "Delivery Executive",
+      description: "Future role for last-mile delivery dispatch and status updates",
+      isActive: false,
+      permKeys: ["orders:manage"],
+    },
+  ];
+
+  for (const r of roleDefs) {
+    const role = await prisma.role.upsert({
+      where: { code: r.code },
+      update: { name: r.name, description: r.description, isActive: r.isActive },
+      create: { code: r.code, name: r.name, description: r.description, isActive: r.isActive },
+    });
+
+    for (const key of r.permKeys) {
+      const permId = permissions.get(key);
+      if (permId) {
+        await prisma.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: permId } },
+          update: {},
+          create: { roleId: role.id, permissionId: permId },
+        });
+      }
+    }
+  }
+
+  // 3. Delivery Availability Config
+  await prisma.deliveryConfig.upsert({
+    where: { id: "default" },
+    update: {
+      cafeName: "Akshav Healthy Cafe",
+      tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
+      serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
+      minOrderAmount: 199,
+      deliveryFee: 35,
+      freeDeliveryThreshold: 499,
+      operatingHours: "7:30 AM – 10:30 PM Daily",
+      estimatedDeliveryMins: "30–40 mins",
+      whatsappNumber: "+91 98765 43210",
+      isAcceptingOrders: true,
+    },
+    create: {
+      id: "default",
+      cafeName: "Akshav Healthy Cafe",
+      tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
+      serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
+      minOrderAmount: 199,
+      deliveryFee: 35,
+      freeDeliveryThreshold: 499,
+      operatingHours: "7:30 AM – 10:30 PM Daily",
+      estimatedDeliveryMins: "30–40 mins",
+      whatsappNumber: "+91 98765 43210",
+      isAcceptingOrders: true,
+    },
+  });
+
+  // 4. Categories
+  const categoryDefs = [
+    {
+      name: "Healthy Breakfast",
+      slug: "healthy-breakfast",
+      description: "Cold-pressed olive oil sourdough toasts and morning protein bowls.",
+      imageUrl: "/images/hero-cafe.jpg",
+      sortOrder: 1,
+    },
+    {
+      name: "Healthy Pizza",
+      slug: "healthy-pizza",
+      description: "Stone-baked multigrain & millet sourdough crusts topped with fresh farm produce.",
+      imageUrl: "/images/pizza-classic.jpg",
+      sortOrder: 2,
+    },
+    {
+      name: "Healthy Shakes",
+      slug: "healthy-shakes",
+      description: "Thick, naturally sweetened smoothies blended with roasted nuts and seeds.",
+      imageUrl: "/images/shake-berry.jpg",
+      sortOrder: 3,
+    },
+    {
+      name: "Healthy Snacks",
+      slug: "healthy-snacks",
+      description: "Small-batch A2 ghee-roasted makhana and crunchy chana-coconut bites.",
+      imageUrl: "/images/snack-makhana.jpg",
+      sortOrder: 4,
+    },
+  ];
+
+  const categoryMap = new Map<string, string>();
+  for (const cat of categoryDefs) {
+    const created = await prisma.category.upsert({
+      where: { slug: cat.slug },
+      update: cat,
+      create: cat,
+    });
+    categoryMap.set(cat.slug, created.id);
+  }
+
+  // 5. Products, Variants & Add-ons
+  const productsData = [
+    {
+      slug: "avocado-toast",
+      categorySlug: "healthy-breakfast",
+      name: "Smashed Avocado Multigrain Toast",
+      description:
+        "Creamy Hass avocado whipped with cold-pressed lemon juice, toasted pumpkin seeds, and house chili oil over artisan multigrain sourdough.",
+      ingredients: [
+        "Hass Avocado",
+        "Multigrain Sourdough",
+        "Extra Virgin Olive Oil",
+        "Pumpkin Seeds",
+        "Microgreens",
+        "Himalayan Pink Salt",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/hero-cafe.jpg",
+      basePrice: 249,
+      discountedPrice: 219,
+      isAvailable: true,
+      isTodaysSpecial: true,
+      isBestseller: true,
+      dailyStockLimit: 25,
+      prepTimeMins: 12,
+      calories: 320,
+      proteinGrams: 11,
+      variants: [
+        { label: "2 pieces", price: 249, discountedPrice: 219, isDefault: true, sortOrder: 1 },
+        { label: "4 pieces", price: 449, discountedPrice: 399, isDefault: false, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Organic Poached Egg", price: 45, dietType: DietType.NON_VEG },
+        { name: "Extra Feta & Cherry Tomatoes", price: 55, dietType: DietType.VEG },
+        { name: "Roasted Chia & Flax Topping", price: 25, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "farmhouse-healthy-pizza",
+      categorySlug: "healthy-pizza",
+      name: "Farmhouse Whole-Wheat Pizza",
+      description:
+        "Zero-maida whole-wheat & ragi crust topped with slow-simmered San Marzano tomato passata, roasted bell peppers, zucchini, sweet corn, and light mozzarella.",
+      ingredients: [
+        "Whole-Wheat & Ragi Crust",
+        "House Tomato Passata",
+        "Bell Peppers",
+        "Broccoli & Corn",
+        "Low-Fat Mozzarella",
+        "Fresh Basil",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/pizza-classic.jpg",
+      basePrice: 329,
+      discountedPrice: 289,
+      isAvailable: true,
+      isTodaysSpecial: false,
+      isBestseller: true,
+      dailyStockLimit: 20,
+      prepTimeMins: 22,
+      calories: 460,
+      proteinGrams: 19,
+      variants: [
+        { label: "2 pieces (6-inch Personal)", price: 219, discountedPrice: 189, isDefault: false, sortOrder: 1 },
+        { label: "4 pieces (9-inch Regular)", price: 329, discountedPrice: 289, isDefault: true, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Extra Artisanal Mozzarella", price: 60, dietType: DietType.VEG },
+        { name: "Black Olives & Jalapeños", price: 40, dietType: DietType.VEG },
+        { name: "Cold-Pressed Garlic Herb Drizzle", price: 25, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "paneer-onion-healthy-pizza",
+      categorySlug: "healthy-pizza",
+      name: "Paneer & Caramelized Onion Pizza",
+      description:
+        "High-protein malai paneer cubes tossed in roasted cumin & oregano over our multigrain millet crust with crisp red onions and fresh coriander.",
+      ingredients: [
+        "Multigrain Millet Crust",
+        "Fresh Malai Paneer",
+        "Red Onions",
+        "House Tomato Sauce",
+        "Oregano & Chili Flakes",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/bowl-fresh.jpg",
+      basePrice: 349,
+      discountedPrice: 299,
+      isAvailable: true,
+      isTodaysSpecial: true,
+      isBestseller: false,
+      dailyStockLimit: 18,
+      prepTimeMins: 22,
+      calories: 510,
+      proteinGrams: 26,
+      variants: [
+        { label: "2 pieces (6-inch Personal)", price: 239, discountedPrice: 199, isDefault: false, sortOrder: 1 },
+        { label: "4 pieces (9-inch Regular)", price: 349, discountedPrice: 299, isDefault: true, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Extra 50g Grilled Paneer", price: 65, dietType: DietType.VEG },
+        { name: "Roasted Garlic Dip", price: 30, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "chicken-healthy-pizza",
+      categorySlug: "healthy-pizza",
+      name: "Herb-Grilled Chicken Sourdough Pizza",
+      description:
+        "Lean rosemary-grilled chicken breast, pickled red onions, cherry tomatoes, and fresh cilantro over a thin fermented whole-grain crust.",
+      ingredients: [
+        "Fermented Whole-Grain Crust",
+        "Grilled Chicken Breast",
+        "Red Onions",
+        "Fresh Cilantro",
+        "Light Mozzarella",
+        "Smoked Paprika",
+      ],
+      dietType: DietType.NON_VEG,
+      imageUrl: "/images/pizza-farmhouse.jpg",
+      basePrice: 389,
+      discountedPrice: 349,
+      isAvailable: true,
+      isTodaysSpecial: false,
+      isBestseller: true,
+      dailyStockLimit: 15,
+      prepTimeMins: 24,
+      calories: 540,
+      proteinGrams: 34,
+      variants: [
+        { label: "2 pieces (6-inch Personal)", price: 269, discountedPrice: 239, isDefault: false, sortOrder: 1 },
+        { label: "4 pieces (9-inch Regular)", price: 389, discountedPrice: 349, isDefault: true, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Double Chicken Topping", price: 85, dietType: DietType.NON_VEG },
+        { name: "Jalapeño & Mint Yogurt Dip", price: 35, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "banana-peanut-butter-dryfruit-shake",
+      categorySlug: "healthy-shakes",
+      name: "Banana Peanut Butter Dryfruit Shake",
+      description:
+        "Velvety pre/post-workout shake blended with ripe Elaichi bananas, house-ground unsweetened peanut butter, soaked almonds, walnuts, and Medjool dates.",
+      ingredients: [
+        "Ripe Banana",
+        "Unsweetened Peanut Butter",
+        "Soaked Almonds & Walnuts",
+        "Medjool Dates",
+        "A2 Milk / Almond Milk",
+        "Roasted Chia Seeds",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/shake-banana.jpg",
+      basePrice: 199,
+      discountedPrice: 179,
+      isAvailable: true,
+      isTodaysSpecial: true,
+      isBestseller: true,
+      dailyStockLimit: 30,
+      prepTimeMins: 8,
+      calories: 380,
+      proteinGrams: 18,
+      variants: [
+        { label: "300ml Regular", price: 199, discountedPrice: 179, isDefault: true, sortOrder: 1 },
+        { label: "450ml Protein Large", price: 269, discountedPrice: 239, isDefault: false, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Switch to Almond Milk (Dairy-Free)", price: 40, dietType: DietType.VEG },
+        { name: "1 Scoop Unflavored Whey Protein", price: 75, dietType: DietType.VEG },
+        { name: "Extra Roasted Dryfruit Garnish", price: 45, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "ghee-roasted-makhana",
+      categorySlug: "healthy-snacks",
+      name: "A2 Ghee Roasted Makhana",
+      description:
+        "Hand-picked Mithila fox nuts slow-roasted in pure Bilona A2 cow ghee with cracked Tellicherry black pepper and Himalayan pink salt. Light, crisp, and zero palm oil.",
+      ingredients: [
+        "Organic Phool Makhana",
+        "Bilona A2 Cow Ghee",
+        "Himalayan Pink Salt",
+        "Cracked Black Pepper",
+        "Roasted Cumin",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/snack-makhana.jpg",
+      basePrice: 149,
+      discountedPrice: 129,
+      isAvailable: true,
+      isTodaysSpecial: false,
+      isBestseller: true,
+      dailyStockLimit: 40,
+      prepTimeMins: 10,
+      calories: 180,
+      proteinGrams: 6,
+      variants: [
+        { label: "50g", price: 149, discountedPrice: 129, isDefault: true, sortOrder: 1 },
+        { label: "100g", price: 279, discountedPrice: 239, isDefault: false, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Peri-Peri Herb Dusting", price: 15, dietType: DietType.VEG },
+        { name: "Glass Jar Gift Packaging", price: 40, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "chana-coconut-snacks",
+      categorySlug: "healthy-snacks",
+      name: "Roasted Chana & Toasted Coconut Mix",
+      description:
+        "Crunchy dry-roasted Bengal gram tossed with crisp cold-pressed coconut chips, curry leaves, roasted sesame, and mild jaggery-spice glaze.",
+      ingredients: [
+        "Dry-Roasted Chana",
+        "Toasted Coconut Chips",
+        "Fresh Curry Leaves",
+        "White Sesame Seeds",
+        "Rock Salt & Turmeric",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/snack-popped.jpg",
+      basePrice: 139,
+      discountedPrice: 119,
+      isAvailable: true,
+      isTodaysSpecial: false,
+      isBestseller: false,
+      dailyStockLimit: 35,
+      prepTimeMins: 10,
+      calories: 210,
+      proteinGrams: 11,
+      variants: [
+        { label: "50g", price: 139, discountedPrice: 119, isDefault: true, sortOrder: 1 },
+        { label: "100g", price: 259, discountedPrice: 219, isDefault: false, sortOrder: 2 },
+      ],
+      addons: [
+        { name: "Extra Roasted Peanuts (25g)", price: 25, dietType: DietType.VEG },
+        { name: "Resealable Kraft Travel Pouch", price: 20, dietType: DietType.VEG },
+      ],
+    },
+  ];
+
+  for (const item of productsData) {
+    const categoryId = categoryMap.get(item.categorySlug);
+    if (!categoryId) continue;
+
+    const existing = await prisma.product.findUnique({ where: { slug: item.slug } });
+    if (existing) {
+      await prisma.product.update({
+        where: { id: existing.id },
+        data: {
+          categoryId,
+          name: item.name,
+          description: item.description,
+          ingredients: item.ingredients,
+          dietType: item.dietType,
+          imageUrl: item.imageUrl,
+          basePrice: item.basePrice,
+          discountedPrice: item.discountedPrice,
+          isAvailable: item.isAvailable,
+          isTodaysSpecial: item.isTodaysSpecial,
+          isBestseller: item.isBestseller,
+          dailyStockLimit: item.dailyStockLimit,
+          prepTimeMins: item.prepTimeMins,
+          calories: item.calories,
+          proteinGrams: item.proteinGrams,
+        },
+      });
+    } else {
+      await prisma.product.create({
+        data: {
+          categoryId,
+          slug: item.slug,
+          name: item.name,
+          description: item.description,
+          ingredients: item.ingredients,
+          dietType: item.dietType,
+          imageUrl: item.imageUrl,
+          basePrice: item.basePrice,
+          discountedPrice: item.discountedPrice,
+          isAvailable: item.isAvailable,
+          isTodaysSpecial: item.isTodaysSpecial,
+          isBestseller: item.isBestseller,
+          dailyStockLimit: item.dailyStockLimit,
+          prepTimeMins: item.prepTimeMins,
+          calories: item.calories,
+          proteinGrams: item.proteinGrams,
+          variants: { create: item.variants },
+          addons: { create: item.addons },
+        },
+      });
+    }
+  }
+
+  // 6. Active Offers & Discounts
+  const offers = [
+    {
+      code: "AKSHAV15",
+      title: "15% Off Your First Healthy Order",
+      subtitle: "Valid on orders above ₹299 across Breakfast, Pizzas & Shakes",
+      discountLabel: "15% OFF",
+      sortOrder: 1,
+    },
+    {
+      code: "SNACKPACK",
+      title: "Save ₹60 on Twin 100g Snack Jars",
+      subtitle: "Mix & match Ghee Roasted Makhana and Chana Coconut Snacks",
+      discountLabel: "FLAT ₹60 OFF",
+      sortOrder: 2,
+    },
+    {
+      code: "FREEDEL",
+      title: "Complimentary Home Delivery",
+      subtitle: "Automatic free delivery on all fresh kitchen orders above ₹499",
+      discountLabel: "FREE DELIVERY",
+      sortOrder: 3,
+    },
+  ];
+
+  for (const offer of offers) {
+    await prisma.offerBanner.upsert({
+      where: { code: offer.code },
+      update: offer,
+      create: offer,
+    });
+  }
+
+  // 7. Customer Reviews (idempotent reset on empty)
+  const reviewCount = await prisma.customerReview.count();
+  if (reviewCount === 0) {
+    await prisma.customerReview.createMany({
+      data: [
+        {
+          customerName: "Priya Nair",
+          location: "Indiranagar",
+          rating: 5,
+          comment:
+            "Finally a healthy pizza that doesn't feel soggy or heavy! The Paneer & Onion pizza on millet crust arrived piping hot in 28 minutes.",
+          productOrdered: "Paneer & Caramelized Onion Pizza",
+          isFeatured: true,
+        },
+        {
+          customerName: "Siddharth Rao",
+          location: "Koramangala",
+          rating: 5,
+          comment:
+            "I order the Banana Peanut Butter Dryfruit Shake and Ghee Roasted Makhana every week. Clean ingredients, no sugar crash, and feels homemade.",
+          productOrdered: "Banana Peanut Butter Dryfruit Shake",
+          isFeatured: true,
+        },
+        {
+          customerName: "Neha Kulkarni",
+          location: "HSR Layout",
+          rating: 5,
+          comment:
+            "The Smashed Avocado Toast is crisp even after delivery because of how thoughtfully they pack the toppings separately. My morning staple!",
+          productOrdered: "Smashed Avocado Multigrain Toast",
+          isFeatured: true,
+        },
+      ],
+    });
+  }
+
+  console.log("Seed completed successfully!");
+}
+
+main()
+  .catch((err) => {
+    console.error("Seed error:", err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
