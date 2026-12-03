@@ -7,7 +7,7 @@ export default tseslint.config(
   { ignores: ["dist", "node_modules"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended, eslintConfigPrettier],
-    files: ["src/**/*.ts", "prisma/**/*.ts"],
+    files: ["src/**/*.ts", "prisma/**/*.ts", "tests/**/*.ts"],
     languageOptions: {
       ecmaVersion: 2022,
       globals: globals.node,
