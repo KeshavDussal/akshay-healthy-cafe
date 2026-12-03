@@ -41,7 +41,8 @@ export function errorHandler(
 
   if (err instanceof Prisma.PrismaClientInitializationError) {
     res.status(503).json({
-      error: "PostgreSQL database is unreachable. Start Docker/PostgreSQL and run db:push + db:seed.",
+      error:
+        "PostgreSQL database is unreachable. Start Docker/PostgreSQL and run db:push + db:seed.",
     });
     return;
   }

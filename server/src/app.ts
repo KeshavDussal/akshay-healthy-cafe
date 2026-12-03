@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -5,11 +8,15 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import healthRouter from "./routes/health.js";
 import storefrontRouter from "./routes/storefront.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export function createApp() {
   const app = express();
 
-  const clientOrigin =
-    process.env.CLIENT_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173";
+  // Trust reverse proxy headers (Hostinger / Nginx / Render / Railway)
+  app.set("trust proxy", 1);
+
+  const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173";
 
   app.use(helmet());
   app.use(
@@ -23,8 +30,27 @@ export function createApp() {
   app.use("/api/health", healthRouter);
   app.use("/api", storefrontRouter);
 
-  app.use((_req, res) => {
+  // Optional single-server static frontend serving (useful when migrating to Hostinger VPS)
+  if (process.env.SERVE_CLIENT === "true") {
+    const clientDistPath = path.resolve(__dirname, "../../client/dist");
+    if (fs.existsSync(clientDistPath)) {
+      app.use(express.static(clientDistPath));
+      app.get("/{*splat}", (req, res, next) => {
+        if (req.path.startsWith("/api")) {
+          next();
+          return;
+        }
+        res.sendFile(path.join(clientDistPath, "index.html"));
+      });
+    }
+  }
+
+  app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API route not found" });
+  });
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: "Route not found" });
   });
 
   app.use(errorHandler);

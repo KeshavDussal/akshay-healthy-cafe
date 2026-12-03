@@ -5,9 +5,10 @@
 Built incrementally **one single feature at a time** (Frontend + Backend + PostgreSQL/Prisma DB).
 
 ## Architecture
-- **Frontend (`client/`)**: React + TypeScript + Vite + Tailwind CSS
+- **Frontend (`client/`)**: React + TypeScript + Vite + Tailwind CSS + React Router
 - **Backend (`server/`)**: Node.js + Express + TypeScript + Zod + Prisma ORM
 - **Database (`docker-compose.yml`)**: PostgreSQL 16 with RBAC-ready schema (`Role`, `Permission`, `RolePermission`, `User`)
+- **Code Quality**: ESLint 9 + Prettier + strict TypeScript across both `client/` and `server/`
 
 ## Implemented Features
 - **Feature 1 — Storefront Home & Menu Catalogue**:
@@ -16,27 +17,53 @@ Built incrementally **one single feature at a time** (Frontend + Backend + Postg
   - Express API: `GET /api/health`, `GET /api/home`, `GET /api/categories`, `GET /api/products`, `GET /api/products/:slug`
   - Storefront Home Page (`/`) & Filterable Menu Catalogue (`/menu`) with Product Detail & Customization Modal
 
-## Local Setup
-1. Start PostgreSQL:
+## Local Setup & Scripts
+1. Install dependencies in root, `server/`, and `client/`:
+   ```bash
+   npm install
+   npm --prefix server install
+   npm --prefix client install
+   ```
+2. Configure environment files:
+   - Copy `server/.env.example` to `server/.env`
+   - Copy `client/.env.example` to `client/.env` (optional locally; Vite proxies `/api` to `127.0.0.1:4000`)
+3. Start PostgreSQL, push schema, and seed data:
    ```bash
    docker compose up -d
-   ```
-2. Push Prisma schema & seed database:
-   ```bash
    npm run db:generate
    npm run db:push
    npm run db:seed
    ```
-3. Run backend (`http://localhost:4000`) and frontend (`http://localhost:5173`):
+4. Run both backend (`http://localhost:4000`) and frontend (`http://localhost:5173`):
    ```bash
-   npm run dev:server
-   npm run dev:client
+   npm run dev
+   ```
+5. Quality checks:
+   ```bash
+   npm run lint
+   npm run format:check
+   npm run typecheck
+   npm run build
    ```
 
+## Deployment Strategy (Hostinger Premium -> Hostinger VPS)
+
+### Phase 1: Hostinger Website Premium (Affordable Initial Plan)
+Hostinger's Website Premium shared plan serves static sites (`public_html/`) via Apache/LiteSpeed without native PostgreSQL or persistent Node.js daemons:
+1. Host **PostgreSQL** on an affordable managed Postgres tier (e.g., Neon or Supabase) and the **Express API (`server/`)** on Render/Railway (or a low-cost Node host), setting `CLIENT_ORIGIN=https://yourdomain.com`.
+2. Build the frontend with your production API URL:
+   ```bash
+   VITE_API_URL=https://api.yourdomain.com/api npm run build:client
+   ```
+3. Upload the contents of `client/dist/` (which automatically includes `client/public/.htaccess` for React Router SPA fallback) into Hostinger's `public_html/`.
+
+### Phase 2: Migrating to Hostinger VPS (When Traffic Grows)
+1. Provision PostgreSQL 16 + Node 22 + PM2 + Nginx on your Hostinger VPS.
+2. Point `server/.env` `DATABASE_URL` to your VPS PostgreSQL instance and run `npx prisma db push`.
+3. Either serve `client/dist/` directly via Nginx reverse-proxying `/api` to `127.0.0.1:4000`, or set `SERVE_CLIENT=true` in `server/.env` to serve both API and static frontend from Express (`node server/dist/index.js`).
+
 ## CI/CD Pipeline (GitHub Actions)
-- **CI (`.github/workflows/ci.yml`)**: Runs on pushes to `main` / `feat/**` / `feature/**` and pull requests to `main`:
-  - `server-ci`: Starts a PostgreSQL 16 service container, validates and generates Prisma Client, pushes schema + seeds data, runs `tsc --noEmit` and `tsc`, and smoke-tests `/api/health`, `/api/home`, and `/api/products`.
-  - `client-ci`: Runs `tsc --noEmit`, builds the Vite production bundle, and uploads `client/dist`.
-- **CD (`.github/workflows/cd.yml`)**: Runs on pushes to `main` (and `workflow_dispatch`):
-  - Packages `akshav-server-release` and `akshav-client-release` build artifacts.
-  - Optional automated production deploys (set GitHub Repository Variables `ENABLE_VERCEL_DEPLOY=true` / `ENABLE_BACKEND_DEPLOY=true` and add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `PROD_DATABASE_URL`, `BACKEND_DEPLOY_HOOK_URL`, and `VITE_API_URL`).
+- **CI (`.github/workflows/ci.yml`)**: Runs on pushes to `main`, `feat/**`, `feature/**`, and pull requests to `main`:
+  - `server-ci`: PostgreSQL 16 service container, `prisma validate`, `db:generate`, `db:push`, `db:seed`, `lint`, `format:check`, `typecheck`, `build`, and live API smoke tests.
+  - `client-ci`: `lint`, `format:check`, `typecheck`, `build`, and `client-dist` artifact upload.
+- **CD (`.github/workflows/cd.yml`)**: Builds and packages release artifacts on `main`, with optional environment-gated deploy hooks.

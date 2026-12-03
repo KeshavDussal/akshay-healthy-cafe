@@ -34,16 +34,10 @@ export default function Navbar() {
           <NavLink to="/menu" className={linkClass}>
             Menu
           </NavLink>
-          <span
-            className="cursor-not-allowed text-sm text-ink-muted/60"
-            title="Coming in V2"
-          >
+          <span className="cursor-not-allowed text-sm text-ink-muted/60" title="Coming in V2">
             Subscriptions
           </span>
-          <span
-            className="cursor-not-allowed text-sm text-ink-muted/60"
-            title="Coming in V2"
-          >
+          <span className="cursor-not-allowed text-sm text-ink-muted/60" title="Coming in V2">
             Party Orders
           </span>
           <a href="/#delivery" className="text-sm font-medium text-ink-muted hover:text-forest">
@@ -88,19 +82,10 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-t border-forest/10 bg-oat px-4 py-4 md:hidden">
           <nav className="flex flex-col gap-3">
-            <NavLink
-              to="/"
-              end
-              className={linkClass}
-              onClick={() => setMobileOpen(false)}
-            >
+            <NavLink to="/" end className={linkClass} onClick={() => setMobileOpen(false)}>
               Home
             </NavLink>
-            <NavLink
-              to="/menu"
-              className={linkClass}
-              onClick={() => setMobileOpen(false)}
-            >
+            <NavLink to="/menu" className={linkClass} onClick={() => setMobileOpen(false)}>
               Menu &amp; Catalogue
             </NavLink>
             <a

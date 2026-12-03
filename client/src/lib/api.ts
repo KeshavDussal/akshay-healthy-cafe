@@ -2,9 +2,25 @@ import type { CategorySummary, DietType, HomePayload, Product } from "../types/s
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
 
-async function request<T>(path: string): Promise<T> {
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { Accept: "application/json" },
+    credentials: "include",
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...init.headers,
+    },
   });
 
   if (!response.ok) {
@@ -13,20 +29,35 @@ async function request<T>(path: string): Promise<T> {
       const body = (await response.json()) as { error?: string };
       if (body.error) message = body.error;
     } catch {
-      // ignore non-JSON body
+      // ignore non-JSON error bodies
     }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
 
   return response.json() as Promise<T>;
 }
 
+export const api = {
+  get: <T>(path: string) => apiRequest<T>(path, { method: "GET" }),
+  post: <T>(path: string, body?: unknown) =>
+    apiRequest<T>(path, {
+      method: "POST",
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }),
+  patch: <T>(path: string, body?: unknown) =>
+    apiRequest<T>(path, {
+      method: "PATCH",
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }),
+  delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
+};
+
 export function fetchHome(): Promise<HomePayload> {
-  return request<HomePayload>("/home");
+  return api.get<HomePayload>("/home");
 }
 
 export function fetchCategories(): Promise<CategorySummary[]> {
-  return request<CategorySummary[]>("/categories");
+  return api.get<CategorySummary[]>("/categories");
 }
 
 export interface ProductQueryParams {
@@ -46,9 +77,9 @@ export function fetchProducts(params: ProductQueryParams = {}): Promise<Product[
   if (params.availableOnly) qs.set("availableOnly", "true");
 
   const queryStr = qs.toString();
-  return request<Product[]>(`/products${queryStr ? `?${queryStr}` : ""}`);
+  return api.get<Product[]>(`/products${queryStr ? `?${queryStr}` : ""}`);
 }
 
 export function fetchProductBySlug(slug: string): Promise<Product> {
-  return request<Product>(`/products/${encodeURIComponent(slug)}`);
+  return api.get<Product>(`/products/${encodeURIComponent(slug)}`);
 }

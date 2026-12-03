@@ -30,9 +30,7 @@ export default function HomePage() {
       .then((res) => setData(res))
       .catch((err: unknown) => {
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not reach the Akshav Healthy Cafe API."
+          err instanceof Error ? err.message : "Could not reach the Akshav Healthy Cafe API."
         );
       })
       .finally(() => setLoading(false));
@@ -68,8 +66,8 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-oat/80 sm:text-lg">
-              Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough
-              and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and
+              Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and
+              millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and
               delivered warm to your door.
             </p>
 
@@ -152,9 +150,7 @@ export default function HomePage() {
             </span>
             <span>
               Min order:{" "}
-              <strong className="text-ink">
-                ₹{data?.deliveryConfig?.minOrderAmount ?? 199}
-              </strong>
+              <strong className="text-ink">₹{data?.deliveryConfig?.minOrderAmount ?? 199}</strong>
             </span>
             <span>{data?.deliveryConfig?.operatingHours ?? "7:30 AM – 10:30 PM Daily"}</span>
           </div>
@@ -171,9 +167,9 @@ export default function HomePage() {
                   Backend API / PostgreSQL not connected yet ({error})
                 </h2>
                 <p className="mt-1 text-xs text-amber-900">
-                  Start PostgreSQL (<code>docker compose up -d</code>), push &amp; seed the schema
-                  (<code>npm run db:push &amp;&amp; npm run db:seed</code>), and start the
-                  Express server (<code>npm run dev:server</code>).
+                  Start PostgreSQL (<code>docker compose up -d</code>), push &amp; seed the schema (
+                  <code>npm run db:push &amp;&amp; npm run db:seed</code>), and start the Express
+                  server (<code>npm run dev:server</code>).
                 </p>
               </div>
               <button
@@ -325,11 +321,7 @@ export default function HomePage() {
 
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {data.todaysSpecials.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onSelect={setSelectedProduct}
-                  />
+                  <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
                 ))}
               </div>
             </div>
@@ -356,11 +348,7 @@ export default function HomePage() {
 
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {data.bestsellers.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onSelect={setSelectedProduct}
-                />
+                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
             </div>
           </section>
@@ -384,7 +372,10 @@ export default function HomePage() {
                     className="flex flex-col justify-between rounded-2xl border border-forest/10 bg-oat p-6"
                   >
                     <div>
-                      <div className="flex gap-1 text-terracotta" aria-label={`${review.rating} stars`}>
+                      <div
+                        className="flex gap-1 text-terracotta"
+                        aria-label={`${review.rating} stars`}
+                      >
                         {Array.from({ length: review.rating }).map((_, idx) => (
                           <Star key={idx} className="h-4 w-4 fill-current" />
                         ))}
@@ -407,10 +398,7 @@ export default function HomePage() {
         </>
       )}
 
-      <ProductDetailModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+      <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }

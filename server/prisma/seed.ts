@@ -127,7 +127,8 @@ async function main() {
     {
       name: "Healthy Pizza",
       slug: "healthy-pizza",
-      description: "Stone-baked multigrain & millet sourdough crusts topped with fresh farm produce.",
+      description:
+        "Stone-baked multigrain & millet sourdough crusts topped with fresh farm produce.",
       imageUrl: "/images/pizza-classic.jpg",
       sortOrder: 2,
     },
@@ -220,8 +221,20 @@ async function main() {
       calories: 460,
       proteinGrams: 19,
       variants: [
-        { label: "2 pieces (6-inch Personal)", price: 219, discountedPrice: 189, isDefault: false, sortOrder: 1 },
-        { label: "4 pieces (9-inch Regular)", price: 329, discountedPrice: 289, isDefault: true, sortOrder: 2 },
+        {
+          label: "2 pieces (6-inch Personal)",
+          price: 219,
+          discountedPrice: 189,
+          isDefault: false,
+          sortOrder: 1,
+        },
+        {
+          label: "4 pieces (9-inch Regular)",
+          price: 329,
+          discountedPrice: 289,
+          isDefault: true,
+          sortOrder: 2,
+        },
       ],
       addons: [
         { name: "Extra Artisanal Mozzarella", price: 60, dietType: DietType.VEG },
@@ -254,8 +267,20 @@ async function main() {
       calories: 510,
       proteinGrams: 26,
       variants: [
-        { label: "2 pieces (6-inch Personal)", price: 239, discountedPrice: 199, isDefault: false, sortOrder: 1 },
-        { label: "4 pieces (9-inch Regular)", price: 349, discountedPrice: 299, isDefault: true, sortOrder: 2 },
+        {
+          label: "2 pieces (6-inch Personal)",
+          price: 239,
+          discountedPrice: 199,
+          isDefault: false,
+          sortOrder: 1,
+        },
+        {
+          label: "4 pieces (9-inch Regular)",
+          price: 349,
+          discountedPrice: 299,
+          isDefault: true,
+          sortOrder: 2,
+        },
       ],
       addons: [
         { name: "Extra 50g Grilled Paneer", price: 65, dietType: DietType.VEG },
@@ -288,8 +313,20 @@ async function main() {
       calories: 540,
       proteinGrams: 34,
       variants: [
-        { label: "2 pieces (6-inch Personal)", price: 269, discountedPrice: 239, isDefault: false, sortOrder: 1 },
-        { label: "4 pieces (9-inch Regular)", price: 389, discountedPrice: 349, isDefault: true, sortOrder: 2 },
+        {
+          label: "2 pieces (6-inch Personal)",
+          price: 269,
+          discountedPrice: 239,
+          isDefault: false,
+          sortOrder: 1,
+        },
+        {
+          label: "4 pieces (9-inch Regular)",
+          price: 389,
+          discountedPrice: 349,
+          isDefault: true,
+          sortOrder: 2,
+        },
       ],
       addons: [
         { name: "Double Chicken Topping", price: 85, dietType: DietType.NON_VEG },
@@ -323,7 +360,13 @@ async function main() {
       proteinGrams: 18,
       variants: [
         { label: "300ml Regular", price: 199, discountedPrice: 179, isDefault: true, sortOrder: 1 },
-        { label: "450ml Protein Large", price: 269, discountedPrice: 239, isDefault: false, sortOrder: 2 },
+        {
+          label: "450ml Protein Large",
+          price: 269,
+          discountedPrice: 239,
+          isDefault: false,
+          sortOrder: 2,
+        },
       ],
       addons: [
         { name: "Switch to Almond Milk (Dairy-Free)", price: 40, dietType: DietType.VEG },

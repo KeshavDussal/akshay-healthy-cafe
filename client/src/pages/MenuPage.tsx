@@ -21,9 +21,7 @@ export default function MenuPage() {
   const [dietFilter, setDietFilter] = useState<DietType | "">(
     (searchParams.get("diet") as DietType) ?? ""
   );
-  const [specialOnly, setSpecialOnly] = useState<boolean>(
-    searchParams.get("special") === "true"
-  );
+  const [specialOnly, setSpecialOnly] = useState<boolean>(searchParams.get("special") === "true");
   const [searchText, setSearchText] = useState<string>(searchParams.get("search") ?? "");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
@@ -223,19 +221,12 @@ export default function MenuPage() {
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onSelect={setSelectedProduct}
-            />
+            <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
           ))}
         </div>
       )}
 
-      <ProductDetailModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+      <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }
