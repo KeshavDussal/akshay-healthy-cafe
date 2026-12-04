@@ -1,5 +1,6 @@
 import { Router } from "express";
 import adminCategoriesRouter from "./adminCategories.js";
+import adminDeliverySettingsRouter from "./adminDeliverySettings.js";
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.get("/status", (req, res) => {
 });
 
 router.use("/categories", adminCategoriesRouter);
+router.use("/delivery-settings", adminDeliverySettingsRouter);
 
 export default router;

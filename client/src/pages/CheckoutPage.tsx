@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Store,
   Truck,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -31,7 +32,11 @@ import { useToast } from "../hooks/useToast";
 import { createCustomerAddress } from "../lib/authApi";
 import { fetchCheckoutSummary, submitCheckoutSession } from "../lib/checkoutApi";
 import type { AddressPayload } from "../types/auth";
-import type { CheckoutSessionConfirmation, CheckoutSummaryResponse } from "../types/checkout";
+import type {
+  CheckoutSessionConfirmation,
+  CheckoutSummaryResponse,
+  FulfillmentType,
+} from "../types/checkout";
 
 const LABEL_PRESETS = ["Home", "Work", "Other"] as const;
 const INSTRUCTION_CHIPS = [
@@ -56,6 +61,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>("DELIVERY");
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedSlot, setSelectedSlot] = useState<string>("ASAP");
@@ -90,29 +96,42 @@ export default function CheckoutPage() {
       .then((res) => {
         setSummary(res);
 
+        const initialFulfillment: FulfillmentType =
+          res.savedDraft?.fulfillmentType === "PICKUP" && res.fulfillmentOptions.pickupEnabled
+            ? "PICKUP"
+            : res.fulfillmentOptions.deliveryEnabled
+              ? "DELIVERY"
+              : "PICKUP";
+        setFulfillmentType(initialFulfillment);
+
+        const serviceableAddresses = res.addresses.filter((a) => a.isServiceable);
+        const preferredPool =
+          serviceableAddresses.length > 0 ? serviceableAddresses : res.addresses;
         const defaultAddr =
           (res.savedDraft?.addressId
-            ? res.addresses.find((a) => a.id === res.savedDraft?.addressId)
+            ? preferredPool.find((a) => a.id === res.savedDraft?.addressId)
             : undefined) ??
-          res.addresses.find((a) => a.isDefault) ??
-          res.addresses[0];
+          preferredPool.find((a) => a.isDefault) ??
+          preferredPool[0];
         setSelectedAddressId(defaultAddr?.id ?? "");
 
-        const validDates = new Set(res.deliveryDates.map((d) => d.date));
+        const openDates = res.deliveryDates.filter((d) => d.isOpen);
+        const validOpenSet = new Set(openDates.map((d) => d.date));
         const initialDate =
-          res.savedDraft?.deliveryDate && validDates.has(res.savedDraft.deliveryDate)
+          res.savedDraft?.deliveryDate && validOpenSet.has(res.savedDraft.deliveryDate)
             ? res.savedDraft.deliveryDate
-            : (res.deliveryDates[0]?.date ?? "");
+            : (openDates[0]?.date ?? res.deliveryDates[0]?.date ?? "");
         setSelectedDate(initialDate);
 
         const dateMeta = res.deliveryDates.find((d) => d.date === initialDate);
+        const activeSlots = res.deliverySlots.filter((s) => s.isActive !== false);
         const initialSlot =
           res.savedDraft?.deliverySlot &&
-          (res.savedDraft.deliverySlot !== "ASAP" || dateMeta?.isToday)
+          activeSlots.some(
+            (s) => s.id === res.savedDraft?.deliverySlot && (!s.sameDayOnly || dateMeta?.isToday)
+          )
             ? res.savedDraft.deliverySlot
-            : dateMeta?.isToday
-              ? "ASAP"
-              : (res.deliverySlots.find((s) => !s.sameDayOnly)?.id ?? "MORNING_08_10");
+            : (activeSlots.find((s) => !s.sameDayOnly || dateMeta?.isToday)?.id ?? "");
         setSelectedSlot(initialSlot);
 
         setDeliveryInstructions(res.defaultDeliveryInstructions ?? "");
@@ -132,14 +151,40 @@ export default function CheckoutPage() {
     [summary, selectedDate]
   );
 
+  const selectedAddress = useMemo(
+    () => summary?.addresses.find((a) => a.id === selectedAddressId),
+    [summary, selectedAddressId]
+  );
+
+  const livePricing = useMemo(() => {
+    if (!summary) return null;
+    const base = summary.pricing;
+    const isPickup = fulfillmentType === "PICKUP";
+    const isFreeDelivery = isPickup || base.subtotal >= base.freeDeliveryThreshold;
+    const deliveryFee =
+      base.subtotal === 0 || isPickup || isFreeDelivery ? 0 : base.standardDeliveryFee;
+    return {
+      ...base,
+      fulfillmentType,
+      isFreeDelivery,
+      amountToFreeDelivery: isPickup ? 0 : Math.max(0, base.freeDeliveryThreshold - base.subtotal),
+      deliveryFee,
+      payableTotal: base.subtotal + deliveryFee,
+    };
+  }, [summary, fulfillmentType]);
+
   const handleDateSelect = (isoDate: string) => {
+    const meta = summary?.deliveryDates.find((d) => d.date === isoDate);
+    if (!meta?.isOpen) return;
+
     setConfirmation(null);
     setSubmitError(null);
     setSelectedDate(isoDate);
 
-    const meta = summary?.deliveryDates.find((d) => d.date === isoDate);
-    if (!meta?.isToday && selectedSlot === "ASAP") {
-      const nextValid = summary?.deliverySlots.find((s) => !s.sameDayOnly)?.id ?? "MORNING_08_10";
+    const currentSlotObj = summary?.deliverySlots.find((s) => s.id === selectedSlot);
+    if (currentSlotObj?.sameDayOnly && !meta.isToday) {
+      const nextValid =
+        summary?.deliverySlots.find((s) => s.isActive !== false && !s.sameDayOnly)?.id ?? "";
       setSelectedSlot(nextValid);
     }
   };
@@ -155,7 +200,7 @@ export default function CheckoutPage() {
       landmark: "",
       city: "Bengaluru",
       state: "Karnataka",
-      pincode: "",
+      pincode: summary?.deliveryConfig.servicePincodes[0] ?? "",
       deliveryNotes: "",
       isDefault: (summary?.addresses.length ?? 0) === 0,
     });
@@ -226,26 +271,36 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
-    if (!summary) return;
+    if (!summary || !livePricing) return;
     setSubmitError(null);
     setConfirmation(null);
 
-    if (!selectedAddressId) {
-      const msg = "Please select or add a delivery address.";
+    if (fulfillmentType === "DELIVERY") {
+      if (!selectedAddressId || !selectedAddress) {
+        const msg = "Please select or add a delivery address.";
+        setSubmitError(msg);
+        toast.error(msg);
+        return;
+      }
+      if (!selectedAddress.isServiceable) {
+        const msg =
+          selectedAddress.serviceabilityReason ??
+          "Selected address PIN code is outside our delivery zone.";
+        setSubmitError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
+    if (!selectedDate || !selectedDateMeta?.isOpen || !selectedSlot) {
+      const msg = "Please select an open delivery date and active time slot.";
       setSubmitError(msg);
       toast.error(msg);
       return;
     }
 
-    if (!selectedDate || !selectedSlot) {
-      const msg = "Please choose a preferred delivery date and time slot.";
-      setSubmitError(msg);
-      toast.error(msg);
-      return;
-    }
-
-    if (!summary.pricing.meetsMinOrder) {
-      const msg = `Minimum order amount is ₹${summary.pricing.minOrderAmount}. Add ₹${summary.pricing.amountToMinOrder} more to continue.`;
+    if (!livePricing.meetsMinOrder) {
+      const msg = `Minimum order amount is ₹${livePricing.minOrderAmount}. Add ₹${livePricing.amountToMinOrder} more to continue.`;
       setSubmitError(msg);
       toast.error(msg);
       return;
@@ -254,7 +309,8 @@ export default function CheckoutPage() {
     setPlacingOrder(true);
     try {
       const result = await submitCheckoutSession({
-        addressId: selectedAddressId,
+        fulfillmentType,
+        addressId: fulfillmentType === "DELIVERY" ? selectedAddressId : null,
         deliveryDate: selectedDate,
         deliverySlot: selectedSlot,
         deliveryInstructions: deliveryInstructions.trim() || null,
@@ -290,7 +346,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (error || !summary) {
+  if (error || !summary || !livePricing) {
     return (
       <div className="bg-oat py-12">
         <Container size="md">
@@ -325,13 +381,17 @@ export default function CheckoutPage() {
     );
   }
 
-  const { cart, addresses, deliveryConfig, pricing, deliveryDates, deliverySlots } = summary;
+  const { cart, addresses, deliveryConfig, fulfillmentOptions, deliveryDates, deliverySlots } =
+    summary;
+
   const canSubmit =
     deliveryConfig.isAcceptingOrders &&
     !cart.hasUnavailableItems &&
-    pricing.meetsMinOrder &&
-    Boolean(selectedAddressId) &&
-    Boolean(selectedDate) &&
+    livePricing.meetsMinOrder &&
+    (fulfillmentType === "PICKUP"
+      ? fulfillmentOptions.pickupEnabled
+      : fulfillmentOptions.deliveryEnabled && Boolean(selectedAddress?.isServiceable)) &&
+    Boolean(selectedDateMeta?.isOpen) &&
     Boolean(selectedSlot);
 
   return (
@@ -349,17 +409,19 @@ export default function CheckoutPage() {
             </Link>
             <h1 className="mt-2 font-display text-3xl font-bold text-ink">Checkout</h1>
             <p className="mt-1 text-sm text-ink-muted">
-              Confirm delivery address, schedule your batch slot, and review final payable total.
+              Choose delivery or self-pickup, check serviceable PIN codes, and pick your slot.
             </p>
           </div>
 
           <div className="rounded-2xl border border-forest/15 bg-white px-4 py-2.5 text-xs">
             <p className="font-semibold text-forest">
-              Kitchen Hours: {deliveryConfig.operatingHours}
+              Hours: {deliveryConfig.operatingHours} ({deliveryConfig.operatingDays.join(", ")})
             </p>
             <p className="text-ink-muted">
-              Service Areas: {deliveryConfig.serviceAreas.slice(0, 4).join(", ")}
-              {deliveryConfig.serviceAreas.length > 4 ? " + more" : ""}
+              PIN Codes:{" "}
+              {deliveryConfig.servicePincodes.length > 0
+                ? deliveryConfig.servicePincodes.join(", ")
+                : deliveryConfig.serviceAreas.join(", ")}
             </p>
           </div>
         </div>
@@ -372,10 +434,10 @@ export default function CheckoutPage() {
           >
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
             <div>
-              <p className="font-bold">Orders Temporarily Paused</p>
+              <p className="font-bold">Temporary Order Closure Active</p>
               <p className="text-xs">
-                Akshav Healthy Cafe is not accepting new deliveries at this moment. Please check
-                back shortly.
+                {deliveryConfig.closureReason ??
+                  "Akshav Healthy Cafe is not accepting new orders right now. Please check back shortly."}
               </p>
             </div>
           </div>
@@ -406,103 +468,192 @@ export default function CheckoutPage() {
         )}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Left Column: Address, Date/Time Slot, Instructions */}
+          {/* Left Column */}
           <div className="space-y-6 lg:col-span-7">
-            {/* 1. Delivery Address Selection */}
+            {/* Fulfillment Toggle: Home Delivery vs Kitchen Self-Pickup */}
             <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-xs font-bold text-oat">
-                    1
-                  </span>
-                  <div>
-                    <h2 className="font-display text-xl font-semibold text-ink">
-                      Delivery Address
-                    </h2>
-                    <p className="text-xs text-ink-muted">
-                      Choose where we should deliver your fresh order
-                    </p>
-                  </div>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-xs font-bold text-oat">
+                  1
+                </span>
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-ink">
+                    Order Fulfillment &amp; Location
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    Select doorstep delivery or pick up directly from our home kitchen
+                  </p>
                 </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<Plus className="h-4 w-4" />}
-                  onClick={openNewAddressModal}
-                >
-                  Add New Address
-                </Button>
               </div>
 
-              {addresses.length === 0 ? (
-                <div className="mt-5 rounded-2xl border border-dashed border-forest/25 bg-oat/50 p-6 text-center">
-                  <MapPin className="mx-auto h-6 w-6 text-terracotta" aria-hidden="true" />
-                  <p className="mt-2 text-sm font-semibold text-ink">No delivery addresses saved</p>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    Add your home, office, or preferred drop location to proceed.
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={!fulfillmentOptions.deliveryEnabled}
+                  onClick={() => {
+                    setFulfillmentType("DELIVERY");
+                    setConfirmation(null);
+                    setSubmitError(null);
+                  }}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                    !fulfillmentOptions.deliveryEnabled
+                      ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
+                      : fulfillmentType === "DELIVERY"
+                        ? "border-forest bg-forest/5 ring-2 ring-forest/20"
+                        : "border-forest/15 bg-white hover:border-forest/40"
+                  }`}
+                >
+                  <Truck className="mt-0.5 h-5 w-5 shrink-0 text-terracotta" aria-hidden="true" />
+                  <div>
+                    <p className="text-sm font-bold text-ink">Home Delivery</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {fulfillmentOptions.deliveryEnabled
+                        ? `₹${livePricing.standardDeliveryFee} (Free ₹${livePricing.freeDeliveryThreshold}+)`
+                        : "Currently disabled"}
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!fulfillmentOptions.pickupEnabled}
+                  onClick={() => {
+                    setFulfillmentType("PICKUP");
+                    setConfirmation(null);
+                    setSubmitError(null);
+                  }}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                    !fulfillmentOptions.pickupEnabled
+                      ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
+                      : fulfillmentType === "PICKUP"
+                        ? "border-forest bg-forest/5 ring-2 ring-forest/20"
+                        : "border-forest/15 bg-white hover:border-forest/40"
+                  }`}
+                >
+                  <Store className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
+                  <div>
+                    <p className="text-sm font-bold text-ink">Kitchen Self-Pickup</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {fulfillmentOptions.pickupEnabled
+                        ? "Zero delivery fee · Pick up fresh"
+                        : "Currently unavailable"}
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              {fulfillmentType === "PICKUP" ? (
+                <div className="mt-5 rounded-2xl border border-forest/20 bg-oat/70 p-4 text-sm">
+                  <p className="font-bold text-forest">Pickup Kitchen Location</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink">
+                    {fulfillmentOptions.pickupAddress ??
+                      "Akshav Healthy Cafe Home Kitchen, Indiranagar, Bengaluru"}
                   </p>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    className="mt-4"
-                    leftIcon={<Plus className="h-4 w-4" />}
-                    onClick={openNewAddressModal}
-                  >
-                    Add Delivery Address
-                  </Button>
+                  <p className="mt-1.5 text-[11px] text-ink-muted">
+                    Operating Hours: {deliveryConfig.operatingHours}
+                  </p>
                 </div>
               ) : (
-                <div
-                  className="mt-5 grid gap-3 sm:grid-cols-2"
-                  role="radiogroup"
-                  aria-label="Saved delivery addresses"
-                >
-                  {addresses.map((addr) => {
-                    const selected = selectedAddressId === addr.id;
-                    return (
-                      <button
-                        key={addr.id}
+                <div className="mt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-forest">
+                      Saved Delivery Addresses
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Plus className="h-4 w-4" />}
+                      onClick={openNewAddressModal}
+                    >
+                      Add New Address
+                    </Button>
+                  </div>
+
+                  {addresses.length === 0 ? (
+                    <div className="mt-3 rounded-2xl border border-dashed border-forest/25 bg-oat/50 p-6 text-center">
+                      <MapPin className="mx-auto h-6 w-6 text-terracotta" aria-hidden="true" />
+                      <p className="mt-2 text-sm font-semibold text-ink">
+                        No delivery addresses saved
+                      </p>
+                      <Button
                         type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          setSelectedAddressId(addr.id);
-                          setConfirmation(null);
-                          setSubmitError(null);
-                        }}
-                        className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
-                          selected
-                            ? "border-forest bg-forest/5 ring-2 ring-forest/20"
-                            : "border-forest/15 bg-white hover:border-forest/40"
-                        }`}
+                        variant="primary"
+                        size="sm"
+                        className="mt-3"
+                        leftIcon={<Plus className="h-4 w-4" />}
+                        onClick={openNewAddressModal}
                       >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="font-semibold text-ink">{addr.label}</span>
-                          {addr.isDefault && (
-                            <span className="rounded-full bg-forest px-2 py-0.5 text-[10px] font-bold uppercase text-oat">
-                              Default
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1.5 text-xs font-semibold text-ink">
-                          {addr.recipientName}
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
-                          <Phone className="h-3 w-3 text-terracotta" aria-hidden="true" />
-                          {addr.contactPhone}
-                        </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                          {addr.addressLine1}
-                          {addr.addressLine2 ? `, ${addr.addressLine2}` : ""}
-                          <br />
-                          {addr.city}, {addr.state} – {addr.pincode}
-                        </p>
-                      </button>
-                    );
-                  })}
+                        Add Delivery Address
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      className="mt-3 grid gap-3 sm:grid-cols-2"
+                      role="radiogroup"
+                      aria-label="Saved delivery addresses"
+                    >
+                      {addresses.map((addr) => {
+                        const selected = selectedAddressId === addr.id;
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => {
+                              setSelectedAddressId(addr.id);
+                              setConfirmation(null);
+                              setSubmitError(null);
+                            }}
+                            className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                              !addr.isServiceable
+                                ? selected
+                                  ? "border-red-400 bg-red-50/60 ring-2 ring-red-200"
+                                  : "border-red-200 bg-red-50/30 opacity-85 hover:border-red-300"
+                                : selected
+                                  ? "border-forest bg-forest/5 ring-2 ring-forest/20"
+                                  : "border-forest/15 bg-white hover:border-forest/40"
+                            }`}
+                          >
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="font-semibold text-ink">{addr.label}</span>
+                              {!addr.isServiceable ? (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-800">
+                                  Outside Zone
+                                </span>
+                              ) : (
+                                addr.isDefault && (
+                                  <span className="rounded-full bg-forest px-2 py-0.5 text-[10px] font-bold uppercase text-oat">
+                                    Default
+                                  </span>
+                                )
+                              )}
+                            </div>
+                            <p className="mt-1.5 text-xs font-semibold text-ink">
+                              {addr.recipientName}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
+                              <Phone className="h-3 w-3 text-terracotta" aria-hidden="true" />
+                              {addr.contactPhone}
+                            </p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                              {addr.addressLine1}
+                              {addr.addressLine2 ? `, ${addr.addressLine2}` : ""}
+                              <br />
+                              {addr.city}, {addr.state} –{" "}
+                              <strong className="text-ink">{addr.pincode}</strong>
+                            </p>
+                            {!addr.isServiceable && addr.serviceabilityReason && (
+                              <p className="mt-2 text-[11px] font-medium text-red-700">
+                                {addr.serviceabilityReason}
+                              </p>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </section>
@@ -515,19 +666,19 @@ export default function CheckoutPage() {
                 </span>
                 <div>
                   <h2 className="font-display text-xl font-semibold text-ink">
-                    Preferred Delivery Date &amp; Time Slot
+                    Preferred Date &amp; Time Slot
                   </h2>
                   <p className="text-xs text-ink-muted">
-                    Every dish is cooked fresh specifically for your chosen batch window
+                    Schedule based on our open kitchen days (
+                    {deliveryConfig.operatingDays.join(", ")})
                   </p>
                 </div>
               </div>
 
-              {/* Date Picker */}
               <div className="mt-5">
                 <label className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  Select Delivery Date
+                  Select Date
                 </label>
                 <div
                   className="grid gap-2.5 sm:grid-cols-3"
@@ -542,21 +693,26 @@ export default function CheckoutPage() {
                         type="button"
                         role="radio"
                         aria-checked={active}
+                        disabled={!d.isOpen}
                         onClick={() => handleDateSelect(d.date)}
                         className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition ${
-                          active
-                            ? "border-forest bg-forest text-oat shadow-sm"
-                            : "border-forest/15 bg-oat/50 text-ink hover:border-forest/40"
+                          !d.isOpen
+                            ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
+                            : active
+                              ? "border-forest bg-forest text-oat shadow-sm"
+                              : "border-forest/15 bg-oat/50 text-ink hover:border-forest/40"
                         }`}
                       >
-                        {d.label}
+                        <span className="block">{d.label}</span>
+                        {!d.isOpen && (
+                          <span className="mt-0.5 block text-[10px] font-normal">Closed</span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Time Slot Picker */}
               <div className="mt-5">
                 <label className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -568,7 +724,8 @@ export default function CheckoutPage() {
                   aria-label="Delivery time slot"
                 >
                   {deliverySlots.map((slot) => {
-                    const disabled = slot.sameDayOnly && !selectedDateMeta?.isToday;
+                    const disabled =
+                      slot.isActive === false || (slot.sameDayOnly && !selectedDateMeta?.isToday);
                     const active = selectedSlot === slot.id;
                     return (
                       <button
@@ -594,7 +751,9 @@ export default function CheckoutPage() {
                       >
                         <p className="text-xs font-bold text-ink">{slot.label}</p>
                         <p className="mt-0.5 text-[11px] text-ink-muted">
-                          {disabled ? "Available for today's orders only" : slot.windowText}
+                          {disabled && slot.sameDayOnly
+                            ? "Available for today's orders only"
+                            : slot.windowText}
                         </p>
                       </button>
                     );
@@ -611,7 +770,7 @@ export default function CheckoutPage() {
                 </span>
                 <div>
                   <h2 className="font-display text-xl font-semibold text-ink">
-                    Special Delivery Instructions
+                    Special Instructions
                   </h2>
                   <p className="text-xs text-ink-muted">
                     Optional notes for our kitchen team or delivery partner
@@ -637,7 +796,7 @@ export default function CheckoutPage() {
                   aria-label="Special delivery instructions"
                   rows={3}
                   maxLength={300}
-                  placeholder="E.g., Keep pizza hot box upright, ring gate bell 302, leave at security if unanswered"
+                  placeholder="E.g., Keep pizza hot box upright, ring gate bell 302"
                   value={deliveryInstructions}
                   onChange={(e) => {
                     setDeliveryInstructions(e.target.value);
@@ -651,7 +810,7 @@ export default function CheckoutPage() {
             </section>
           </div>
 
-          {/* Right Column: Order Summary, Minimum Order, Delivery Fee & Place Order */}
+          {/* Right Column: Order Summary, Min Order, Delivery Fee & Place Order */}
           <aside className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm lg:col-span-5 lg:sticky lg:top-24">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-2xl font-semibold text-ink">Order Summary</h2>
@@ -660,7 +819,6 @@ export default function CheckoutPage() {
               </Link>
             </div>
 
-            {/* Compact Items Breakdown */}
             <div className="mt-4 max-h-60 space-y-3 overflow-y-auto border-y border-forest/10 py-4">
               {cart.items.map((item) => (
                 <div key={item.id} className="flex items-start justify-between gap-3 text-xs">
@@ -692,16 +850,18 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            {/* Minimum Order & Free Delivery Requirement Status */}
+            {/* Minimum Order & Free Delivery Status */}
             <div className="mt-4 space-y-2.5">
-              {!pricing.meetsMinOrder ? (
+              {!livePricing.meetsMinOrder ? (
                 <div
                   role="status"
                   className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950"
                 >
-                  <p className="font-bold">Minimum order requirement: ₹{pricing.minOrderAmount}</p>
+                  <p className="font-bold">
+                    Minimum order requirement: ₹{livePricing.minOrderAmount}
+                  </p>
                   <p className="mt-0.5 text-amber-900">
-                    Add ₹{pricing.amountToMinOrder} more from the menu to place your order.
+                    Add ₹{livePricing.amountToMinOrder} more from the menu to place your order.
                   </p>
                   <Link
                     to="/menu"
@@ -713,55 +873,57 @@ export default function CheckoutPage() {
               ) : (
                 <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Minimum order of ₹{pricing.minOrderAmount} met</span>
+                  <span>Minimum order of ₹{livePricing.minOrderAmount} met</span>
                 </div>
               )}
 
-              <div className="flex items-center gap-2 rounded-xl bg-oat/75 px-3.5 py-2 text-xs text-ink-muted">
-                <Truck className="h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
-                {pricing.isFreeDelivery ? (
-                  <span className="font-semibold text-emerald-800">
-                    Free home delivery unlocked (orders ₹{pricing.freeDeliveryThreshold}+)!
-                  </span>
-                ) : (
-                  <span>
-                    Add ₹{pricing.amountToFreeDelivery} more for{" "}
-                    <strong className="text-ink">FREE delivery</strong> (orders ₹
-                    {pricing.freeDeliveryThreshold}+).
-                  </span>
-                )}
-              </div>
+              {fulfillmentType === "DELIVERY" && (
+                <div className="flex items-center gap-2 rounded-xl bg-oat/75 px-3.5 py-2 text-xs text-ink-muted">
+                  <Truck className="h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
+                  {livePricing.isFreeDelivery ? (
+                    <span className="font-semibold text-emerald-800">
+                      Free home delivery unlocked (orders ₹{livePricing.freeDeliveryThreshold}+)!
+                    </span>
+                  ) : (
+                    <span>
+                      Add ₹{livePricing.amountToFreeDelivery} more for{" "}
+                      <strong className="text-ink">FREE delivery</strong> (orders ₹
+                      {livePricing.freeDeliveryThreshold}+).
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Pricing Breakdown */}
             <div className="mt-5 space-y-2.5 border-b border-forest/10 pb-4 text-sm">
               <div className="flex items-center justify-between text-ink-muted">
                 <span>Items Subtotal ({cart.totalQuantity} qty)</span>
-                <span className="font-semibold text-ink">₹{pricing.subtotal}</span>
+                <span className="font-semibold text-ink">₹{livePricing.subtotal}</span>
               </div>
 
-              {pricing.totalSavings > 0 && (
+              {livePricing.totalSavings > 0 && (
                 <div className="flex items-center justify-between text-emerald-700">
                   <span className="inline-flex items-center gap-1">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     Menu Savings Included
                   </span>
-                  <span className="font-semibold">-₹{pricing.totalSavings}</span>
+                  <span className="font-semibold">-₹{livePricing.totalSavings}</span>
                 </div>
               )}
 
               <div className="flex items-center justify-between text-ink-muted">
-                <span>Delivery Fee</span>
-                {pricing.isFreeDelivery ? (
+                <span>{fulfillmentType === "PICKUP" ? "Pickup Charge" : "Delivery Fee"}</span>
+                {livePricing.deliveryFee === 0 ? (
                   <span className="font-bold text-emerald-700">FREE</span>
                 ) : (
-                  <span className="font-semibold text-ink">₹{pricing.deliveryFee}</span>
+                  <span className="font-semibold text-ink">₹{livePricing.deliveryFee}</span>
                 )}
               </div>
 
               <div className="flex items-center justify-between border-t border-forest/10 pt-3 text-base font-bold text-ink">
                 <span>Final Payable Amount</span>
-                <span className="text-2xl text-forest">₹{pricing.payableTotal}</span>
+                <span className="text-2xl text-forest">₹{livePricing.payableTotal}</span>
               </div>
             </div>
 
@@ -774,7 +936,6 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {/* Place Order CTA */}
             <div className="mt-5">
               <Button
                 type="button"
@@ -785,15 +946,14 @@ export default function CheckoutPage() {
                 rightIcon={<ArrowRight className="h-4 w-4" />}
                 onClick={() => void handlePlaceOrder()}
               >
-                Place Order · ₹{pricing.payableTotal}
+                Place Order · ₹{livePricing.payableTotal}
               </Button>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
                 <ShieldCheck className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                Totals and delivery eligibility are validated on the backend
+                PIN code eligibility, time slots &amp; totals validated on backend
               </p>
             </div>
 
-            {/* Verified Checkout Draft Confirmation */}
             {confirmation && (
               <div
                 role="status"
@@ -801,24 +961,29 @@ export default function CheckoutPage() {
               >
                 <div className="flex items-center gap-2 font-bold text-emerald-900">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Checkout Validated &amp; Ready
+                  Checkout Validated &amp; Ready ({confirmation.fulfillmentType})
                 </div>
                 <p className="mt-1.5">
                   <strong>Draft Reference:</strong>{" "}
                   <code className="rounded bg-white px-1.5 py-0.5">{confirmation.draftId}</code>
                 </p>
-                <p className="mt-1">
-                  <strong>Deliver To:</strong> {confirmation.selectedAddress.label} —{" "}
-                  {confirmation.selectedAddress.addressLine1}, {confirmation.selectedAddress.city}
-                </p>
+                {confirmation.selectedAddress ? (
+                  <p className="mt-1">
+                    <strong>Deliver To:</strong> {confirmation.selectedAddress.label} —{" "}
+                    {confirmation.selectedAddress.addressLine1}, {confirmation.selectedAddress.city}{" "}
+                    ({confirmation.selectedAddress.pincode})
+                  </p>
+                ) : (
+                  <p className="mt-1">
+                    <strong>Pickup At:</strong> {confirmation.pickupAddress}
+                  </p>
+                )}
                 <p className="mt-1">
                   <strong>Schedule:</strong> {confirmation.deliveryDateLabel} ·{" "}
                   {confirmation.deliverySlot.label}
                 </p>
                 <p className="mt-1">
-                  <strong>Verified Payable Total:</strong> ₹{confirmation.pricing.payableTotal}{" "}
-                  (Subtotal ₹{confirmation.pricing.subtotal} + Delivery ₹
-                  {confirmation.pricing.deliveryFee})
+                  <strong>Verified Payable Total:</strong> ₹{confirmation.pricing.payableTotal}
                 </p>
                 <p className="mt-2 text-[11px] text-emerald-800">{confirmation.note}</p>
               </div>

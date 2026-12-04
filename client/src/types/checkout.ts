@@ -2,10 +2,19 @@ import type { CustomerAddress } from "./auth";
 import type { CartSummary } from "./cart";
 import type { DeliveryConfig } from "./storefront";
 
+export type FulfillmentType = "DELIVERY" | "PICKUP";
+
+export interface CheckoutAddress extends CustomerAddress {
+  isServiceable: boolean;
+  serviceabilityReason: string | null;
+}
+
 export interface DeliveryDateOption {
   date: string;
+  dayCode: string;
   label: string;
   isToday: boolean;
+  isOpen: boolean;
 }
 
 export interface DeliverySlotOption {
@@ -13,9 +22,11 @@ export interface DeliverySlotOption {
   label: string;
   windowText: string;
   sameDayOnly: boolean;
+  isActive?: boolean;
 }
 
 export interface CheckoutPricing {
+  fulfillmentType?: FulfillmentType;
   originalSubtotal: number;
   subtotal: number;
   totalSavings: number;
@@ -34,6 +45,7 @@ export interface CheckoutPricing {
 export interface SavedCheckoutDraft {
   id: string;
   userId: string;
+  fulfillmentType: FulfillmentType;
   addressId: string | null;
   deliveryDate: string;
   deliverySlot: string;
@@ -46,9 +58,14 @@ export interface SavedCheckoutDraft {
 
 export interface CheckoutSummaryResponse {
   cart: CartSummary;
-  addresses: CustomerAddress[];
+  addresses: CheckoutAddress[];
   defaultDeliveryInstructions: string;
   deliveryConfig: DeliveryConfig;
+  fulfillmentOptions: {
+    deliveryEnabled: boolean;
+    pickupEnabled: boolean;
+    pickupAddress: string | null;
+  };
   pricing: CheckoutPricing;
   deliveryDates: DeliveryDateOption[];
   deliverySlots: DeliverySlotOption[];
@@ -58,7 +75,8 @@ export interface CheckoutSummaryResponse {
 }
 
 export interface SubmitCheckoutPayload {
-  addressId: string;
+  fulfillmentType: FulfillmentType;
+  addressId?: string | null;
   deliveryDate: string;
   deliverySlot: string;
   deliveryInstructions: string | null;
@@ -67,8 +85,10 @@ export interface SubmitCheckoutPayload {
 export interface CheckoutSessionConfirmation {
   readyForOrderPlacement: boolean;
   draftId: string;
+  fulfillmentType: FulfillmentType;
   checkoutSession: SavedCheckoutDraft;
-  selectedAddress: CustomerAddress;
+  selectedAddress: CustomerAddress | null;
+  pickupAddress: string | null;
   deliveryDateLabel: string;
   deliverySlot: DeliverySlotOption;
   pricing: CheckoutPricing;

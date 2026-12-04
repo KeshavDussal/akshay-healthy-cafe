@@ -188,15 +188,25 @@ export default function HomePage() {
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-muted sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
-                <Truck className="h-4 w-4 text-forest" aria-hidden="true" />₹
-                {data?.deliveryConfig?.deliveryFee ?? 35} delivery · Free over ₹
-                {data?.deliveryConfig?.freeDeliveryThreshold ?? 499}
+                <Truck className="h-4 w-4 text-forest" aria-hidden="true" />
+                {data?.deliveryConfig?.isDeliveryEnabled === false
+                  ? "Delivery paused"
+                  : `₹${data?.deliveryConfig?.deliveryFee ?? 35} delivery · Free over ₹${data?.deliveryConfig?.freeDeliveryThreshold ?? 499}`}
               </span>
+              {data?.deliveryConfig?.isPickupEnabled && (
+                <span className="font-medium text-forest">Self-Pickup Available</span>
+              )}
               <span>
                 Min order:{" "}
                 <strong className="text-ink">₹{data?.deliveryConfig?.minOrderAmount ?? 199}</strong>
               </span>
               <span>{data?.deliveryConfig?.operatingHours ?? "7:30 AM – 10:30 PM Daily"}</span>
+              {data?.deliveryConfig?.isAcceptingOrders === false &&
+                data.deliveryConfig.closureReason && (
+                  <span className="font-semibold text-red-700">
+                    ({data.deliveryConfig.closureReason})
+                  </span>
+                )}
             </div>
           </div>
         </Container>
