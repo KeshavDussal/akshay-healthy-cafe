@@ -33,6 +33,27 @@ export function loginUser(payload: LoginPayload): Promise<AuthSessionResponse> {
   return api.post<AuthSessionResponse>("/auth/login", payload);
 }
 
+export function loginAdmin(payload: LoginPayload): Promise<AuthSessionResponse> {
+  return api.post<AuthSessionResponse>("/auth/admin/login", payload);
+}
+
+export function fetchAdminSession(): Promise<{
+  user: AuthUser;
+  session: { jti: string; expiresAt: string };
+}> {
+  return api.get<{ user: AuthUser; session: { jti: string; expiresAt: string } }>(
+    "/auth/admin/session"
+  );
+}
+
+export function logoutAdminSession(): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/auth/admin/logout");
+}
+
+export function logoutAllAdminSessions(): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/auth/admin/logout-all");
+}
+
 export function changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
   return api.post<{ message: string }>("/auth/change-password", payload);
 }

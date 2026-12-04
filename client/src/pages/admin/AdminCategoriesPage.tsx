@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import AdminHeader from "../../components/AdminHeader";
 import {
   Button,
   ConfirmDialog,
@@ -232,16 +233,17 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="py-10">
+    <div className="bg-oat py-10 sm:py-14">
       <Container size="xl">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
+        <AdminHeader />
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
               Admin Menu Controls
             </span>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
+            <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
               Product Categories
-            </h1>
+            </h2>
             <p className="mt-1 text-sm text-ink-muted">
               Manage category visibility, imagery, and display priority across the storefront.
             </p>

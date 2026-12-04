@@ -9,6 +9,7 @@ export interface AuthContextValue {
   hasPermission: (...permissions: string[]) => boolean;
   refreshAuth: () => Promise<void>;
   login: (payload: LoginPayload) => Promise<AuthUser>;
+  adminLogin: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;

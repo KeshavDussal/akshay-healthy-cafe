@@ -17,7 +17,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "admin:provision": "tsx src/scripts/provisionAdmin.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

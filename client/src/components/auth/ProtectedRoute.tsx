@@ -30,11 +30,18 @@ export function ProtectedRoute({
   }
 
   if (!isAuthenticated || !user) {
-    if (redirectTo) {
-      return <Navigate to={redirectTo} replace state={{ from: location }} />;
-    }
-
     const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
+
+    if (redirectTo) {
+      const separator = redirectTo.includes("?") ? "&" : "?";
+      return (
+        <Navigate
+          to={`${redirectTo}${separator}redirect=${redirectParam}`}
+          replace
+          state={{ from: location }}
+        />
+      );
+    }
 
     return (
       <Container size="sm" className="py-16">
@@ -79,10 +86,15 @@ export function ProtectedRoute({
           <p className="mt-2 max-w-md text-sm text-red-800">
             Your current role ({user.role}) does not have permission to access this area.
           </p>
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link to="/">
               <Button variant="outline">Return Home</Button>
             </Link>
+            {allowedRoles?.includes("ADMIN") && (
+              <Link to="/admin/login">
+                <Button variant="primary">Admin Sign In</Button>
+              </Link>
+            )}
           </div>
         </div>
       </Container>

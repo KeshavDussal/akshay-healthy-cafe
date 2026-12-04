@@ -13,7 +13,7 @@ function getSafeRedirectPath(raw: string | null): string {
 }
 
 export default function LoginPage() {
-  const { isAuthenticated, loading, login } = useAuth();
+  const { isAuthenticated, loading, user, hasPermission, login } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -24,7 +24,8 @@ export default function LoginPage() {
   const fallbackFrom = fromState?.pathname
     ? `${fromState.pathname}${fromState.search ?? ""}`
     : null;
-  const redirectTarget = getSafeRedirectPath(searchParams.get("redirect") ?? fallbackFrom);
+  const explicitRedirect = searchParams.get("redirect") ?? fallbackFrom;
+  const redirectTarget = getSafeRedirectPath(explicitRedirect);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +35,11 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && isAuthenticated) {
-    return <Navigate to={redirectTarget} replace />;
+    const resolved =
+      !explicitRedirect && user?.role === "ADMIN" && hasPermission("admin:access")
+        ? "/admin"
+        : redirectTarget;
+    return <Navigate to={resolved} replace />;
   }
 
   const validate = (): boolean => {
@@ -61,7 +66,13 @@ export default function LoginPage() {
         password,
       });
       toast.success(`Welcome back, ${signedInUser.fullName.split(" ")[0]}!`);
-      navigate(redirectTarget, { replace: true });
+      const nextRoute =
+        !explicitRedirect &&
+        signedInUser.role === "ADMIN" &&
+        signedInUser.permissions.includes("admin:access")
+          ? "/admin"
+          : redirectTarget;
+      navigate(nextRoute, { replace: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Could not sign in. Please try again.";
       setServerError(message);
