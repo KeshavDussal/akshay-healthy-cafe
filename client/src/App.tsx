@@ -4,6 +4,7 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import { Button, Container, ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
+import { CartProvider } from "./contexts/CartProvider";
 import AccountPage from "./pages/AccountPage";
 import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
@@ -11,6 +12,7 @@ import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import CartPage from "./pages/CartPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
@@ -49,79 +51,88 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <div className="flex min-h-screen flex-col">
-            <Navbar />
-            <main className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/categories" element={<CategoriesPage />} />
-                <Route path="/menu" element={<MenuPage />} />
-                <Route path="/menu/:slug" element={<ProductDetailPage />} />
-                <Route path="/products/:slug" element={<ProductDetailPage />} />
-                <Route path="/dev/components" element={<ComponentsPreviewPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route
-                  path="/account"
-                  element={
-                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                      <AccountPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                      <AccountPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/account/addresses"
-                  element={
-                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                      <AddressesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/addresses"
-                  element={
-                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                      <AddressesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute allowedRoles={["ADMIN"]} requiredPermissions={["admin:access"]}>
-                      <ProtectedShellPlaceholder
-                        title="Owner / Admin Dashboard"
-                        subtitle="Protected by ADMIN role and admin:access permission."
-                        actionTo="/admin/categories"
-                        actionLabel="Manage Product Categories"
-                      />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin/categories"
-                  element={
-                    <ProtectedRoute allowedRoles={["ADMIN"]} requiredPermissions={["admin:access"]}>
-                      <AdminCategoriesPage />
-                    </ProtectedRoute>
-                  }
-                />
-              </Routes>
-            </main>
-            <Footer />
-          </div>
-        </BrowserRouter>
+        <CartProvider>
+          <BrowserRouter>
+            <div className="flex min-h-screen flex-col">
+              <Navbar />
+              <main className="flex-1">
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/categories" element={<CategoriesPage />} />
+                  <Route path="/menu" element={<MenuPage />} />
+                  <Route path="/menu/:slug" element={<ProductDetailPage />} />
+                  <Route path="/products/:slug" element={<ProductDetailPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/dev/components" element={<ComponentsPreviewPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route
+                    path="/account"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AccountPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AccountPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/addresses"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AddressesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/addresses"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AddressesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access"]}
+                      >
+                        <ProtectedShellPlaceholder
+                          title="Owner / Admin Dashboard"
+                          subtitle="Protected by ADMIN role and admin:access permission."
+                          actionTo="/admin/categories"
+                          actionLabel="Manage Product Categories"
+                        />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/categories"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access"]}
+                      >
+                        <AdminCategoriesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Routes>
+              </main>
+              <Footer />
+            </div>
+          </BrowserRouter>
+        </CartProvider>
       </AuthProvider>
     </ToastProvider>
   );

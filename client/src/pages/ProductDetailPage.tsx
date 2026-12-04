@@ -17,6 +17,7 @@ import { Link, useParams } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
 import ProductCard from "../components/ProductCard";
 import { Button, Container, ErrorState, Skeleton } from "../components/ui";
+import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import { ApiError, fetchProductBySlug, fetchProducts, validateProductSelection } from "../lib/api";
 import type { Product, ValidatedSelectionResponse } from "../types/storefront";
@@ -26,6 +27,7 @@ const MAX_QUANTITY = 20;
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
+  const { addItem } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -224,14 +226,20 @@ export default function ProductDetailPage() {
         addonIds: selectedAddonIds,
         quantity,
       });
+      await addItem({
+        productId: product.id,
+        variantId: validated.selectedVariant?.id ?? null,
+        addonIds: validated.selectedAddons.map((a) => a.id),
+        quantity: validated.quantity,
+      });
       setServerQuote(validated);
       setConfirmedSelection(validated);
       toast.success(
-        `${validated.product.name} (${validated.quantity}×) verified at ₹${validated.pricing.totalPrice}`
+        `Added ${validated.quantity}× ${validated.product.name} to cart (₹${validated.pricing.totalPrice})`
       );
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Could not validate your selected configuration.";
+        err instanceof Error ? err.message : "Could not add this configuration to your cart.";
       setSelectionError(msg);
       toast.error(msg);
     } finally {
@@ -765,28 +773,35 @@ export default function ProductDetailPage() {
                   </Button>
                 </div>
 
-                {/* Server-Validated Confirmation Card */}
+                {/* Added-to-Cart Confirmation Card */}
                 {confirmedSelection && (
                   <div
                     role="status"
-                    className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900"
+                    className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900"
                   >
-                    <p className="font-bold">
-                      Selection Ready: {confirmedSelection.quantity}×{" "}
-                      {confirmedSelection.product.name}
-                      {confirmedSelection.selectedVariant
-                        ? ` (${confirmedSelection.selectedVariant.label})`
-                        : ""}
-                    </p>
-                    {confirmedSelection.selectedAddons.length > 0 && (
-                      <p className="mt-1">
-                        Add-ons: {confirmedSelection.selectedAddons.map((a) => a.name).join(", ")}
+                    <div>
+                      <p className="font-bold">
+                        Added to Cart: {confirmedSelection.quantity}×{" "}
+                        {confirmedSelection.product.name}
+                        {confirmedSelection.selectedVariant
+                          ? ` (${confirmedSelection.selectedVariant.label})`
+                          : ""}
                       </p>
-                    )}
-                    <p className="mt-1 font-semibold">
-                      Verified Total: ₹{confirmedSelection.pricing.totalPrice} ·{" "}
-                      {confirmedSelection.note}
-                    </p>
+                      {confirmedSelection.selectedAddons.length > 0 && (
+                        <p className="mt-1">
+                          Add-ons: {confirmedSelection.selectedAddons.map((a) => a.name).join(", ")}
+                        </p>
+                      )}
+                      <p className="mt-1 font-semibold">
+                        Verified Total: ₹{confirmedSelection.pricing.totalPrice}
+                      </p>
+                    </div>
+                    <Link
+                      to="/cart"
+                      className="inline-flex items-center gap-1 rounded-lg bg-forest px-3.5 py-2 text-xs font-semibold text-oat transition hover:bg-forest-dark"
+                    >
+                      View Cart →
+                    </Link>
                   </div>
                 )}
               </div>
