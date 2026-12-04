@@ -31,6 +31,9 @@ export default function Navbar() {
           <NavLink to="/" end className={linkClass}>
             Home
           </NavLink>
+          <NavLink to="/categories" className={linkClass}>
+            Categories
+          </NavLink>
           <NavLink to="/menu" className={linkClass}>
             Menu
           </NavLink>
@@ -84,6 +87,9 @@ export default function Navbar() {
           <nav className="flex flex-col gap-3" aria-label="Mobile Navigation">
             <NavLink to="/" end className={linkClass} onClick={() => setMobileOpen(false)}>
               Home
+            </NavLink>
+            <NavLink to="/categories" className={linkClass} onClick={() => setMobileOpen(false)}>
+              Categories
             </NavLink>
             <NavLink to="/menu" className={linkClass} onClick={() => setMobileOpen(false)}>
               Menu &amp; Catalogue

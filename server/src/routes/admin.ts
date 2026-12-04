@@ -1,4 +1,5 @@
 import { Router } from "express";
+import adminCategoriesRouter from "./adminCategories.js";
 
 const router = Router();
 
@@ -12,5 +13,7 @@ router.get("/status", (req, res) => {
     permissions: req.auth?.permissions ?? [],
   });
 });
+
+router.use("/categories", adminCategoriesRouter);
 
 export default router;

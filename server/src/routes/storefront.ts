@@ -41,7 +41,7 @@ router.get(
         }),
         prisma.category.findMany({
           where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
           include: {
             _count: { select: { products: true } },
           },
@@ -72,6 +72,8 @@ router.get(
         slug: cat.slug,
         description: cat.description,
         imageUrl: cat.imageUrl,
+        sortOrder: cat.sortOrder,
+        isActive: cat.isActive,
         productCount: cat._count.products,
       })),
       todaysSpecials,
@@ -81,13 +83,13 @@ router.get(
   })
 );
 
-// GET /api/categories
+// GET /api/categories — public listing of active categories by display priority
 router.get(
   "/categories",
   asyncHandler(async (_req, res) => {
     const categories = await prisma.category.findMany({
       where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: {
         _count: { select: { products: true } },
       },
@@ -100,9 +102,44 @@ router.get(
         slug: cat.slug,
         description: cat.description,
         imageUrl: cat.imageUrl,
+        sortOrder: cat.sortOrder,
+        isActive: cat.isActive,
         productCount: cat._count.products,
       }))
     );
+  })
+);
+
+// GET /api/categories/:slug — public single active category lookup
+router.get(
+  "/categories/:slug",
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug ?? "").trim();
+    if (!slug) {
+      throw new AppError("Category slug is required", 400);
+    }
+
+    const category = await prisma.category.findFirst({
+      where: { slug, isActive: true },
+      include: {
+        _count: { select: { products: true } },
+      },
+    });
+
+    if (!category) {
+      throw new AppError("Category not found", 404);
+    }
+
+    res.json({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      imageUrl: category.imageUrl,
+      sortOrder: category.sortOrder,
+      isActive: category.isActive,
+      productCount: category._count.products,
+    });
   })
 );
 

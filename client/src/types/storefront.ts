@@ -6,7 +6,16 @@ export interface CategorySummary {
   slug: string;
   description: string | null;
   imageUrl: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
   productCount: number;
+}
+
+export interface AdminCategory extends CategorySummary {
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ProductVariant {

@@ -1,19 +1,38 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
-import { Container, ToastProvider } from "./components/ui";
+import { Button, Container, ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import CategoriesPage from "./pages/CategoriesPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
 
-function ProtectedShellPlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
+function ProtectedShellPlaceholder({
+  title,
+  subtitle,
+  actionTo,
+  actionLabel,
+}: {
+  title: string;
+  subtitle: string;
+  actionTo?: string;
+  actionLabel?: string;
+}) {
   return (
     <Container size="md" className="py-16">
       <div className="rounded-2xl border border-forest/15 bg-white p-8 shadow-sm">
         <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
         <p className="mt-2 text-sm text-ink-muted">{subtitle}</p>
+        {actionTo && actionLabel && (
+          <div className="mt-5">
+            <Link to={actionTo}>
+              <Button variant="primary">{actionLabel}</Button>
+            </Link>
+          </div>
+        )}
       </div>
     </Container>
   );
@@ -29,6 +48,7 @@ export default function App() {
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/menu" element={<MenuPage />} />
                 <Route path="/menu/:slug" element={<MenuPage />} />
                 <Route path="/dev/components" element={<ComponentsPreviewPage />} />
@@ -49,8 +69,18 @@ export default function App() {
                     <ProtectedRoute allowedRoles={["ADMIN"]} requiredPermissions={["admin:access"]}>
                       <ProtectedShellPlaceholder
                         title="Owner / Admin Dashboard"
-                        subtitle="Protected by ADMIN role and admin:access permission. Dashboard modules will be added in upcoming feature branches."
+                        subtitle="Protected by ADMIN role and admin:access permission."
+                        actionTo="/admin/categories"
+                        actionLabel="Manage Product Categories"
                       />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/categories"
+                  element={
+                    <ProtectedRoute allowedRoles={["ADMIN"]} requiredPermissions={["admin:access"]}>
+                      <AdminCategoriesPage />
                     </ProtectedRoute>
                   }
                 />
