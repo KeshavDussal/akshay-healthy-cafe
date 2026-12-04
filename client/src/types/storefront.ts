@@ -1,5 +1,7 @@
 export type DietType = "VEG" | "NON_VEG";
 
+export type ProductSortOption = "category" | "popular" | "price_asc" | "price_desc";
+
 export interface CategorySummary {
   id: string;
   name: string;
@@ -45,9 +47,11 @@ export interface Product {
   imageUrl: string;
   basePrice: number;
   discountedPrice: number | null;
+  isActive?: boolean;
   isAvailable: boolean;
   isTodaysSpecial: boolean;
   isBestseller: boolean;
+  popularityScore?: number;
   dailyStockLimit: number | null;
   prepTimeMins: number;
   calories: number | null;
@@ -56,9 +60,21 @@ export interface Product {
     id: string;
     name: string;
     slug: string;
+    description?: string | null;
+    sortOrder?: number;
   };
   variants: ProductVariant[];
   addons: ProductAddon[];
+}
+
+export interface PaginatedProductsResponse {
+  items: Product[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export interface OfferBanner {

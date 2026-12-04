@@ -107,9 +107,11 @@ model Product {
   imageUrl        String
   basePrice       Int              // Stored in INR (whole rupees)
   discountedPrice Int?
+  isActive        Boolean          @default(true)
   isAvailable     Boolean          @default(true)
   isTodaysSpecial Boolean          @default(false)
   isBestseller    Boolean          @default(false)
+  popularityScore Int              @default(0)
   dailyStockLimit Int?
   prepTimeMins    Int              @default(15)
   calories        Int?
@@ -121,8 +123,10 @@ model Product {
 
   @@index([categoryId])
   @@index([dietType])
+  @@index([isActive, isAvailable])
   @@index([isTodaysSpecial])
   @@index([isBestseller])
+  @@index([popularityScore])
 }
 
 model ProductVariant {
