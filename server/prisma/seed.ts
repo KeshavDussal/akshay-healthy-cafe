@@ -187,6 +187,8 @@ async function main() {
       popularityScore: 98,
       dailyStockLimit: 25,
       prepTimeMins: 12,
+      preparationNote:
+        "Sourdough is hearth-toasted fresh to order; avocado mash is hand-whipped per batch with cold-pressed lemon.",
       calories: 320,
       proteinGrams: 11,
       variants: [
@@ -224,6 +226,8 @@ async function main() {
       popularityScore: 92,
       dailyStockLimit: 20,
       prepTimeMins: 22,
+      preparationNote:
+        "Stone-baked to order on fermented whole-wheat & ragi dough (zero maida, zero refined oil).",
       calories: 460,
       proteinGrams: 19,
       variants: [
@@ -272,6 +276,8 @@ async function main() {
       popularityScore: 84,
       dailyStockLimit: 18,
       prepTimeMins: 22,
+      preparationNote:
+        "High-protein malai paneer is pan-seared fresh with cold-pressed mustard oil before baking.",
       calories: 510,
       proteinGrams: 26,
       variants: [
@@ -320,6 +326,8 @@ async function main() {
       popularityScore: 90,
       dailyStockLimit: 15,
       prepTimeMins: 24,
+      preparationNote:
+        "Lean chicken breast is herb-grilled fresh to order and baked on our 24-hour fermented whole-grain base.",
       calories: 540,
       proteinGrams: 34,
       variants: [
@@ -368,6 +376,8 @@ async function main() {
       popularityScore: 95,
       dailyStockLimit: 30,
       prepTimeMins: 8,
+      preparationNote:
+        "Blended chilled without ice dilution, refined sugar, or thickeners — naturally sweetened with Medjool dates.",
       calories: 380,
       proteinGrams: 18,
       variants: [
@@ -410,11 +420,21 @@ async function main() {
       popularityScore: 89,
       dailyStockLimit: 40,
       prepTimeMins: 10,
+      preparationNote:
+        "Small-batch slow-roasted in pure Bilona A2 cow ghee in iron kadhai and packed airtight for crispness.",
       calories: 180,
       proteinGrams: 6,
       variants: [
         { label: "50g", price: 149, discountedPrice: 129, isDefault: true, sortOrder: 1 },
         { label: "100g", price: 279, discountedPrice: 239, isDefault: false, sortOrder: 2 },
+        {
+          label: "250g Family Jar",
+          price: 629,
+          discountedPrice: 549,
+          isDefault: false,
+          isAvailable: false,
+          sortOrder: 3,
+        },
       ],
       addons: [
         { name: "Peri-Peri Herb Dusting", price: 15, dietType: DietType.VEG },
@@ -445,6 +465,8 @@ async function main() {
       popularityScore: 76,
       dailyStockLimit: 35,
       prepTimeMins: 10,
+      preparationNote:
+        "Dry-roasted daily with fresh curry leaves and sesame; sealed warm-free to stay crunchy.",
       calories: 210,
       proteinGrams: 11,
       variants: [
@@ -482,10 +504,25 @@ async function main() {
           popularityScore: item.popularityScore,
           dailyStockLimit: item.dailyStockLimit,
           prepTimeMins: item.prepTimeMins,
+          preparationNote: item.preparationNote,
           calories: item.calories,
           proteinGrams: item.proteinGrams,
         },
       });
+
+      for (const variant of item.variants) {
+        const existingVariant = await prisma.productVariant.findFirst({
+          where: { productId: existing.id, label: variant.label },
+        });
+        if (!existingVariant) {
+          await prisma.productVariant.create({
+            data: {
+              productId: existing.id,
+              ...variant,
+            },
+          });
+        }
+      }
     } else {
       await prisma.product.create({
         data: {
@@ -505,6 +542,7 @@ async function main() {
           popularityScore: item.popularityScore,
           dailyStockLimit: item.dailyStockLimit,
           prepTimeMins: item.prepTimeMins,
+          preparationNote: item.preparationNote,
           calories: item.calories,
           proteinGrams: item.proteinGrams,
           variants: { create: item.variants },

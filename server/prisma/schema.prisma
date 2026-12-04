@@ -114,6 +114,7 @@ model Product {
   popularityScore Int              @default(0)
   dailyStockLimit Int?
   prepTimeMins    Int              @default(15)
+  preparationNote String?
   calories        Int?
   proteinGrams    Int?
   variants        ProductVariant[]

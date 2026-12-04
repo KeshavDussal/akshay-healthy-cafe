@@ -20,6 +20,29 @@ const productInclude = {
   },
 };
 
+const productDetailInclude = {
+  category: {
+    select: { id: true, name: true, slug: true, description: true, sortOrder: true },
+  },
+  variants: {
+    orderBy: { sortOrder: "asc" as const },
+  },
+  addons: {
+    orderBy: { price: "asc" as const },
+  },
+};
+
+const validateSelectionSchema = z.object({
+  variantId: z.string().trim().min(1).optional(),
+  addonIds: z.array(z.string().trim().min(1)).optional().default([]),
+  quantity: z.coerce
+    .number()
+    .int()
+    .min(1, "Quantity must be at least 1")
+    .max(20, "Maximum quantity per item is 20")
+    .default(1),
+});
+
 const productQuerySchema = z.object({
   category: z.string().trim().optional(),
   diet: z.enum(["VEG", "NON_VEG"]).optional(),
@@ -268,6 +291,7 @@ router.get(
 );
 
 // GET /api/products/:slug — customer single active & available product lookup
+// Includes variant & addon availability metadata so the UI can disable unavailable options
 router.get(
   "/products/:slug",
   asyncHandler(async (req, res) => {
@@ -283,7 +307,7 @@ router.get(
         isAvailable: true,
         category: { isActive: true },
       },
-      include: productInclude,
+      include: productDetailInclude,
     });
 
     if (!product) {
@@ -291,6 +315,124 @@ router.get(
     }
 
     res.json(product);
+  })
+);
+
+// POST /api/products/:slug/validate-selection — authoritative server-side configuration & pricing check
+router.post(
+  "/products/:slug/validate-selection",
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug ?? "").trim();
+    if (!slug) {
+      throw new AppError("Product slug is required", 400);
+    }
+
+    const parsed = validateSelectionSchema.parse(req.body ?? {});
+    const uniqueAddonIds = Array.from(new Set(parsed.addonIds));
+
+    const product = await prisma.product.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        category: { isActive: true },
+      },
+      include: productDetailInclude,
+    });
+
+    if (!product) {
+      throw new AppError("Product not found", 404);
+    }
+
+    if (!product.isAvailable) {
+      throw new AppError("Product is currently unavailable", 409);
+    }
+
+    let selectedVariant: (typeof product.variants)[number] | null = null;
+    if (parsed.variantId) {
+      const matched = product.variants.find((variant) => variant.id === parsed.variantId);
+      if (!matched) {
+        throw new AppError("Selected variant does not belong to this product", 400);
+      }
+      if (!matched.isAvailable) {
+        throw new AppError(`Variant "${matched.label}" is currently unavailable`, 409);
+      }
+      selectedVariant = matched;
+    } else if (product.variants.length > 0) {
+      const defaultAvailable =
+        product.variants.find((variant) => variant.isDefault && variant.isAvailable) ??
+        product.variants.find((variant) => variant.isAvailable) ??
+        null;
+      if (!defaultAvailable) {
+        throw new AppError("No available variants for this product", 409);
+      }
+      selectedVariant = defaultAvailable;
+    }
+
+    const selectedAddons: (typeof product.addons)[number][] = [];
+    for (const addonId of uniqueAddonIds) {
+      const matched = product.addons.find((addon) => addon.id === addonId);
+      if (!matched) {
+        throw new AppError("One or more selected add-ons do not belong to this product", 400);
+      }
+      if (!matched.isAvailable) {
+        throw new AppError(`Add-on "${matched.name}" is currently unavailable`, 409);
+      }
+      selectedAddons.push(matched);
+    }
+
+    const variantOriginalPrice = selectedVariant ? selectedVariant.price : product.basePrice;
+    const variantPrice = selectedVariant
+      ? (selectedVariant.discountedPrice ?? selectedVariant.price)
+      : (product.discountedPrice ?? product.basePrice);
+    const addonsTotal = selectedAddons.reduce((sum, addon) => sum + addon.price, 0);
+
+    const unitOriginalPrice = variantOriginalPrice + addonsTotal;
+    const unitPrice = variantPrice + addonsTotal;
+    const unitSavings = Math.max(0, unitOriginalPrice - unitPrice);
+
+    const totalOriginalPrice = unitOriginalPrice * parsed.quantity;
+    const totalPrice = unitPrice * parsed.quantity;
+    const totalSavings = Math.max(0, totalOriginalPrice - totalPrice);
+
+    res.json({
+      valid: true,
+      product: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        imageUrl: product.imageUrl,
+        dietType: product.dietType,
+        prepTimeMins: product.prepTimeMins,
+      },
+      selectedVariant: selectedVariant
+        ? {
+            id: selectedVariant.id,
+            label: selectedVariant.label,
+            price: selectedVariant.price,
+            discountedPrice: selectedVariant.discountedPrice,
+          }
+        : null,
+      selectedAddons: selectedAddons.map((addon) => ({
+        id: addon.id,
+        name: addon.name,
+        price: addon.price,
+        dietType: addon.dietType,
+      })),
+      quantity: parsed.quantity,
+      pricing: {
+        variantOriginalPrice,
+        variantPrice,
+        addonsTotal,
+        unitOriginalPrice,
+        unitPrice,
+        unitSavings,
+        totalOriginalPrice,
+        totalPrice,
+        totalSavings,
+        currency: "INR" as const,
+      },
+      note: "Configuration verified by server. Cart & checkout persistence will arrive in the cart update.",
+    });
   })
 );
 

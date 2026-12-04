@@ -5,6 +5,7 @@ import type {
   PaginatedProductsResponse,
   Product,
   ProductSortOption,
+  ValidatedSelectionResponse,
 } from "../types/storefront";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
@@ -93,4 +94,20 @@ export function fetchProducts(params: ProductQueryParams = {}): Promise<Paginate
 
 export function fetchProductBySlug(slug: string): Promise<Product> {
   return api.get<Product>(`/products/${encodeURIComponent(slug)}`);
+}
+
+export interface ValidateProductSelectionPayload {
+  variantId?: string;
+  addonIds: string[];
+  quantity: number;
+}
+
+export function validateProductSelection(
+  slug: string,
+  payload: ValidateProductSelectionPayload
+): Promise<ValidatedSelectionResponse> {
+  return api.post<ValidatedSelectionResponse>(
+    `/products/${encodeURIComponent(slug)}/validate-selection`,
+    payload
+  );
 }
