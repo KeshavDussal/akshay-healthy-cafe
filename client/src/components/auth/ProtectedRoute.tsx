@@ -34,25 +34,25 @@ export function ProtectedRoute({
       return <Navigate to={redirectTo} replace state={{ from: location }} />;
     }
 
+    const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
+
     return (
       <Container size="sm" className="py-16">
         <div className="flex flex-col items-center rounded-2xl border border-forest/15 bg-white px-6 py-12 text-center shadow-sm">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-oat-warm text-forest">
             <Lock className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="mt-4 font-display text-2xl font-semibold text-ink">
-            Authentication Required
-          </h1>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-ink">Sign In Required</h1>
           <p className="mt-2 max-w-md text-sm text-ink-muted">
-            Please sign in to access this page. Customer &amp; Owner login screens will be enabled
-            in the next feature branch.
+            Please sign in with your Akshav Healthy Cafe account or register as a customer to view
+            this page.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/">
-              <Button variant="primary">Return to Storefront</Button>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to={`/login?redirect=${redirectParam}`}>
+              <Button variant="primary">Sign In</Button>
             </Link>
-            <Link to="/menu">
-              <Button variant="outline">Browse Menu</Button>
+            <Link to={`/register?redirect=${redirectParam}`}>
+              <Button variant="outline">Create Customer Account</Button>
             </Link>
           </div>
         </div>

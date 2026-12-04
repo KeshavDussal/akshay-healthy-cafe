@@ -1,5 +1,14 @@
 import { ApiError, api } from "./api";
-import type { AuthUser } from "../types/auth";
+import type {
+  AuthSessionResponse,
+  AuthUser,
+  ChangePasswordPayload,
+  CustomerProfile,
+  ForgotPasswordResponse,
+  LoginPayload,
+  RegisterPayload,
+  ResetPasswordPayload,
+} from "../types/auth";
 
 export async function fetchCurrentSession(): Promise<AuthUser | null> {
   try {
@@ -13,10 +22,41 @@ export async function fetchCurrentSession(): Promise<AuthUser | null> {
   }
 }
 
+export function registerCustomer(payload: RegisterPayload): Promise<AuthSessionResponse> {
+  return api.post<AuthSessionResponse>("/auth/register", payload);
+}
+
+export function loginUser(payload: LoginPayload): Promise<AuthSessionResponse> {
+  return api.post<AuthSessionResponse>("/auth/login", payload);
+}
+
+export function changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/auth/change-password", payload);
+}
+
+export function forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+  return api.post<ForgotPasswordResponse>("/auth/forgot-password", { email });
+}
+
+export function resetPassword(payload: ResetPasswordPayload): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/auth/reset-password", payload);
+}
+
 export function logoutCurrentSession(): Promise<{ message: string }> {
   return api.post<{ message: string }>("/auth/logout");
 }
 
 export function logoutAllSessions(): Promise<{ message: string }> {
   return api.post<{ message: string }>("/auth/logout-all");
+}
+
+export function fetchCustomerProfile(): Promise<{ profile: CustomerProfile }> {
+  return api.get<{ profile: CustomerProfile }>("/customer/profile");
+}
+
+export function updateCustomerProfile(payload: {
+  fullName?: string;
+  phone?: string;
+}): Promise<{ message: string; profile: CustomerProfile }> {
+  return api.patch<{ message: string; profile: CustomerProfile }>("/customer/profile", payload);
 }
