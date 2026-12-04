@@ -4,7 +4,12 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import { Button, Container, ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
+import AccountPage from "./pages/AccountPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
+import LoginPage from "./pages/auth/LoginPage";
+import RegisterPage from "./pages/auth/RegisterPage";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
@@ -54,14 +59,15 @@ export default function App() {
                 <Route path="/menu/:slug" element={<ProductDetailPage />} />
                 <Route path="/products/:slug" element={<ProductDetailPage />} />
                 <Route path="/dev/components" element={<ComponentsPreviewPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route
                   path="/account"
                   element={
                     <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                      <ProtectedShellPlaceholder
-                        title="Customer Account Area"
-                        subtitle="Protected by authentication middleware. Profile & order history screens will be added in their feature branch."
-                      />
+                      <AccountPage />
                     </ProtectedRoute>
                   }
                 />

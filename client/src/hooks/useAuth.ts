@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AuthUser, RoleCode } from "../types/auth";
+import type { AuthUser, LoginPayload, RegisterPayload, RoleCode } from "../types/auth";
 
 export interface AuthContextValue {
   user: AuthUser | null;
@@ -8,6 +8,8 @@ export interface AuthContextValue {
   hasRole: (...roles: RoleCode[]) => boolean;
   hasPermission: (...permissions: string[]) => boolean;
   refreshAuth: () => Promise<void>;
+  login: (payload: LoginPayload) => Promise<AuthUser>;
+  register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
 }

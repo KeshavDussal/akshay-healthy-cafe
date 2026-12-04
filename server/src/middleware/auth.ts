@@ -14,6 +14,7 @@ export interface AuthenticatedContext {
   userId: string;
   email: string;
   fullName: string;
+  phone: string | null;
   role: RoleCode;
   permissions: string[];
   jti: string;
@@ -95,6 +96,7 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedCon
     userId: user.id,
     email: user.email,
     fullName: user.fullName,
+    phone: user.phone ?? null,
     role: user.role.code,
     permissions,
     jti: payload.jti,

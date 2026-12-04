@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AuthContext } from "../hooks/useAuth";
-import { fetchCurrentSession, logoutAllSessions, logoutCurrentSession } from "../lib/authApi";
-import type { AuthUser, RoleCode } from "../types/auth";
+import {
+  fetchCurrentSession,
+  loginUser,
+  logoutAllSessions,
+  logoutCurrentSession,
+  registerCustomer,
+} from "../lib/authApi";
+import type { AuthUser, LoginPayload, RegisterPayload, RoleCode } from "../types/auth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -22,6 +28,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshAuth();
   }, [refreshAuth]);
+
+  const login = useCallback(async (payload: LoginPayload) => {
+    const res = await loginUser(payload);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const register = useCallback(async (payload: RegisterPayload) => {
+    const res = await registerCustomer(payload);
+    setUser(res.user);
+    return res.user;
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -63,10 +81,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasRole,
       hasPermission,
       refreshAuth,
+      login,
+      register,
       logout,
       logoutAll,
     }),
-    [user, loading, hasRole, hasPermission, refreshAuth, logout, logoutAll]
+    [user, loading, hasRole, hasPermission, refreshAuth, login, register, logout, logoutAll]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

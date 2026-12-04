@@ -1,14 +1,28 @@
-import { Leaf, Menu, ShoppingBag, User, X } from "lucide-react";
+import { Leaf, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, isAuthenticated, hasRole, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const firstName = user?.fullName.split(" ")[0] ?? "Account";
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-medium transition-colors ${
       isActive ? "font-semibold text-forest" : "text-ink-muted hover:text-forest"
     }`;
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    toast.success("Signed out successfully.");
+    navigate("/");
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-forest/10 bg-oat/95 backdrop-blur">
@@ -48,7 +62,7 @@ export default function Navbar() {
           </a>
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink-muted"
             title="Cart & Checkout will be built next in V1"
@@ -56,13 +70,52 @@ export default function Navbar() {
             <ShoppingBag className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
             Cart (Next)
           </span>
-          <Link
-            to="/account"
-            className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-forest hover:text-forest"
-          >
-            <User className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-            Account
-          </Link>
+
+          {isAuthenticated ? (
+            <>
+              {hasRole("ADMIN") && (
+                <Link
+                  to="/admin"
+                  className="rounded-full border border-terracotta/30 bg-terracotta/10 px-3 py-1.5 text-xs font-semibold text-terracotta transition hover:bg-terracotta hover:text-white"
+                >
+                  Admin
+                </Link>
+              )}
+              <Link
+                to="/account"
+                className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
+              >
+                <User className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                {firstName}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex items-center gap-1 rounded-full border border-forest/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-red-300 hover:text-red-700"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
+              >
+                <User className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="rounded-full border border-forest/20 bg-forest/5 px-3 py-1.5 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
+
           <Link
             to="/menu"
             className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-oat transition hover:bg-forest-dark"
@@ -101,9 +154,44 @@ export default function Navbar() {
             >
               Delivery Info
             </a>
-            <NavLink to="/account" className={linkClass} onClick={() => setMobileOpen(false)}>
-              Account
-            </NavLink>
+
+            {isAuthenticated ? (
+              <>
+                <NavLink to="/account" className={linkClass} onClick={() => setMobileOpen(false)}>
+                  My Account ({firstName})
+                </NavLink>
+                {hasRole("ADMIN") && (
+                  <NavLink to="/admin" className={linkClass} onClick={() => setMobileOpen(false)}>
+                    Admin Dashboard
+                  </NavLink>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-left text-sm font-semibold text-red-700"
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <div className="flex gap-2 pt-1">
+                <Link
+                  to="/login"
+                  className="flex-1 rounded-lg border border-forest/20 bg-white px-3 py-2 text-center text-sm font-semibold text-forest"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="flex-1 rounded-lg border border-forest bg-forest/10 px-3 py-2 text-center text-sm font-semibold text-forest"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Sign Up
+                </Link>
+              </div>
+            )}
+
             <Link
               to="/menu"
               className="mt-1 inline-flex items-center justify-center rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-oat"
