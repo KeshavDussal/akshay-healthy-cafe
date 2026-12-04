@@ -1,5 +1,8 @@
-import { CheckCircle2, Clock, Flame, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Flame, Plus, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useCart } from "../hooks/useCart";
+import { useToast } from "../hooks/useToast";
 import type { Product } from "../types/storefront";
 import DietBadge from "./DietBadge";
 
@@ -9,7 +12,34 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onSelect }: ProductCardProps) {
-  const defaultVariant = product.variants.find((v) => v.isDefault) ?? product.variants[0];
+  const { addItem } = useCart();
+  const { toast } = useToast();
+  const [adding, setAdding] = useState(false);
+
+  const defaultVariant =
+    product.variants.find((v) => v.isDefault && v.isAvailable) ??
+    product.variants.find((v) => v.isAvailable) ??
+    product.variants[0];
+
+  const handleQuickAdd = async () => {
+    if (!product.isAvailable || adding) return;
+    setAdding(true);
+    try {
+      await addItem({
+        productId: product.id,
+        variantId: defaultVariant?.id ?? null,
+        addonIds: [],
+        quantity: 1,
+      });
+      toast.success(
+        `${product.name}${defaultVariant ? ` (${defaultVariant.label})` : ""} added to cart.`
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not add item to cart.");
+    } finally {
+      setAdding(false);
+    }
+  };
 
   const sellingPrice =
     defaultVariant?.discountedPrice ??
@@ -128,22 +158,36 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             )}
           </div>
 
-          {onSelect ? (
-            <button
-              type="button"
-              onClick={() => onSelect(product)}
-              className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
-            >
-              {product.isAvailable ? "View Details" : "Unavailable"}
-            </button>
-          ) : (
-            <Link
-              to={`/products/${product.slug}`}
-              className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
-            >
-              {product.isAvailable ? "View Details" : "Unavailable"}
-            </Link>
-          )}
+          <div className="flex items-center gap-2">
+            {product.isAvailable && (
+              <button
+                type="button"
+                disabled={adding}
+                onClick={() => void handleQuickAdd()}
+                className="inline-flex items-center gap-1 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-oat transition hover:bg-forest-dark disabled:opacity-60"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {adding ? "Adding..." : "Add"}
+              </button>
+            )}
+
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={() => onSelect(product)}
+                className="rounded-lg border border-forest bg-forest/5 px-3 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
+              >
+                {product.isAvailable ? "Details" : "Unavailable"}
+              </button>
+            ) : (
+              <Link
+                to={`/products/${product.slug}`}
+                className="rounded-lg border border-forest bg-forest/5 px-3 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
+              >
+                {product.isAvailable ? "Details" : "Unavailable"}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </article>

@@ -65,6 +65,7 @@ model User {
   isBlocked           Boolean              @default(false)
   customerProfile     CustomerProfile?
   addresses           Address[]
+  cart                Cart?
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -168,6 +169,7 @@ model Product {
   proteinGrams    Int?
   variants        ProductVariant[]
   addons          ProductAddon[]
+  cartItems       CartItem[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -186,9 +188,10 @@ model ProductVariant {
   label           String   // e.g., "50g", "100g", "2 pieces", "4 pieces"
   price           Int
   discountedPrice Int?
-  isDefault       Boolean  @default(false)
-  isAvailable     Boolean  @default(true)
-  sortOrder       Int      @default(0)
+  isDefault       Boolean    @default(false)
+  isAvailable     Boolean    @default(true)
+  sortOrder       Int        @default(0)
+  cartItems       CartItem[]
 
   @@index([productId])
 }
@@ -240,4 +243,36 @@ model DeliveryConfig {
   whatsappNumber        String
   isAcceptingOrders     Boolean  @default(true)
   updatedAt             DateTime @updatedAt
+}
+
+// ============================================================================
+// Feature: Shopping Cart (Persisted Authenticated Customer Cart)
+// ============================================================================
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id                String          @id @default(cuid())
+  cartId            String
+  cart              Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId         String?
+  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  addonIds          String[]        @default([])
+  configSignature   String
+  quantity          Int
+  snapshotUnitPrice Int
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([cartId, productId, configSignature])
+  @@index([cartId])
 }

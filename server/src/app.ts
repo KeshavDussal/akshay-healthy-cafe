@@ -11,6 +11,7 @@ import { authenticate, requirePermission, requireRole } from "./middleware/auth.
 import { errorHandler } from "./middleware/errorHandler.js";
 import adminRouter from "./routes/admin.js";
 import authRouter from "./routes/auth.js";
+import cartRouter from "./routes/cart.js";
 import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
 import storefrontRouter from "./routes/storefront.js";
@@ -37,6 +38,7 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/cart", cartRouter);
   app.use(
     "/api/customer",
     authenticate,

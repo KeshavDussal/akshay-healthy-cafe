@@ -2,11 +2,13 @@ import { Leaf, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, isAuthenticated, hasRole, logout } = useAuth();
+  const { cart } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -63,13 +65,18 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink-muted"
-            title="Cart & Checkout will be built next in V1"
+          <Link
+            to="/cart"
+            className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
           >
             <ShoppingBag className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-            Cart (Next)
-          </span>
+            <span>Cart</span>
+            {cart.totalQuantity > 0 && (
+              <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                {cart.totalQuantity}
+              </span>
+            )}
+          </Link>
 
           {isAuthenticated ? (
             <>
@@ -146,6 +153,9 @@ export default function Navbar() {
             </NavLink>
             <NavLink to="/menu" className={linkClass} onClick={() => setMobileOpen(false)}>
               Menu &amp; Catalogue
+            </NavLink>
+            <NavLink to="/cart" className={linkClass} onClick={() => setMobileOpen(false)}>
+              Shopping Cart{cart.totalQuantity > 0 ? ` (${cart.totalQuantity})` : ""}
             </NavLink>
             <a
               href="/#delivery"
