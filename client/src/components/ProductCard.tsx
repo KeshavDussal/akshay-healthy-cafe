@@ -1,4 +1,4 @@
-import { Clock, Flame, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Flame, Sparkles } from "lucide-react";
 import type { Product } from "../types/storefront";
 import DietBadge from "./DietBadge";
 
@@ -35,13 +35,13 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {product.isTodaysSpecial && (
             <span className="inline-flex items-center gap-1 rounded-full bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
-              <Sparkles className="h-3 w-3" />
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
               Today&apos;s Special
             </span>
           )}
           {product.isBestseller && (
             <span className="inline-flex items-center gap-1 rounded-full bg-forest px-2.5 py-1 text-[11px] font-semibold text-oat shadow-sm">
-              <Flame className="h-3 w-3" />
+              <Flame className="h-3 w-3" aria-hidden="true" />
               Bestseller
             </span>
           )}
@@ -65,11 +65,11 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <DietBadge dietType={product.dietType} />
-            <span className="text-xs font-medium text-ink-muted">{product.category.name}</span>
+            <DietBadge dietType={product.dietType} showLabel />
+            <span className="text-xs font-medium text-ink-muted">· {product.category.name}</span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-            <Clock className="h-3.5 w-3.5 text-terracotta" />
+            <Clock className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
             {product.prepTimeMins}m
           </span>
         </div>
@@ -80,8 +80,14 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
 
         <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{product.description}</p>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {product.ingredients.slice(0, 3).map((ing) => (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {product.isAvailable && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              Available
+            </span>
+          )}
+          {product.ingredients.slice(0, 2).map((ing) => (
             <span
               key={ing}
               className="rounded-md bg-oat px-2 py-0.5 text-[11px] font-medium text-ink-muted"
@@ -89,9 +95,9 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
               {ing}
             </span>
           ))}
-          {product.ingredients.length > 3 && (
+          {product.ingredients.length > 2 && (
             <span className="rounded-md bg-oat px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-              +{product.ingredients.length - 3} more
+              +{product.ingredients.length - 2} more
             </span>
           )}
         </div>
@@ -121,7 +127,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             onClick={() => onSelect(product)}
             className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
           >
-            {product.isAvailable ? "Customize" : "View Details"}
+            {product.isAvailable ? "View Details" : "Unavailable"}
           </button>
         </div>
       </div>

@@ -1,4 +1,11 @@
-import type { CategorySummary, DietType, HomePayload, Product } from "../types/storefront";
+import type {
+  CategorySummary,
+  DietType,
+  HomePayload,
+  PaginatedProductsResponse,
+  Product,
+  ProductSortOption,
+} from "../types/storefront";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
 
@@ -65,19 +72,23 @@ export interface ProductQueryParams {
   diet?: DietType | "";
   search?: string;
   special?: boolean;
-  availableOnly?: boolean;
+  sort?: ProductSortOption;
+  page?: number;
+  limit?: number;
 }
 
-export function fetchProducts(params: ProductQueryParams = {}): Promise<Product[]> {
+export function fetchProducts(params: ProductQueryParams = {}): Promise<PaginatedProductsResponse> {
   const qs = new URLSearchParams();
   if (params.category && params.category !== "all") qs.set("category", params.category);
   if (params.diet) qs.set("diet", params.diet);
   if (params.search?.trim()) qs.set("search", params.search.trim());
   if (params.special) qs.set("special", "true");
-  if (params.availableOnly) qs.set("availableOnly", "true");
+  if (params.sort) qs.set("sort", params.sort);
+  if (params.page) qs.set("page", String(params.page));
+  if (params.limit) qs.set("limit", String(params.limit));
 
   const queryStr = qs.toString();
-  return api.get<Product[]>(`/products${queryStr ? `?${queryStr}` : ""}`);
+  return api.get<PaginatedProductsResponse>(`/products${queryStr ? `?${queryStr}` : ""}`);
 }
 
 export function fetchProductBySlug(slug: string): Promise<Product> {
