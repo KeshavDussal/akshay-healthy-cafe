@@ -1,13 +1,16 @@
 import { ApiError, api } from "./api";
 import type {
+  AddressPayload,
   AuthSessionResponse,
   AuthUser,
   ChangePasswordPayload,
+  CustomerAddress,
   CustomerProfile,
   ForgotPasswordResponse,
   LoginPayload,
   RegisterPayload,
   ResetPasswordPayload,
+  UpdateProfilePayload,
 } from "../types/auth";
 
 export async function fetchCurrentSession(): Promise<AuthUser | null> {
@@ -54,9 +57,40 @@ export function fetchCustomerProfile(): Promise<{ profile: CustomerProfile }> {
   return api.get<{ profile: CustomerProfile }>("/customer/profile");
 }
 
-export function updateCustomerProfile(payload: {
-  fullName?: string;
-  phone?: string;
-}): Promise<{ message: string; profile: CustomerProfile }> {
+export function updateCustomerProfile(
+  payload: UpdateProfilePayload
+): Promise<{ message: string; profile: CustomerProfile }> {
   return api.patch<{ message: string; profile: CustomerProfile }>("/customer/profile", payload);
+}
+
+export function fetchCustomerAddresses(): Promise<{ addresses: CustomerAddress[] }> {
+  return api.get<{ addresses: CustomerAddress[] }>("/customer/addresses");
+}
+
+export function createCustomerAddress(
+  payload: AddressPayload
+): Promise<{ message: string; address: CustomerAddress }> {
+  return api.post<{ message: string; address: CustomerAddress }>("/customer/addresses", payload);
+}
+
+export function updateCustomerAddress(
+  id: string,
+  payload: Partial<AddressPayload>
+): Promise<{ message: string; address: CustomerAddress }> {
+  return api.patch<{ message: string; address: CustomerAddress }>(
+    `/customer/addresses/${encodeURIComponent(id)}`,
+    payload
+  );
+}
+
+export function setDefaultCustomerAddress(
+  id: string
+): Promise<{ message: string; address: CustomerAddress }> {
+  return api.patch<{ message: string; address: CustomerAddress }>(
+    `/customer/addresses/${encodeURIComponent(id)}/default`
+  );
+}
+
+export function deleteCustomerAddress(id: string): Promise<{ message: string }> {
+  return api.delete<{ message: string }>(`/customer/addresses/${encodeURIComponent(id)}`);
 }

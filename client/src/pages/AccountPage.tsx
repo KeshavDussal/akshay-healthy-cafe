@@ -1,33 +1,52 @@
 import {
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
-  LogOut,
   Mail,
+  MapPin,
   Phone,
-  ShieldCheck,
+  Star,
   User as UserIcon,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button, Container, ErrorState, Input, Skeleton } from "../components/ui";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import CustomerAccountHeader from "../components/CustomerAccountHeader";
+import { Button, Container, ErrorState, Input, Select, Skeleton, Textarea } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import { changePassword, fetchCustomerProfile, updateCustomerProfile } from "../lib/authApi";
-import type { CustomerProfile } from "../types/auth";
+import {
+  changePassword,
+  fetchCustomerAddresses,
+  fetchCustomerProfile,
+  updateCustomerProfile,
+} from "../lib/authApi";
+import type { CustomerAddress, CustomerProfile, DietPreference } from "../types/auth";
+
+function normalizePhoneInput(raw: string): string {
+  const cleaned = raw.replace(/[\s\-()]/g, "");
+  if (cleaned.startsWith("+91") && cleaned.length === 13) return cleaned.slice(3);
+  if (cleaned.startsWith("91") && cleaned.length === 12) return cleaned.slice(2);
+  return cleaned;
+}
 
 export default function AccountPage() {
-  const { user, refreshAuth, logout, logoutAll } = useAuth();
+  const { refreshAuth } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
 
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [dietPreference, setDietPreference] = useState<string>("");
+  const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [whatsappOptIn, setWhatsappOptIn] = useState(true);
+  const [profileFormError, setProfileFormError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -37,43 +56,73 @@ export default function AccountPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
 
-  const loadProfile = () => {
+  const loadAccount = useCallback(() => {
     setLoadingProfile(true);
     setProfileError(null);
-    fetchCustomerProfile()
-      .then((res) => {
-        setProfile(res.profile);
-        setFullName(res.profile.fullName);
-        setPhone(res.profile.phone ?? "");
+
+    Promise.all([fetchCustomerProfile(), fetchCustomerAddresses()])
+      .then(([profileRes, addressRes]) => {
+        const p = profileRes.profile;
+        setProfile(p);
+        setFullName(p.fullName);
+        setEmail(p.email);
+        setPhone(p.phone ?? "");
+        setDietPreference(p.dietPreference ?? "");
+        setDeliveryInstructions(p.deliveryInstructions ?? "");
+        setWhatsappOptIn(p.whatsappOptIn);
+        setAddresses(addressRes.addresses);
       })
       .catch((err: unknown) => {
         setProfileError(err instanceof Error ? err.message : "Failed to load account profile.");
       })
       .finally(() => setLoadingProfile(false));
-  };
+  }, []);
 
   useEffect(() => {
-    loadProfile();
-  }, []);
+    loadAccount();
+  }, [loadAccount]);
 
   const handleSaveProfile = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (fullName.trim().length < 2) {
-      toast.error("Name must be at least 2 characters.");
+    setProfileFormError(null);
+
+    const trimmedName = fullName.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = normalizePhoneInput(phone);
+
+    if (trimmedName.length < 2) {
+      setProfileFormError("Full name must be at least 2 characters.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setProfileFormError("Please enter a valid email address.");
+      return;
+    }
+    if (phone.trim() && !/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      setProfileFormError("Please enter a valid 10-digit Indian mobile number.");
       return;
     }
 
     setSavingProfile(true);
     try {
       const res = await updateCustomerProfile({
-        fullName: fullName.trim(),
-        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        fullName: trimmedName,
+        email: normalizedEmail,
+        ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+        dietPreference: dietPreference ? (dietPreference as DietPreference) : null,
+        deliveryInstructions: deliveryInstructions.trim() || null,
+        whatsappOptIn,
       });
       setProfile(res.profile);
+      setFullName(res.profile.fullName);
+      setEmail(res.profile.email);
+      setPhone(res.profile.phone ?? "");
       await refreshAuth();
       toast.success(res.message);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Could not update profile.");
+      const msg = err instanceof Error ? err.message : "Could not update profile.";
+      setProfileFormError(msg);
+      toast.error(msg);
     } finally {
       setSavingProfile(false);
     }
@@ -112,70 +161,43 @@ export default function AccountPage() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    toast.success("You have been signed out.");
-    navigate("/", { replace: true });
-  };
-
-  const handleLogoutAll = async () => {
-    await logoutAll();
-    toast.success("Signed out from all active devices.");
-    navigate("/login", { replace: true });
-  };
+  const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
 
   return (
     <div className="bg-oat py-10 sm:py-14">
       <Container size="lg">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-6">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-forest">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              {user?.role ?? "CUSTOMER"} Account
-            </span>
-            <h1 className="mt-2 font-display text-3xl font-bold text-ink">
-              Welcome, {profile?.fullName ?? user?.fullName}
-            </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              Manage your contact details, password, and active sign-in sessions.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              leftIcon={<LogOut className="h-4 w-4" />}
-              onClick={handleLogout}
-            >
-              Sign Out
-            </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={handleLogoutAll}>
-              Sign Out All Devices
-            </Button>
-          </div>
-        </div>
+        <CustomerAccountHeader addressCount={addresses.length} />
 
         {loadingProfile ? (
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <Skeleton className="h-80 rounded-3xl" />
-            <Skeleton className="h-80 rounded-3xl" />
+            <Skeleton className="h-96 rounded-3xl" />
+            <Skeleton className="h-96 rounded-3xl" />
           </div>
         ) : profileError ? (
           <div className="mt-8">
-            <ErrorState message={profileError} onRetry={loadProfile} />
+            <ErrorState message={profileError} onRetry={loadAccount} />
           </div>
         ) : (
-          <div className="mt-8 grid gap-8 lg:grid-cols-2">
-            {/* Profile Details Card */}
-            <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="font-display text-2xl font-semibold text-ink">Personal Information</h2>
+          <div className="mt-8 grid gap-8 lg:grid-cols-12">
+            {/* Profile Details & Preferences Card */}
+            <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+              <h2 className="font-display text-2xl font-semibold text-ink">
+                Profile &amp; Contact Information
+              </h2>
               <p className="mt-1 text-sm text-ink-muted">
-                Used for order confirmations and kitchen delivery updates.
+                Keep your name, email address, mobile number, and kitchen preferences up to date.
               </p>
 
-              <form onSubmit={handleSaveProfile} className="mt-6 space-y-4">
+              {profileFormError && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+                >
+                  {profileFormError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveProfile} noValidate className="mt-6 space-y-4">
                 <Input
                   label="Full Name"
                   type="text"
@@ -185,25 +207,59 @@ export default function AccountPage() {
                   leftAddon={<UserIcon className="h-4 w-4" aria-hidden="true" />}
                 />
 
-                <Input
-                  label="Email Address"
-                  type="email"
-                  value={profile?.email ?? ""}
-                  disabled
-                  hint="Primary account identifier (cannot be changed directly)"
-                  leftAddon={<Mail className="h-4 w-4" aria-hidden="true" />}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    leftAddon={<Mail className="h-4 w-4" aria-hidden="true" />}
+                  />
+
+                  <Input
+                    label="Mobile Number"
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="9876543210"
+                    hint="10-digit Indian mobile number"
+                    leftAddon={<Phone className="h-4 w-4" aria-hidden="true" />}
+                  />
+                </div>
+
+                <Select
+                  label="Dietary Preference"
+                  value={dietPreference}
+                  onChange={(e) => setDietPreference(e.target.value)}
+                  options={[
+                    { value: "", label: "No preference (show both Veg & Non-Veg)" },
+                    { value: "VEG", label: "Pure Vegetarian (VEG)" },
+                    { value: "NON_VEG", label: "Includes High-Protein Chicken / Egg" },
+                  ]}
                 />
 
-                <Input
-                  label="Mobile Number"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="9876543210"
-                  leftAddon={<Phone className="h-4 w-4" aria-hidden="true" />}
+                <Textarea
+                  label="Default Kitchen / Delivery Note"
+                  rows={2}
+                  maxLength={250}
+                  placeholder="E.g., No chili flakes, ring bell softly, contactless doorstep drop"
+                  value={deliveryInstructions}
+                  onChange={(e) => setDeliveryInstructions(e.target.value)}
                 />
 
-                <div className="flex items-center justify-between pt-2 text-xs text-ink-muted">
+                <label className="flex items-center gap-2.5 rounded-xl border border-forest/15 bg-oat/50 px-3.5 py-2.5 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={whatsappOptIn}
+                    onChange={(e) => setWhatsappOptIn(e.target.checked)}
+                    className="h-4 w-4 rounded border-forest/30 text-forest focus:ring-forest"
+                  />
+                  <span>Receive fresh batch &amp; delivery updates on WhatsApp</span>
+                </label>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-ink-muted">
                   <span>
                     Member since{" "}
                     {profile?.createdAt
@@ -220,78 +276,139 @@ export default function AccountPage() {
                     loading={savingProfile}
                     leftIcon={<CheckCircle2 className="h-4 w-4" />}
                   >
-                    Save Changes
+                    Save Profile
                   </Button>
                 </div>
               </form>
             </section>
 
-            {/* Change Password Card */}
-            <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-2.5">
-                <KeyRound className="h-5 w-5 text-terracotta" aria-hidden="true" />
-                <h2 className="font-display text-2xl font-semibold text-ink">Change Password</h2>
-              </div>
-              <p className="mt-1 text-sm text-ink-muted">
-                Updating your password keeps this session active and invalidates other signed-in
-                devices.
-              </p>
-
-              {passwordError && (
-                <div
-                  role="alert"
-                  className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
-                >
-                  {passwordError}
+            {/* Right Column: Default Address Snapshot & Change Password */}
+            <div className="space-y-6 lg:col-span-5">
+              {/* Saved Delivery Address Snapshot */}
+              <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-5 w-5 text-terracotta" aria-hidden="true" />
+                    <h2 className="font-display text-xl font-semibold text-ink">
+                      Delivery Addresses
+                    </h2>
+                  </div>
+                  <span className="rounded-full bg-oat px-2.5 py-0.5 text-xs font-bold text-forest">
+                    {addresses.length} saved
+                  </span>
                 </div>
-              )}
 
-              <form onSubmit={handleChangePassword} noValidate className="mt-6 space-y-4">
-                <Input
-                  label="Current Password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  rightAddon={
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords((prev) => !prev)}
-                      aria-label={showPasswords ? "Hide passwords" : "Show passwords"}
-                      className="text-ink-muted hover:text-forest"
+                {defaultAddress ? (
+                  <div className="mt-4 rounded-2xl border border-forest/15 bg-oat/55 p-4 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-ink">{defaultAddress.label}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-forest px-2.5 py-0.5 text-[11px] font-semibold text-oat">
+                        <Star className="h-3 w-3" aria-hidden="true" />
+                        Default
+                      </span>
+                    </div>
+                    <p className="mt-1.5 font-medium text-ink">
+                      {defaultAddress.recipientName} · {defaultAddress.contactPhone}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                      {defaultAddress.addressLine1}
+                      {defaultAddress.addressLine2 ? `, ${defaultAddress.addressLine2}` : ""}
+                      {defaultAddress.landmark ? ` (Near ${defaultAddress.landmark})` : ""}
+                      <br />
+                      {defaultAddress.city}, {defaultAddress.state} – {defaultAddress.pincode}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-ink-muted">
+                    No delivery addresses saved yet. Add your home or work address for faster
+                    fresh-meal delivery.
+                  </p>
+                )}
+
+                <div className="mt-4">
+                  <Link to="/account/addresses">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
                     >
-                      {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  }
-                />
-
-                <Input
-                  label="New Password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  placeholder="At least 8 chars with letters & numbers"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-
-                <Input
-                  label="Confirm New Password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                />
-
-                <div className="flex justify-end pt-2">
-                  <Button type="submit" variant="secondary" loading={changingPassword}>
-                    Update Password
-                  </Button>
+                      {defaultAddress ? "Manage Delivery Addresses" : "Add Delivery Address"}
+                    </Button>
+                  </Link>
                 </div>
-              </form>
-            </section>
+              </section>
+
+              {/* Change Password Card */}
+              <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-5 w-5 text-terracotta" aria-hidden="true" />
+                  <h2 className="font-display text-xl font-semibold text-ink">Change Password</h2>
+                </div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Updating your password keeps this browser active and signs out other sessions.
+                </p>
+
+                {passwordError && (
+                  <div
+                    role="alert"
+                    className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+                  >
+                    {passwordError}
+                  </div>
+                )}
+
+                <form onSubmit={handleChangePassword} noValidate className="mt-5 space-y-3.5">
+                  <Input
+                    label="Current Password"
+                    type={showPasswords ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    rightAddon={
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswords((prev) => !prev)}
+                        aria-label={showPasswords ? "Hide passwords" : "Show passwords"}
+                        className="text-ink-muted hover:text-forest"
+                      >
+                        {showPasswords ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    }
+                  />
+
+                  <Input
+                    label="New Password"
+                    type={showPasswords ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    placeholder="8+ chars with letters & numbers"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+
+                  <Input
+                    label="Confirm New Password"
+                    type={showPasswords ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  />
+
+                  <div className="flex justify-end pt-1">
+                    <Button type="submit" variant="secondary" size="sm" loading={changingPassword}>
+                      Update Password
+                    </Button>
+                  </div>
+                </form>
+              </section>
+            </div>
           </div>
         )}
       </Container>
