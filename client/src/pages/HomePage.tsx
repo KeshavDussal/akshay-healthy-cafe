@@ -287,10 +287,10 @@ export default function HomePage() {
                   </h2>
                 </div>
                 <Link
-                  to="/menu"
+                  to="/categories"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
                 >
-                  View Full Menu
+                  All Categories
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>

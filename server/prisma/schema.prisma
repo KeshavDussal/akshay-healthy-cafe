@@ -82,7 +82,7 @@ model RevokedToken {
 
 model Category {
   id          String    @id @default(cuid())
-  name        String
+  name        String    @unique
   slug        String    @unique
   description String?
   imageUrl    String?
@@ -91,6 +91,8 @@ model Category {
   products    Product[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
 }
 
 model Product {
