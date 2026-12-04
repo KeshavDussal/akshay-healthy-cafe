@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  CreditCard,
   MapPin,
   Phone,
   Plus,
@@ -14,8 +15,8 @@ import {
   Store,
   Truck,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
 import {
   Button,
@@ -28,15 +29,42 @@ import {
   Textarea,
 } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
+import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import { createCustomerAddress } from "../lib/authApi";
-import { fetchCheckoutSummary, submitCheckoutSession } from "../lib/checkoutApi";
+import { fetchCheckoutSummary } from "../lib/checkoutApi";
+import { placeOrder } from "../lib/orderApi";
 import type { AddressPayload } from "../types/auth";
-import type {
-  CheckoutSessionConfirmation,
-  CheckoutSummaryResponse,
-  FulfillmentType,
-} from "../types/checkout";
+import type { CheckoutSummaryResponse, FulfillmentType } from "../types/checkout";
+import type { PaymentMethod, PaymentOption } from "../types/order";
+
+const FALLBACK_PAYMENT_OPTIONS: PaymentOption[] = [
+  {
+    method: "CASH_ON_DELIVERY",
+    label: "Cash on Delivery / Pickup",
+    description: "Pay directly by cash when your freshly cooked meal arrives.",
+    enabled: true,
+  },
+  {
+    method: "UPI_ON_DELIVERY",
+    label: "UPI on Delivery / Pickup",
+    description: "Pay via Google Pay, PhonePe, or Paytm QR at delivery or pickup.",
+    enabled: true,
+  },
+  {
+    method: "ONLINE_RAZORPAY",
+    label: "Online Payment (Razorpay)",
+    description: "Cards, NetBanking & instant online UPI (Coming Soon).",
+    enabled: false,
+  },
+];
+
+function createClientIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 const LABEL_PRESETS = ["Home", "Work", "Other"] as const;
 const INSTRUCTION_CHIPS = [
@@ -55,7 +83,9 @@ function normalizePhoneInput(raw: string): string {
 
 export default function CheckoutPage() {
   const { user } = useAuth();
+  const { refreshCart } = useCart();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [summary, setSummary] = useState<CheckoutSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,10 +96,11 @@ export default function CheckoutPage() {
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedSlot, setSelectedSlot] = useState<string>("ASAP");
   const [deliveryInstructions, setDeliveryInstructions] = useState<string>("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH_ON_DELIVERY");
 
+  const idempotencyKeyRef = useRef<string>(createClientIdempotencyKey());
   const [placingOrder, setPlacingOrder] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [confirmation, setConfirmation] = useState<CheckoutSessionConfirmation | null>(null);
 
   // Add Address Modal State
   const [addressModalOpen, setAddressModalOpen] = useState(false);
@@ -177,7 +208,6 @@ export default function CheckoutPage() {
     const meta = summary?.deliveryDates.find((d) => d.date === isoDate);
     if (!meta?.isOpen) return;
 
-    setConfirmation(null);
     setSubmitError(null);
     setSelectedDate(isoDate);
 
@@ -261,7 +291,6 @@ export default function CheckoutPage() {
   };
 
   const appendInstructionChip = (chip: string) => {
-    setConfirmation(null);
     setDeliveryInstructions((prev) => {
       const trimmed = prev.trim();
       if (!trimmed) return chip;
@@ -271,9 +300,8 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
-    if (!summary || !livePricing) return;
+    if (!summary || !livePricing || placingOrder) return;
     setSubmitError(null);
-    setConfirmation(null);
 
     if (fulfillmentType === "DELIVERY") {
       if (!selectedAddressId || !selectedAddress) {
@@ -308,17 +336,27 @@ export default function CheckoutPage() {
 
     setPlacingOrder(true);
     try {
-      const result = await submitCheckoutSession({
+      const result = await placeOrder({
         fulfillmentType,
         addressId: fulfillmentType === "DELIVERY" ? selectedAddressId : null,
         deliveryDate: selectedDate,
         deliverySlot: selectedSlot,
         deliveryInstructions: deliveryInstructions.trim() || null,
+        paymentMethod,
+        idempotencyKey: idempotencyKeyRef.current,
       });
-      setConfirmation(result);
-      toast.success(`Checkout verified! Payable total: ₹${result.pricing.payableTotal}`);
+
+      await refreshCart();
+      toast.success(`Order ${result.order.orderNumber} placed!`);
+      navigate(`/orders/${encodeURIComponent(result.order.orderNumber)}/confirmation`, {
+        replace: true,
+        state: {
+          order: result.order,
+          paymentInstructions: result.paymentInstructions,
+        },
+      });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Checkout validation failed.";
+      const msg = err instanceof Error ? err.message : "Could not place your order.";
       setSubmitError(msg);
       toast.error(msg);
     } finally {
@@ -492,7 +530,6 @@ export default function CheckoutPage() {
                   disabled={!fulfillmentOptions.deliveryEnabled}
                   onClick={() => {
                     setFulfillmentType("DELIVERY");
-                    setConfirmation(null);
                     setSubmitError(null);
                   }}
                   className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
@@ -519,7 +556,6 @@ export default function CheckoutPage() {
                   disabled={!fulfillmentOptions.pickupEnabled}
                   onClick={() => {
                     setFulfillmentType("PICKUP");
-                    setConfirmation(null);
                     setSubmitError(null);
                   }}
                   className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
@@ -603,7 +639,6 @@ export default function CheckoutPage() {
                             aria-checked={selected}
                             onClick={() => {
                               setSelectedAddressId(addr.id);
-                              setConfirmation(null);
                               setSubmitError(null);
                             }}
                             className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
@@ -737,7 +772,6 @@ export default function CheckoutPage() {
                         onClick={() => {
                           if (!disabled) {
                             setSelectedSlot(slot.id);
-                            setConfirmation(null);
                             setSubmitError(null);
                           }
                         }}
@@ -800,12 +834,76 @@ export default function CheckoutPage() {
                   value={deliveryInstructions}
                   onChange={(e) => {
                     setDeliveryInstructions(e.target.value);
-                    setConfirmation(null);
                   }}
                 />
                 <p className="mt-1 text-right text-[11px] text-ink-muted">
                   {deliveryInstructions.length}/300 characters
                 </p>
+              </div>
+            </section>
+
+            {/* 4. Payment Method Selection */}
+            <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-xs font-bold text-oat">
+                  4
+                </span>
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-ink">Payment Method</h2>
+                  <p className="text-xs text-ink-muted">
+                    Select how you wish to settle payment upon delivery or pickup
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="mt-4 space-y-2.5"
+                role="radiogroup"
+                aria-label="Payment method options"
+              >
+                {(summary.paymentOptions ?? FALLBACK_PAYMENT_OPTIONS).map((opt) => {
+                  const selected = paymentMethod === opt.method;
+                  return (
+                    <button
+                      key={opt.method}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={!opt.enabled}
+                      onClick={() => {
+                        if (opt.enabled) {
+                          setPaymentMethod(opt.method);
+                          setSubmitError(null);
+                        }
+                      }}
+                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                        !opt.enabled
+                          ? "cursor-not-allowed border-gray-200 bg-gray-100/80 text-gray-400"
+                          : selected
+                            ? "border-forest bg-forest/5 ring-2 ring-forest/20"
+                            : "border-forest/15 bg-white hover:border-forest/40"
+                      }`}
+                    >
+                      <CreditCard
+                        className={`mt-0.5 h-5 w-5 shrink-0 ${
+                          !opt.enabled ? "text-gray-400" : "text-terracotta"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-ink">{opt.label}</span>
+                          {!opt.enabled && (
+                            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-600">
+                              Coming Next
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-ink-muted">{opt.description}</p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           </div>
@@ -950,44 +1048,9 @@ export default function CheckoutPage() {
               </Button>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
                 <ShieldCheck className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                PIN code eligibility, time slots &amp; totals validated on backend
+                Order, totals, and cart clearing happen atomically on the server
               </p>
             </div>
-
-            {confirmation && (
-              <div
-                role="status"
-                className="mt-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950"
-              >
-                <div className="flex items-center gap-2 font-bold text-emerald-900">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Checkout Validated &amp; Ready ({confirmation.fulfillmentType})
-                </div>
-                <p className="mt-1.5">
-                  <strong>Draft Reference:</strong>{" "}
-                  <code className="rounded bg-white px-1.5 py-0.5">{confirmation.draftId}</code>
-                </p>
-                {confirmation.selectedAddress ? (
-                  <p className="mt-1">
-                    <strong>Deliver To:</strong> {confirmation.selectedAddress.label} —{" "}
-                    {confirmation.selectedAddress.addressLine1}, {confirmation.selectedAddress.city}{" "}
-                    ({confirmation.selectedAddress.pincode})
-                  </p>
-                ) : (
-                  <p className="mt-1">
-                    <strong>Pickup At:</strong> {confirmation.pickupAddress}
-                  </p>
-                )}
-                <p className="mt-1">
-                  <strong>Schedule:</strong> {confirmation.deliveryDateLabel} ·{" "}
-                  {confirmation.deliverySlot.label}
-                </p>
-                <p className="mt-1">
-                  <strong>Verified Payable Total:</strong> ₹{confirmation.pricing.payableTotal}
-                </p>
-                <p className="mt-2 text-[11px] text-emerald-800">{confirmation.note}</p>
-              </div>
-            )}
           </aside>
         </div>
       </Container>
