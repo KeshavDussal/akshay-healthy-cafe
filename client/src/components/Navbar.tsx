@@ -1,6 +1,6 @@
 import { Leaf, LogOut, Menu, Package, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
@@ -11,6 +11,7 @@ export default function Navbar() {
   const { cart } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const firstName = user?.fullName.split(" ")[0] ?? "Account";
 
@@ -20,10 +21,11 @@ export default function Navbar() {
     }`;
 
   const handleLogout = async () => {
+    const wasAdminRoute = location.pathname.startsWith("/admin");
     await logout();
     setMobileOpen(false);
     toast.success("Signed out successfully.");
-    navigate("/");
+    navigate(wasAdminRoute ? "/admin/login" : "/");
   };
 
   return (

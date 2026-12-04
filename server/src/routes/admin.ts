@@ -10,8 +10,11 @@ router.get("/status", (req, res) => {
     ok: true,
     scope: "admin",
     userId: req.auth?.userId,
+    email: req.auth?.email,
+    fullName: req.auth?.fullName,
     role: req.auth?.role,
     permissions: req.auth?.permissions ?? [],
+    sessionExpiresAt: req.auth?.exp ? new Date(req.auth.exp * 1000).toISOString() : null,
   });
 });
 

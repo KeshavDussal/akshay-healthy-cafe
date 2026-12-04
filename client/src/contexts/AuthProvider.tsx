@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { AuthContext } from "../hooks/useAuth";
 import {
   fetchCurrentSession,
+  loginAdmin,
   loginUser,
+  logoutAdminSession,
+  logoutAllAdminSessions,
   logoutAllSessions,
   logoutCurrentSession,
   registerCustomer,
@@ -35,6 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  const adminLogin = useCallback(async (payload: LoginPayload) => {
+    const res = await loginAdmin(payload);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const register = useCallback(async (payload: RegisterPayload) => {
     const res = await registerCustomer(payload);
     setUser(res.user);
@@ -43,19 +52,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await logoutCurrentSession();
+      if (user?.role === "ADMIN") {
+        await logoutAdminSession();
+      } else {
+        await logoutCurrentSession();
+      }
     } finally {
       setUser(null);
     }
-  }, []);
+  }, [user?.role]);
 
   const logoutAll = useCallback(async () => {
     try {
-      await logoutAllSessions();
+      if (user?.role === "ADMIN") {
+        await logoutAllAdminSessions();
+      } else {
+        await logoutAllSessions();
+      }
     } finally {
       setUser(null);
     }
-  }, []);
+  }, [user?.role]);
 
   const hasRole = useCallback(
     (...roles: RoleCode[]) => {
@@ -82,11 +99,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasPermission,
       refreshAuth,
       login,
+      adminLogin,
       register,
       logout,
       logoutAll,
     }),
-    [user, loading, hasRole, hasPermission, refreshAuth, login, register, logout, logoutAll]
+    [
+      user,
+      loading,
+      hasRole,
+      hasPermission,
+      refreshAuth,
+      login,
+      adminLogin,
+      register,
+      logout,
+      logoutAll,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

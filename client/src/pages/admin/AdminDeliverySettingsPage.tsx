@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -15,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import AdminHeader from "../../components/AdminHeader";
 import { Button, Container, ErrorState, Input, LoadingState, Textarea } from "../../components/ui";
 import { useToast } from "../../hooks/useToast";
 import {
@@ -274,19 +273,14 @@ export default function AdminDeliverySettingsPage() {
   return (
     <div className="bg-oat py-10 sm:py-14">
       <Container size="lg">
+        <AdminHeader />
+
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-6">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-6">
           <div>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-terracotta"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back to Admin Dashboard
-            </Link>
-            <h1 className="mt-2 font-display text-3xl font-bold text-ink">
+            <h2 className="font-display text-2xl font-bold text-ink">
               Delivery &amp; Kitchen Settings
-            </h1>
+            </h2>
             <p className="mt-1 text-sm text-ink-muted">
               Owner controls for serviceable zones, PIN codes, charges, slots, pickup, and order
               closures.

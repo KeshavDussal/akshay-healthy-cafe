@@ -1,14 +1,16 @@
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
-import { Button, Container, ToastProvider } from "./components/ui";
+import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
 import { CartProvider } from "./contexts/CartProvider";
 import AccountPage from "./pages/AccountPage";
 import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
+import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -125,31 +127,16 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/admin/login" element={<AdminLoginPage />} />
                   <Route
                     path="/admin"
                     element={
                       <ProtectedRoute
                         allowedRoles={["ADMIN"]}
                         requiredPermissions={["admin:access"]}
+                        redirectTo="/admin/login"
                       >
-                        <Container size="md" className="py-16">
-                          <div className="rounded-2xl border border-forest/15 bg-white p-8 shadow-sm">
-                            <h1 className="font-display text-2xl font-semibold text-ink">
-                              Owner / Admin Dashboard
-                            </h1>
-                            <p className="mt-2 text-sm text-ink-muted">
-                              Manage Akshav Healthy Cafe categories and kitchen delivery rules.
-                            </p>
-                            <div className="mt-6 flex flex-wrap gap-3">
-                              <Link to="/admin/categories">
-                                <Button variant="primary">Manage Product Categories</Button>
-                              </Link>
-                              <Link to="/admin/delivery-settings">
-                                <Button variant="secondary">Delivery &amp; Kitchen Settings</Button>
-                              </Link>
-                            </div>
-                          </div>
-                        </Container>
+                        <AdminDashboardPage />
                       </ProtectedRoute>
                     }
                   />
@@ -159,6 +146,7 @@ export default function App() {
                       <ProtectedRoute
                         allowedRoles={["ADMIN"]}
                         requiredPermissions={["admin:access"]}
+                        redirectTo="/admin/login"
                       >
                         <AdminCategoriesPage />
                       </ProtectedRoute>
@@ -170,6 +158,7 @@ export default function App() {
                       <ProtectedRoute
                         allowedRoles={["ADMIN"]}
                         requiredPermissions={["admin:access"]}
+                        redirectTo="/admin/login"
                       >
                         <AdminDeliverySettingsPage />
                       </ProtectedRoute>

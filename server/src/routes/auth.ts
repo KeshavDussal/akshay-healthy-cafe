@@ -4,8 +4,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { clearAuthCookie, setAuthCookie, signAuthToken } from "../lib/jwt.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
+import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
-import { authenticate } from "../middleware/auth.js";
+import { authenticate, requirePermission, requireRole } from "../middleware/auth.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 
 const router = Router();
@@ -190,49 +191,55 @@ router.post(
   })
 );
 
-// POST /api/auth/login — authenticates user by email or mobile and issues HTTP-only cookie
-router.post(
-  "/login",
-  asyncHandler(async (req, res) => {
-    const parsed = loginSchema.parse(req.body ?? {});
-    const rawIdentifier = (parsed.identifier ?? parsed.email ?? "").trim();
-    const normalizedEmail = normalizeEmail(rawIdentifier);
-    const normalizedPhone = normalizeMobileNumber(rawIdentifier);
-    const isPhoneCandidate = MOBILE_REGEX.test(normalizedPhone);
+async function resolveLoginCandidate(rawBody: unknown) {
+  const parsed = loginSchema.parse(rawBody ?? {});
+  const rawIdentifier = (parsed.identifier ?? parsed.email ?? "").trim();
+  const normalizedEmail = normalizeEmail(rawIdentifier);
+  const normalizedPhone = normalizeMobileNumber(rawIdentifier);
+  const isPhoneCandidate = MOBILE_REGEX.test(normalizedPhone);
 
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [{ email: normalizedEmail }, ...(isPhoneCandidate ? [{ phone: normalizedPhone }] : [])],
-      },
-      include: {
-        role: {
-          include: {
-            permissions: {
-              include: {
-                permission: true,
-              },
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ email: normalizedEmail }, ...(isPhoneCandidate ? [{ phone: normalizedPhone }] : [])],
+    },
+    include: {
+      role: {
+        include: {
+          permissions: {
+            include: {
+              permission: true,
             },
           },
         },
       },
-    });
+    },
+  });
 
-    if (!user) {
-      throw new AppError("Invalid email/mobile or password.", 401);
-    }
+  if (!user) {
+    throw new AppError("Invalid email/mobile or password.", 401);
+  }
 
-    const passwordValid = await verifyPassword(parsed.password, user.passwordHash);
-    if (!passwordValid) {
-      throw new AppError("Invalid email/mobile or password.", 401);
-    }
+  const passwordValid = await verifyPassword(parsed.password, user.passwordHash);
+  if (!passwordValid) {
+    throw new AppError("Invalid email/mobile or password.", 401);
+  }
 
-    if (user.isBlocked) {
-      throw new AppError("Your account has been suspended. Contact support.", 403);
-    }
+  if (user.isBlocked) {
+    throw new AppError("Your account has been suspended. Contact support.", 403);
+  }
 
-    if (!user.role.isActive) {
-      throw new AppError("Your assigned role is currently inactive.", 403);
-    }
+  if (!user.role.isActive) {
+    throw new AppError("Your assigned role is currently inactive.", 403);
+  }
+
+  return user;
+}
+
+// POST /api/auth/login — authenticates user by email or mobile and issues HTTP-only cookie
+router.post(
+  "/login",
+  asyncHandler(async (req, res) => {
+    const user = await resolveLoginCandidate(req.body);
 
     const { token } = signAuthToken({
       userId: user.id,
@@ -246,6 +253,100 @@ router.post(
       message: "Signed in successfully.",
       user: serializeAuthUser(user),
     });
+  })
+);
+
+// POST /api/auth/admin/login — restricted owner/admin login portal (rejects non-ADMIN roles)
+router.post(
+  "/admin/login",
+  asyncHandler(async (req, res) => {
+    const user = await resolveLoginCandidate(req.body);
+    const permissions = user.role.permissions.map((rp) => rp.permission.key);
+
+    if (user.role.code !== RoleCode.ADMIN || !permissions.includes(PERMISSIONS.ADMIN_ACCESS)) {
+      throw new AppError(
+        "Forbidden: this portal is restricted to authorized owner/admin accounts.",
+        403
+      );
+    }
+
+    const { token } = signAuthToken({
+      userId: user.id,
+      role: user.role.code,
+      tokenVersion: user.tokenVersion,
+    });
+
+    setAuthCookie(res, token);
+
+    res.json({
+      message: "Signed in to Owner / Admin portal.",
+      user: serializeAuthUser(user),
+    });
+  })
+);
+
+// GET /api/auth/admin/session — verifies active ADMIN session and returns expiry metadata
+router.get(
+  "/admin/session",
+  authenticate,
+  requireRole(RoleCode.ADMIN),
+  requirePermission(PERMISSIONS.ADMIN_ACCESS),
+  asyncHandler(async (req, res) => {
+    res.json({
+      user: {
+        id: req.auth!.userId,
+        email: req.auth!.email,
+        fullName: req.auth!.fullName,
+        phone: req.auth!.phone,
+        role: req.auth!.role,
+        permissions: req.auth!.permissions,
+      },
+      session: {
+        jti: req.auth!.jti,
+        expiresAt: new Date(req.auth!.exp * 1000).toISOString(),
+      },
+    });
+  })
+);
+
+// POST /api/auth/admin/logout — revokes current admin token and clears cookie
+router.post(
+  "/admin/logout",
+  authenticate,
+  requireRole(RoleCode.ADMIN),
+  requirePermission(PERMISSIONS.ADMIN_ACCESS),
+  asyncHandler(async (req, res) => {
+    const { jti, userId, exp } = req.auth!;
+    await prisma.revokedToken.upsert({
+      where: { jti },
+      update: {},
+      create: {
+        jti,
+        userId,
+        expiresAt: new Date(exp * 1000),
+      },
+    });
+
+    clearAuthCookie(res);
+    res.json({ message: "Admin session signed out successfully." });
+  })
+);
+
+// POST /api/auth/admin/logout-all — invalidates all active sessions for this admin account
+router.post(
+  "/admin/logout-all",
+  authenticate,
+  requireRole(RoleCode.ADMIN),
+  requirePermission(PERMISSIONS.ADMIN_ACCESS),
+  asyncHandler(async (req, res) => {
+    const { userId } = req.auth!;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+
+    clearAuthCookie(res);
+    res.json({ message: "All active admin sessions have been invalidated." });
   })
 );
 
