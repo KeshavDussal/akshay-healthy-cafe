@@ -462,7 +462,7 @@ export default function HomePage() {
                     </Button>
                   </Link>
                   <a
-                    href={`https://wa.me/${(data.deliveryConfig?.whatsappNumber ?? "+919876543210").replace(/\D/g, "")}`}
+                    href={`https://wa.me/${(data.deliveryConfig?.whatsappNumber ?? "+917972413759").replace(/\D/g, "")}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex h-12 items-center gap-2 rounded-xl border border-oat/25 px-5 text-sm font-semibold text-oat transition hover:bg-white/10"

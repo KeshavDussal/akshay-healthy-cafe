@@ -32,7 +32,7 @@ describe("GET /api/home storefront homepage payload", () => {
       freeDeliveryThreshold: 499,
       operatingHours: "7:30 AM – 10:30 PM Daily",
       estimatedDeliveryMins: "30–40 mins",
-      whatsappNumber: "+91 98765 43210",
+      whatsappNumber: "+91 79724 13759",
       isAcceptingOrders: true,
     });
     mockPrisma.offerBanner.findMany.mockResolvedValueOnce([

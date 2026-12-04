@@ -43,7 +43,7 @@ function buildUserRecord(options: {
     id: options.id ?? "user_123",
     email: "test@akshavcafe.com",
     fullName: "Test User",
-    phone: "9876543210",
+    phone: "7972413759",
     passwordHash: "hashed",
     tokenVersion: options.tokenVersion ?? 0,
     isBlocked: options.isBlocked ?? false,

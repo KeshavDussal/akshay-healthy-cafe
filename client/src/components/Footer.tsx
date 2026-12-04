@@ -97,11 +97,11 @@ export default function Footer() {
           <ul className="mt-3 space-y-2.5 text-sm text-oat/80">
             <li>
               <a
-                href="tel:+919876543210"
+                href="tel:+917972413759"
                 className="inline-flex items-center gap-2 hover:text-white"
               >
                 <Phone className="h-4 w-4 text-terracotta" aria-hidden="true" />
-                +91 98765 43210
+                +91 79724 13759
               </a>
             </li>
             <li>
@@ -129,7 +129,7 @@ export default function Footer() {
             Fresh preparation takes 20–30 mins. Party &amp; bulk orders welcome with advance notice.
           </p>
           <a
-            href="https://wa.me/919876543210"
+            href="https://wa.me/917972413759"
             target="_blank"
             rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 rounded-lg border border-oat/20 px-4 py-2 text-xs font-semibold text-oat transition hover:bg-oat hover:text-forest-dark"
