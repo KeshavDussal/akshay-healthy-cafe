@@ -164,7 +164,7 @@ export default function ComponentsPreviewPage() {
 
               <Input
                 label="Mobile Number"
-                placeholder="9876543210"
+                placeholder="7972413759"
                 hint="Optional 10-digit Indian mobile number"
                 leftAddon={<Search className="h-4 w-4" />}
                 value={form.values.phone}
