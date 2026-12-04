@@ -7,7 +7,7 @@ export default function Navbar() {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-medium transition-colors ${
-      isActive ? "text-forest font-semibold" : "text-ink-muted hover:text-forest"
+      isActive ? "font-semibold text-forest" : "text-ink-muted hover:text-forest"
     }`;
 
   return (
@@ -15,7 +15,7 @@ export default function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest text-oat">
-            <Leaf className="h-5 w-5" />
+            <Leaf className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="leading-tight">
             <span className="block font-display text-lg font-semibold tracking-tight text-forest">
@@ -50,16 +50,16 @@ export default function Navbar() {
             className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink-muted"
             title="Cart & Checkout will be built next in V1"
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-forest" />
+            <ShoppingBag className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
             Cart (Next)
           </span>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink-muted"
-            title="Auth & Profile will be built next in V1"
+          <Link
+            to="/account"
+            className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-forest hover:text-forest"
           >
-            <User className="h-3.5 w-3.5 text-forest" />
+            <User className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
             Account
-          </span>
+          </Link>
           <Link
             to="/menu"
             className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-oat transition hover:bg-forest-dark"
@@ -81,7 +81,7 @@ export default function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-forest/10 bg-oat px-4 py-4 md:hidden">
-          <nav className="flex flex-col gap-3">
+          <nav className="flex flex-col gap-3" aria-label="Mobile Navigation">
             <NavLink to="/" end className={linkClass} onClick={() => setMobileOpen(false)}>
               Home
             </NavLink>
@@ -90,17 +90,20 @@ export default function Navbar() {
             </NavLink>
             <a
               href="/#delivery"
-              className="text-sm font-medium text-ink-muted"
+              className="text-sm font-medium text-ink-muted hover:text-forest"
               onClick={() => setMobileOpen(false)}
             >
               Delivery Info
             </a>
+            <NavLink to="/account" className={linkClass} onClick={() => setMobileOpen(false)}>
+              Account
+            </NavLink>
             <Link
               to="/menu"
               className="mt-1 inline-flex items-center justify-center rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-oat"
               onClick={() => setMobileOpen(false)}
             >
-              Explore Full Menu
+              Order Now
             </Link>
           </nav>
         </div>
