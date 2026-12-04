@@ -438,8 +438,8 @@ export default function CartPage() {
             <div className="mt-4 flex items-start gap-2 rounded-xl bg-oat/75 p-3 text-xs text-ink-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
               <span>
-                All prices and dish availability are verified directly by our kitchen server. Coupon
-                codes, delivery fees, and checkout arrive in the next branch.
+                All prices and dish availability are verified directly by our kitchen server. Select
+                your delivery address and preferred time slot at checkout.
               </span>
             </div>
 
@@ -468,8 +468,19 @@ export default function CartPage() {
             )}
 
             <div className="mt-5 space-y-2.5">
-              <Link to="/menu">
-                <Button variant="outline" fullWidth rightIcon={<ArrowRight className="h-4 w-4" />}>
+              <Link to="/checkout">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  disabled={cart.hasUnavailableItems || cart.availableItemCount === 0}
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  Proceed to Checkout · ₹{cart.subtotal}
+                </Button>
+              </Link>
+              <Link to="/menu" className="block">
+                <Button variant="outline" fullWidth>
                   Add More Items
                 </Button>
               </Link>

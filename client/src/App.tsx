@@ -14,6 +14,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import CartPage from "./pages/CartPage";
 import CategoriesPage from "./pages/CategoriesPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
@@ -63,6 +64,14 @@ export default function App() {
                   <Route path="/menu/:slug" element={<ProductDetailPage />} />
                   <Route path="/products/:slug" element={<ProductDetailPage />} />
                   <Route path="/cart" element={<CartPage />} />
+                  <Route
+                    path="/checkout"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <CheckoutPage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route path="/dev/components" element={<ComponentsPreviewPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />

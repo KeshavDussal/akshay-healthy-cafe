@@ -66,6 +66,7 @@ model User {
   customerProfile     CustomerProfile?
   addresses           Address[]
   cart                Cart?
+  checkoutSession     CheckoutSession?
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -95,9 +96,10 @@ model Address {
   city          String
   state         String
   pincode       String
-  deliveryNotes String?
-  isDefault     Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  deliveryNotes    String?
+  isDefault        Boolean           @default(false)
+  checkoutSessions CheckoutSession[]
+  createdAt        DateTime          @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([userId, isDefault])
@@ -275,4 +277,24 @@ model CartItem {
 
   @@unique([cartId, productId, configSignature])
   @@index([cartId])
+}
+
+// ============================================================================
+// Feature: Checkout Draft Session (No Confirmed Order Created Yet)
+// ============================================================================
+
+model CheckoutSession {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addressId            String?
+  address              Address? @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  deliveryDate         String
+  deliverySlot         String
+  deliveryInstructions String?
+  subtotal             Int
+  deliveryFee          Int
+  payableTotal         Int
+  validatedAt          DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }

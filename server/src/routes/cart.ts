@@ -400,7 +400,7 @@ function reconcileLineAgainstProduct(params: {
   };
 }
 
-async function fetchReconciledCustomerCart(userId: string): Promise<ReconciledCartPayload> {
+export async function fetchReconciledCustomerCart(userId: string): Promise<ReconciledCartPayload> {
   const cart = await prisma.cart.findUnique({
     where: { userId },
     include: {
