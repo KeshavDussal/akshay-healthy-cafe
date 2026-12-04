@@ -88,32 +88,86 @@ async function main() {
   }
 
   // 3. Delivery Availability Config
+  const defaultSlots = [
+    {
+      id: "ASAP",
+      label: "Express / ASAP Delivery",
+      windowText: "30–40 mins from order confirmation",
+      sameDayOnly: true,
+      isActive: true,
+    },
+    {
+      id: "MORNING_08_10",
+      label: "Morning Breakfast Slot",
+      windowText: "08:00 AM – 10:00 AM",
+      sameDayOnly: false,
+      isActive: true,
+    },
+    {
+      id: "LUNCH_12_14",
+      label: "Midday Lunch Slot",
+      windowText: "12:00 PM – 02:00 PM",
+      sameDayOnly: false,
+      isActive: true,
+    },
+    {
+      id: "EVENING_16_18",
+      label: "Evening Refreshments Slot",
+      windowText: "04:00 PM – 06:00 PM",
+      sameDayOnly: false,
+      isActive: true,
+    },
+    {
+      id: "DINNER_19_21",
+      label: "Dinner Batch Slot",
+      windowText: "07:00 PM – 09:30 PM",
+      sameDayOnly: false,
+      isActive: true,
+    },
+  ];
+
   await prisma.deliveryConfig.upsert({
     where: { id: "default" },
     update: {
       cafeName: "Akshav Healthy Cafe",
       tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
+      isDeliveryEnabled: true,
+      isPickupEnabled: true,
+      pickupAddress:
+        "Akshav Home Kitchen, 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
       serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
+      servicePincodes: ["560038", "560034", "560102", "560041", "560001"],
       minOrderAmount: 199,
       deliveryFee: 35,
       freeDeliveryThreshold: 499,
+      operatingDays: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
       operatingHours: "7:30 AM – 10:30 PM Daily",
+      deliverySlots: defaultSlots,
       estimatedDeliveryMins: "30–40 mins",
       whatsappNumber: "+91 79724 13759",
       isAcceptingOrders: true,
+      closureReason: null,
     },
     create: {
       id: "default",
       cafeName: "Akshav Healthy Cafe",
       tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
+      isDeliveryEnabled: true,
+      isPickupEnabled: true,
+      pickupAddress:
+        "Akshav Home Kitchen, 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
       serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
+      servicePincodes: ["560038", "560034", "560102", "560041", "560001"],
       minOrderAmount: 199,
       deliveryFee: 35,
       freeDeliveryThreshold: 499,
+      operatingDays: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
       operatingHours: "7:30 AM – 10:30 PM Daily",
+      deliverySlots: defaultSlots,
       estimatedDeliveryMins: "30–40 mins",
       whatsappNumber: "+91 79724 13759",
       isAcceptingOrders: true,
+      closureReason: null,
     },
   });
 

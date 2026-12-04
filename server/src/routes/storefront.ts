@@ -1,6 +1,7 @@
 import { DietType, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
+import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 
@@ -114,7 +115,7 @@ router.get(
       ]);
 
     res.json({
-      deliveryConfig,
+      deliveryConfig: normalizeDeliveryConfig(deliveryConfig),
       offers,
       categories: categories.map((cat) => ({
         id: cat.id,

@@ -8,6 +8,7 @@ import { CartProvider } from "./contexts/CartProvider";
 import AccountPage from "./pages/AccountPage";
 import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -19,34 +20,6 @@ import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
-
-function ProtectedShellPlaceholder({
-  title,
-  subtitle,
-  actionTo,
-  actionLabel,
-}: {
-  title: string;
-  subtitle: string;
-  actionTo?: string;
-  actionLabel?: string;
-}) {
-  return (
-    <Container size="md" className="py-16">
-      <div className="rounded-2xl border border-forest/15 bg-white p-8 shadow-sm">
-        <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
-        <p className="mt-2 text-sm text-ink-muted">{subtitle}</p>
-        {actionTo && actionLabel && (
-          <div className="mt-5">
-            <Link to={actionTo}>
-              <Button variant="primary">{actionLabel}</Button>
-            </Link>
-          </div>
-        )}
-      </div>
-    </Container>
-  );
-}
 
 export default function App() {
   return (
@@ -116,12 +89,24 @@ export default function App() {
                         allowedRoles={["ADMIN"]}
                         requiredPermissions={["admin:access"]}
                       >
-                        <ProtectedShellPlaceholder
-                          title="Owner / Admin Dashboard"
-                          subtitle="Protected by ADMIN role and admin:access permission."
-                          actionTo="/admin/categories"
-                          actionLabel="Manage Product Categories"
-                        />
+                        <Container size="md" className="py-16">
+                          <div className="rounded-2xl border border-forest/15 bg-white p-8 shadow-sm">
+                            <h1 className="font-display text-2xl font-semibold text-ink">
+                              Owner / Admin Dashboard
+                            </h1>
+                            <p className="mt-2 text-sm text-ink-muted">
+                              Manage Akshav Healthy Cafe categories and kitchen delivery rules.
+                            </p>
+                            <div className="mt-6 flex flex-wrap gap-3">
+                              <Link to="/admin/categories">
+                                <Button variant="primary">Manage Product Categories</Button>
+                              </Link>
+                              <Link to="/admin/delivery-settings">
+                                <Button variant="secondary">Delivery &amp; Kitchen Settings</Button>
+                              </Link>
+                            </div>
+                          </div>
+                        </Container>
                       </ProtectedRoute>
                     }
                   />
@@ -133,6 +118,17 @@ export default function App() {
                         requiredPermissions={["admin:access"]}
                       >
                         <AdminCategoriesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/delivery-settings"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access"]}
+                      >
+                        <AdminDeliverySettingsPage />
                       </ProtectedRoute>
                     }
                   />

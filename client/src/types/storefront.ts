@@ -95,18 +95,33 @@ export interface CustomerReview {
   productOrdered: string;
 }
 
+export interface DeliveryTimeSlotConfig {
+  id: string;
+  label: string;
+  windowText: string;
+  sameDayOnly: boolean;
+  isActive: boolean;
+}
+
 export interface DeliveryConfig {
   id: string;
   cafeName: string;
   tagline: string;
+  isDeliveryEnabled: boolean;
+  isPickupEnabled: boolean;
+  pickupAddress: string | null;
   serviceAreas: string[];
+  servicePincodes: string[];
   minOrderAmount: number;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  operatingDays: string[];
   operatingHours: string;
+  deliverySlots: DeliveryTimeSlotConfig[];
   estimatedDeliveryMins: string;
   whatsappNumber: string;
   isAcceptingOrders: boolean;
+  closureReason: string | null;
 }
 
 export interface ValidatedSelectionResponse {

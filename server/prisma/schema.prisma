@@ -236,14 +236,21 @@ model DeliveryConfig {
   id                    String   @id @default("default")
   cafeName              String   @default("Akshav Healthy Cafe")
   tagline               String
+  isDeliveryEnabled     Boolean  @default(true)
+  isPickupEnabled       Boolean  @default(true)
+  pickupAddress         String?
   serviceAreas          String[]
+  servicePincodes       String[] @default([])
   minOrderAmount        Int      @default(199)
   deliveryFee           Int      @default(35)
   freeDeliveryThreshold Int      @default(499)
+  operatingDays         String[] @default(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"])
   operatingHours        String
+  deliverySlots         Json?
   estimatedDeliveryMins String
   whatsappNumber        String
   isAcceptingOrders     Boolean  @default(true)
+  closureReason         String?
   updatedAt             DateTime @updatedAt
 }
 
@@ -287,6 +294,7 @@ model CheckoutSession {
   id                   String   @id @default(cuid())
   userId               String   @unique
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fulfillmentType      String   @default("DELIVERY")
   addressId            String?
   address              Address? @relation(fields: [addressId], references: [id], onDelete: SetNull)
   deliveryDate         String

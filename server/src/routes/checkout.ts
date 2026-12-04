@@ -1,118 +1,52 @@
 import { Router } from "express";
 import { z } from "zod";
+import {
+  getAllowedDeliveryDates,
+  isAddressEligibleForDelivery,
+  normalizeDeliveryConfig,
+} from "../lib/deliverySettings.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 import { fetchReconciledCustomerCart } from "./cart.js";
 
 const router = Router();
 
-export const DELIVERY_SLOTS = [
-  {
-    id: "ASAP",
-    label: "Express / ASAP Delivery",
-    windowText: "30–40 mins from order confirmation",
-    sameDayOnly: true,
-  },
-  {
-    id: "MORNING_08_10",
-    label: "Morning Breakfast Slot",
-    windowText: "08:00 AM – 10:00 AM",
-    sameDayOnly: false,
-  },
-  {
-    id: "LUNCH_12_14",
-    label: "Midday Lunch Slot",
-    windowText: "12:00 PM – 02:00 PM",
-    sameDayOnly: false,
-  },
-  {
-    id: "EVENING_16_18",
-    label: "Evening Refreshments Slot",
-    windowText: "04:00 PM – 06:00 PM",
-    sameDayOnly: false,
-  },
-  {
-    id: "DINNER_19_21",
-    label: "Dinner Batch Slot",
-    windowText: "07:00 PM – 09:30 PM",
-    sameDayOnly: false,
-  },
-] as const;
+export { getAllowedDeliveryDates };
 
-const SLOT_ID_SET = new Set<string>(DELIVERY_SLOTS.map((s) => s.id));
-
-const checkoutPayloadSchema = z.object({
-  addressId: z.string().trim().min(1, "Please select a delivery address."),
-  deliveryDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid delivery date format."),
-  deliverySlot: z
-    .string()
-    .trim()
-    .refine((val) => SLOT_ID_SET.has(val), "Please select a valid delivery time slot."),
-  deliveryInstructions: z
-    .union([z.string(), z.null()])
-    .optional()
-    .transform((val) => {
-      if (val === undefined || val === null) return null;
-      const trimmed = val.trim();
-      return trimmed.length > 0 ? trimmed : null;
-    })
-    .refine(
-      (val) => val === null || val.length <= 300,
-      "Special delivery instructions must be 300 characters or fewer."
-    ),
-});
-
-export function getAllowedDeliveryDates(now = new Date()): Array<{
-  date: string;
-  label: string;
-  isToday: boolean;
-}> {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+const checkoutPayloadSchema = z
+  .object({
+    fulfillmentType: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
+    addressId: z.string().trim().min(1).nullable().optional(),
+    deliveryDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid delivery date format."),
+    deliverySlot: z.string().trim().min(1, "Please select a delivery time slot."),
+    deliveryInstructions: z
+      .union([z.string(), z.null()])
+      .optional()
+      .transform((val) => {
+        if (val === undefined || val === null) return null;
+        const trimmed = val.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      })
+      .refine(
+        (val) => val === null || val.length <= 300,
+        "Special delivery instructions must be 300 characters or fewer."
+      ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.fulfillmentType === "DELIVERY" && !data.addressId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["addressId"],
+        message: "Please select a delivery address.",
+      });
+    }
   });
-  const displayFormatter = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-
-  const dates: Array<{ date: string; label: string; isToday: boolean }> = [];
-  for (let offset = 0; offset < 3; offset += 1) {
-    const target = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
-    const isoDate = formatter.format(target);
-    const readable = displayFormatter.format(target);
-    const prefix = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : readable;
-    dates.push({
-      date: isoDate,
-      label: offset < 2 ? `${prefix} (${readable})` : readable,
-      isToday: offset === 0,
-    });
-  }
-  return dates;
-}
-
-const DEFAULT_DELIVERY_CONFIG = {
-  id: "default",
-  cafeName: "Akshav Healthy Cafe",
-  tagline: "Home-based cloud kitchen",
-  serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
-  minOrderAmount: 199,
-  deliveryFee: 35,
-  freeDeliveryThreshold: 499,
-  operatingHours: "7:30 AM – 10:30 PM Daily",
-  estimatedDeliveryMins: "30–40 mins",
-  whatsappNumber: "+917972413759",
-  isAcceptingOrders: true,
-};
 
 export function computeCheckoutPricing(params: {
+  fulfillmentType?: "DELIVERY" | "PICKUP";
   subtotal: number;
   originalSubtotal: number;
   totalSavings: number;
@@ -121,6 +55,7 @@ export function computeCheckoutPricing(params: {
   freeDeliveryThreshold: number;
 }) {
   const {
+    fulfillmentType = "DELIVERY",
     subtotal,
     originalSubtotal,
     totalSavings,
@@ -131,12 +66,14 @@ export function computeCheckoutPricing(params: {
 
   const meetsMinOrder = subtotal >= minOrderAmount;
   const amountToMinOrder = Math.max(0, minOrderAmount - subtotal);
-  const isFreeDelivery = subtotal >= freeDeliveryThreshold;
-  const amountToFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
-  const effectiveDeliveryFee = subtotal === 0 ? 0 : isFreeDelivery ? 0 : deliveryFee;
+  const isPickup = fulfillmentType === "PICKUP";
+  const isFreeDelivery = isPickup || subtotal >= freeDeliveryThreshold;
+  const amountToFreeDelivery = isPickup ? 0 : Math.max(0, freeDeliveryThreshold - subtotal);
+  const effectiveDeliveryFee = subtotal === 0 || isPickup || isFreeDelivery ? 0 : deliveryFee;
   const payableTotal = subtotal + effectiveDeliveryFee;
 
   return {
+    fulfillmentType,
     originalSubtotal,
     subtotal,
     totalSavings,
@@ -153,13 +90,13 @@ export function computeCheckoutPricing(params: {
   };
 }
 
-// GET /api/checkout/summary — returns cart, addresses, delivery config, slots, and authoritative pricing
+// GET /api/checkout/summary — returns cart, eligible addresses, owner delivery settings, slots & pricing
 router.get(
   "/summary",
   asyncHandler(async (req, res) => {
     const userId = req.auth!.userId;
 
-    const [cart, addresses, profile, configRecord, savedDraft] = await Promise.all([
+    const [cart, rawAddresses, profile, configRecord, savedDraft] = await Promise.all([
       fetchReconciledCustomerCart(userId),
       prisma.address.findMany({
         where: { userId },
@@ -173,10 +110,28 @@ router.get(
       prisma.checkoutSession.findUnique({ where: { userId } }),
     ]);
 
-    const deliveryConfig = configRecord ?? DEFAULT_DELIVERY_CONFIG;
-    const deliveryDates = getAllowedDeliveryDates();
+    const deliveryConfig = normalizeDeliveryConfig(configRecord);
+    const deliveryDates = getAllowedDeliveryDates(new Date(), deliveryConfig.operatingDays);
+    const activeSlots = deliveryConfig.deliverySlots.filter((s) => s.isActive);
+
+    const addresses = rawAddresses.map((addr) => {
+      const check = isAddressEligibleForDelivery(addr, deliveryConfig);
+      return {
+        ...addr,
+        isServiceable: check.eligible,
+        serviceabilityReason: check.reason,
+      };
+    });
+
+    const preferredFulfillment: "DELIVERY" | "PICKUP" =
+      savedDraft?.fulfillmentType === "PICKUP" && deliveryConfig.isPickupEnabled
+        ? "PICKUP"
+        : deliveryConfig.isDeliveryEnabled
+          ? "DELIVERY"
+          : "PICKUP";
 
     const pricing = computeCheckoutPricing({
+      fulfillmentType: preferredFulfillment,
       subtotal: cart.subtotal,
       originalSubtotal: cart.originalSubtotal,
       totalSavings: cart.totalSavings,
@@ -187,7 +142,13 @@ router.get(
 
     const blockers: string[] = [];
     if (!deliveryConfig.isAcceptingOrders) {
-      blockers.push("Kitchen is currently paused and not accepting new orders.");
+      blockers.push(
+        deliveryConfig.closureReason ??
+          "Kitchen is temporarily paused and not accepting new orders."
+      );
+    }
+    if (!deliveryConfig.isDeliveryEnabled && !deliveryConfig.isPickupEnabled) {
+      blockers.push("Both home delivery and self-pickup are currently disabled.");
     }
     if (cart.itemCount === 0) {
       blockers.push("Your shopping cart is empty.");
@@ -200,8 +161,15 @@ router.get(
         `Add ₹${pricing.amountToMinOrder} more to meet the ₹${deliveryConfig.minOrderAmount} minimum order.`
       );
     }
-    if (addresses.length === 0) {
-      blockers.push("Add a delivery address to continue.");
+    if (
+      deliveryConfig.isDeliveryEnabled &&
+      !deliveryConfig.isPickupEnabled &&
+      !addresses.some((a) => a.isServiceable)
+    ) {
+      blockers.push("Add a delivery address within our serviceable PIN codes to continue.");
+    }
+    if (!deliveryDates.some((d) => d.isOpen)) {
+      blockers.push("Kitchen is closed across the upcoming delivery schedule.");
     }
 
     res.json({
@@ -210,9 +178,14 @@ router.get(
       defaultDeliveryInstructions:
         savedDraft?.deliveryInstructions ?? profile?.deliveryInstructions ?? "",
       deliveryConfig,
+      fulfillmentOptions: {
+        deliveryEnabled: deliveryConfig.isDeliveryEnabled,
+        pickupEnabled: deliveryConfig.isPickupEnabled,
+        pickupAddress: deliveryConfig.pickupAddress,
+      },
       pricing,
       deliveryDates,
-      deliverySlots: DELIVERY_SLOTS,
+      deliverySlots: activeSlots,
       savedDraft,
       blockers,
       canPlaceOrder: blockers.length === 0,
@@ -220,40 +193,65 @@ router.get(
   })
 );
 
-// POST /api/checkout/session — validates full checkout submission & saves checkout draft (no confirmed order)
+// POST /api/checkout/session — validates owner delivery settings, address pincode, slot, & saves draft
 router.post(
   "/session",
   asyncHandler(async (req, res) => {
     const userId = req.auth!.userId;
     const parsed = checkoutPayloadSchema.parse(req.body ?? {});
 
-    const deliveryDates = getAllowedDeliveryDates();
+    const [cart, configRecord, address] = await Promise.all([
+      fetchReconciledCustomerCart(userId),
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+      parsed.addressId
+        ? prisma.address.findUnique({ where: { id: parsed.addressId } })
+        : Promise.resolve(null),
+    ]);
+
+    const deliveryConfig = normalizeDeliveryConfig(configRecord);
+
+    if (!deliveryConfig.isAcceptingOrders) {
+      throw new AppError(
+        deliveryConfig.closureReason ??
+          "Akshav Healthy Cafe is temporarily paused and not accepting orders right now.",
+        409
+      );
+    }
+
+    if (parsed.fulfillmentType === "DELIVERY" && !deliveryConfig.isDeliveryEnabled) {
+      throw new AppError(
+        deliveryConfig.isPickupEnabled
+          ? "Home delivery is currently unavailable. Please choose Self-Pickup."
+          : "Home delivery is currently disabled.",
+        409
+      );
+    }
+
+    if (parsed.fulfillmentType === "PICKUP" && !deliveryConfig.isPickupEnabled) {
+      throw new AppError("Self-pickup is currently unavailable.", 409);
+    }
+
+    const deliveryDates = getAllowedDeliveryDates(new Date(), deliveryConfig.operatingDays);
     const matchedDate = deliveryDates.find((d) => d.date === parsed.deliveryDate);
     if (!matchedDate) {
+      throw new AppError("Selected date is outside the available 5-day ordering schedule.", 400);
+    }
+
+    if (!matchedDate.isOpen) {
       throw new AppError(
-        "Selected delivery date is outside the available 3-day ordering window.",
+        `Kitchen is closed on ${matchedDate.dayCode}. Open days: ${deliveryConfig.operatingDays.join(", ")}.`,
         400
       );
     }
 
-    const matchedSlot = DELIVERY_SLOTS.find((s) => s.id === parsed.deliverySlot)!;
-    if (matchedSlot.sameDayOnly && !matchedDate.isToday) {
-      throw new AppError("Express / ASAP delivery is only available for today's date.", 400);
+    const activeSlots = deliveryConfig.deliverySlots.filter((s) => s.isActive);
+    const matchedSlot = activeSlots.find((s) => s.id === parsed.deliverySlot);
+    if (!matchedSlot) {
+      throw new AppError("Selected delivery time slot is invalid or currently disabled.", 400);
     }
 
-    const [cart, configRecord, address] = await Promise.all([
-      fetchReconciledCustomerCart(userId),
-      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
-      prisma.address.findUnique({ where: { id: parsed.addressId } }),
-    ]);
-
-    const deliveryConfig = configRecord ?? DEFAULT_DELIVERY_CONFIG;
-
-    if (!deliveryConfig.isAcceptingOrders) {
-      throw new AppError(
-        "Akshav Healthy Cafe is temporarily paused and not accepting orders right now.",
-        409
-      );
+    if (matchedSlot.sameDayOnly && !matchedDate.isToday) {
+      throw new AppError("Express / ASAP delivery is only available for today's date.", 400);
     }
 
     if (cart.itemCount === 0) {
@@ -267,15 +265,29 @@ router.post(
       );
     }
 
-    if (!address) {
-      throw new AppError("Selected delivery address was not found.", 404);
-    }
+    let validatedAddress = address;
+    if (parsed.fulfillmentType === "DELIVERY") {
+      if (!validatedAddress) {
+        throw new AppError("Selected delivery address was not found.", 404);
+      }
 
-    if (address.userId !== userId) {
-      throw new AppError("Forbidden: you can only deliver to your own saved address.", 403);
+      if (validatedAddress.userId !== userId) {
+        throw new AppError("Forbidden: you can only deliver to your own saved address.", 403);
+      }
+
+      const eligibility = isAddressEligibleForDelivery(validatedAddress, deliveryConfig);
+      if (!eligibility.eligible) {
+        throw new AppError(
+          eligibility.reason ?? "Selected address is outside our delivery zone.",
+          400
+        );
+      }
+    } else {
+      validatedAddress = null;
     }
 
     const pricing = computeCheckoutPricing({
+      fulfillmentType: parsed.fulfillmentType,
       subtotal: cart.subtotal,
       originalSubtotal: cart.originalSubtotal,
       totalSavings: cart.totalSavings,
@@ -294,7 +306,8 @@ router.post(
     const savedSession = await prisma.checkoutSession.upsert({
       where: { userId },
       update: {
-        addressId: address.id,
+        fulfillmentType: parsed.fulfillmentType,
+        addressId: validatedAddress?.id ?? null,
         deliveryDate: matchedDate.date,
         deliverySlot: matchedSlot.id,
         deliveryInstructions: parsed.deliveryInstructions,
@@ -305,7 +318,8 @@ router.post(
       },
       create: {
         userId,
-        addressId: address.id,
+        fulfillmentType: parsed.fulfillmentType,
+        addressId: validatedAddress?.id ?? null,
         deliveryDate: matchedDate.date,
         deliverySlot: matchedSlot.id,
         deliveryInstructions: parsed.deliveryInstructions,
@@ -318,8 +332,10 @@ router.post(
     res.json({
       readyForOrderPlacement: true,
       draftId: savedSession.id,
+      fulfillmentType: parsed.fulfillmentType,
       checkoutSession: savedSession,
-      selectedAddress: address,
+      selectedAddress: validatedAddress,
+      pickupAddress: parsed.fulfillmentType === "PICKUP" ? deliveryConfig.pickupAddress : null,
       deliveryDateLabel: matchedDate.label,
       deliverySlot: matchedSlot,
       pricing,
