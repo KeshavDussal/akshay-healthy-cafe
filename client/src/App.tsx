@@ -20,6 +20,8 @@ import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
+import OrdersPage from "./pages/OrdersPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 
 export default function App() {
@@ -59,6 +61,30 @@ export default function App() {
                     element={
                       <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
                         <OrderConfirmationPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/orders"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders/:orderNumber"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrderDetailPage />
                       </ProtectedRoute>
                     }
                   />

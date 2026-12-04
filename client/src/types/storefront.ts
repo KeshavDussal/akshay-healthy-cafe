@@ -120,6 +120,8 @@ export interface DeliveryConfig {
   deliverySlots: DeliveryTimeSlotConfig[];
   estimatedDeliveryMins: string;
   whatsappNumber: string;
+  allowOrderCancellation?: boolean;
+  cancellableStatuses?: string[];
   isAcceptingOrders: boolean;
   closureReason: string | null;
 }

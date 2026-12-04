@@ -93,6 +93,7 @@ model User {
   cart                Cart?
   checkoutSession     CheckoutSession?
   orders              Order[]
+  notifications       CustomerNotification[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -276,9 +277,11 @@ model DeliveryConfig {
   deliverySlots         Json?
   estimatedDeliveryMins String
   whatsappNumber        String
-  isAcceptingOrders     Boolean  @default(true)
-  closureReason         String?
-  updatedAt             DateTime @updatedAt
+  isAcceptingOrders      Boolean  @default(true)
+  closureReason          String?
+  allowOrderCancellation Boolean  @default(true)
+  cancellableStatuses    String[] @default(["PLACED", "ACCEPTED"])
+  updatedAt              DateTime @updatedAt
 }
 
 // ============================================================================
@@ -365,8 +368,13 @@ model Order {
   paymentProvider         String
   gatewayOrderId          String?
   checkoutDraftId         String?
+  estimatedDeliveryText   String?
+  cancellationReason      String?
+  cancelledAt             DateTime?
   items                   OrderItem[]
-  placedAt                DateTime      @default(now())
+  statusHistory           OrderStatusHistory[]
+  notifications           CustomerNotification[]
+  placedAt                DateTime               @default(now())
   updatedAt               DateTime      @updatedAt
 
   @@unique([userId, idempotencyKey])
@@ -393,4 +401,31 @@ model OrderItem {
   lineTotal         Int
 
   @@index([orderId])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model CustomerNotification {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String?
+  order       Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderNumber String?
+  title       String
+  message     String
+  status      OrderStatus?
+  isRead      Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+
+  @@index([userId, isRead, createdAt])
 }

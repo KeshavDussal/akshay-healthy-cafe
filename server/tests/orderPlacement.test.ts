@@ -19,6 +19,12 @@ const mockPrisma = vi.hoisted(() => ({
     findUnique: vi.fn(),
     create: vi.fn(),
   },
+  orderStatusHistory: {
+    create: vi.fn(),
+  },
+  customerNotification: {
+    create: vi.fn(),
+  },
   cart: {
     findUnique: vi.fn(),
   },
@@ -168,6 +174,7 @@ function makePersistedOrder(overrides: Partial<Record<string, unknown>> = {}) {
     paymentProvider: "PAY_ON_DELIVERY_CASH",
     gatewayOrderId: null,
     placedAt: new Date("2026-12-04T16:30:00Z"),
+    statusHistory: [],
     items: [
       {
         id: "oi_1",
@@ -248,6 +255,12 @@ describe("Order Placement API (/api/orders)", () => {
         paymentStatus: data.paymentStatus,
       });
     });
+    mockPrisma.order.findUnique.mockResolvedValueOnce(
+      makePersistedOrder({
+        paymentMethod: PaymentMethod.UPI_ON_DELIVERY,
+        paymentStatus: PaymentStatus.PENDING,
+      })
+    );
 
     const res = await request(app)
       .post("/api/orders")
