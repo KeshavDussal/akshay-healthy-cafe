@@ -1,4 +1,4 @@
-import { LogOut, MapPin, ShieldCheck, User } from "lucide-react";
+import { LogOut, MapPin, Package, ShieldCheck, User } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
@@ -77,6 +77,10 @@ export default function CustomerAccountHeader({ addressCount }: CustomerAccountH
               {addressCount}
             </span>
           )}
+        </NavLink>
+        <NavLink to="/account/orders" className={tabClass}>
+          <Package className="h-4 w-4" aria-hidden="true" />
+          My Orders
         </NavLink>
       </nav>
     </div>

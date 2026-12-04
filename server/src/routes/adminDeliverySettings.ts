@@ -58,6 +58,11 @@ const updateSettingsSchema = z
     deliverySlots: z.array(slotSchema).min(1, "Configure at least one delivery time slot.").max(12),
     estimatedDeliveryMins: z.string().trim().min(2).max(40),
     whatsappNumber: z.string().trim().min(8).max(25),
+    allowOrderCancellation: z.boolean().optional(),
+    cancellableStatuses: z
+      .array(z.enum(["PLACED", "ACCEPTED", "PREPARING"]))
+      .transform((statuses) => Array.from(new Set(statuses)))
+      .optional(),
     isAcceptingOrders: z.boolean(),
     closureReason: z
       .union([z.string(), z.null()])
@@ -161,6 +166,12 @@ router.put(
         deliverySlots: parsed.deliverySlots as unknown as Prisma.InputJsonValue,
         estimatedDeliveryMins: parsed.estimatedDeliveryMins,
         whatsappNumber: parsed.whatsappNumber,
+        ...(parsed.allowOrderCancellation !== undefined
+          ? { allowOrderCancellation: parsed.allowOrderCancellation }
+          : {}),
+        ...(parsed.cancellableStatuses !== undefined
+          ? { cancellableStatuses: parsed.cancellableStatuses }
+          : {}),
         isAcceptingOrders: parsed.isAcceptingOrders,
         closureReason: parsed.isAcceptingOrders ? null : parsed.closureReason,
       },
@@ -181,6 +192,8 @@ router.put(
         deliverySlots: parsed.deliverySlots as unknown as Prisma.InputJsonValue,
         estimatedDeliveryMins: parsed.estimatedDeliveryMins,
         whatsappNumber: parsed.whatsappNumber,
+        allowOrderCancellation: parsed.allowOrderCancellation ?? defaults.allowOrderCancellation,
+        cancellableStatuses: parsed.cancellableStatuses ?? defaults.cancellableStatuses,
         isAcceptingOrders: parsed.isAcceptingOrders,
         closureReason: parsed.isAcceptingOrders ? null : parsed.closureReason,
       },

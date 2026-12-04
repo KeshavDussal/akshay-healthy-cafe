@@ -1,13 +1,29 @@
 import crypto from "node:crypto";
-import { OrderStatus, PaymentMethod, Prisma, RoleCode } from "@prisma/client";
+import { OrderStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { checkoutPayloadSchema, validateCheckoutSubmission } from "../lib/checkoutValidation.js";
+import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
+import {
+  buildWhatsappOrderUrl,
+  DELIVERY_PROGRESSION_STEPS,
+  evaluateCancellationEligibility,
+  PICKUP_PROGRESSION_STEPS,
+  recordOrderStatusTransition,
+} from "../lib/orderNotifications.js";
 import { initializeOrderPayment } from "../lib/paymentGateway.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
+import { buildConfigSignature, fetchReconciledCustomerCart, normalizeAddonIds } from "./cart.js";
 
 const router = Router();
+const MAX_CART_ITEM_QUANTITY = 20;
+
+const listOrdersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(20).default(6),
+  filter: z.enum(["ALL", "ACTIVE", "DELIVERED", "CANCELLED"]).default("ALL"),
+});
 
 const placeOrderBodySchema = z.object({
   useSavedDraft: z.boolean().optional().default(false),
@@ -22,6 +38,14 @@ const placeOrderBodySchema = z.object({
   idempotencyKey: z.string().trim().min(8).max(128).optional(),
 });
 
+const cancelOrderSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(200, "Cancellation reason must be 200 characters or fewer.")
+    .optional(),
+});
+
 export function generateOrderNumber(now = new Date()): string {
   const datePart = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -34,6 +58,184 @@ export function generateOrderNumber(now = new Date()): string {
   const randomSuffix = crypto.randomInt(100000, 999999);
   return `AKV-${datePart}-${randomSuffix}`;
 }
+
+function enrichOrderForCustomer<
+  T extends {
+    orderNumber: string;
+    status: OrderStatus;
+    fulfillmentType: string;
+    estimatedDeliveryText?: string | null;
+    statusHistory?: Array<{
+      id: string;
+      status: OrderStatus;
+      note: string | null;
+      createdAt: Date;
+    }>;
+  },
+>(order: T, config: ReturnType<typeof normalizeDeliveryConfig>) {
+  const cancelCheck = evaluateCancellationEligibility(order.status, config);
+  const progressionSteps =
+    order.fulfillmentType === "PICKUP" ? PICKUP_PROGRESSION_STEPS : DELIVERY_PROGRESSION_STEPS;
+
+  const isTerminal =
+    order.status === OrderStatus.DELIVERED ||
+    order.status === OrderStatus.CANCELLED ||
+    order.status === OrderStatus.REJECTED;
+
+  return {
+    ...order,
+    statusHistory: order.statusHistory ?? [],
+    canCancel: cancelCheck.canCancel,
+    cancellationPolicyMessage: cancelCheck.reason,
+    estimatedDeliveryDisplay: isTerminal
+      ? null
+      : (order.estimatedDeliveryText ?? config.estimatedDeliveryMins),
+    whatsappContactUrl: buildWhatsappOrderUrl(
+      config.whatsappNumber,
+      order.orderNumber,
+      config.cafeName
+    ),
+    progressionSteps,
+  };
+}
+
+// ============================================================================
+// Customer Order Notifications (Placed before /:orderNumber route!)
+// ============================================================================
+
+// GET /api/orders/notifications — lists status notifications strictly for authenticated customer
+router.get(
+  "/notifications",
+  asyncHandler(async (req, res) => {
+    const userId = req.auth!.userId;
+
+    const [notifications, unreadCount] = await Promise.all([
+      prisma.customerNotification.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+      }),
+      prisma.customerNotification.count({
+        where: { userId, isRead: false },
+      }),
+    ]);
+
+    res.json({ notifications, unreadCount });
+  })
+);
+
+// PATCH /api/orders/notifications/read-all — marks all customer's notifications as read
+router.patch(
+  "/notifications/read-all",
+  asyncHandler(async (req, res) => {
+    await prisma.customerNotification.updateMany({
+      where: { userId: req.auth!.userId, isRead: false },
+      data: { isRead: true },
+    });
+
+    res.json({ message: "All notifications marked as read." });
+  })
+);
+
+// PATCH /api/orders/notifications/:id/read — marks a single customer notification as read
+router.patch(
+  "/notifications/:id/read",
+  asyncHandler(async (req, res) => {
+    const notifId = String(req.params.id ?? "").trim();
+    const existing = await prisma.customerNotification.findUnique({ where: { id: notifId } });
+
+    if (!existing) {
+      throw new AppError("Notification not found.", 404);
+    }
+
+    if (existing.userId !== req.auth!.userId) {
+      throw new AppError("Forbidden: you can only manage your own notifications.", 403);
+    }
+
+    const updated = await prisma.customerNotification.update({
+      where: { id: notifId },
+      data: { isRead: true },
+    });
+
+    res.json({ notification: updated });
+  })
+);
+
+// ============================================================================
+// Customer Order History & Creation
+// ============================================================================
+
+// GET /api/orders — paginated order history strictly for the authenticated customer
+router.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const userId = req.auth!.userId;
+    const { page, limit, filter } = listOrdersQuerySchema.parse(req.query);
+
+    const statusWhere: Prisma.OrderWhereInput =
+      filter === "ACTIVE"
+        ? {
+            status: {
+              in: [
+                OrderStatus.PLACED,
+                OrderStatus.ACCEPTED,
+                OrderStatus.PREPARING,
+                OrderStatus.READY_FOR_DELIVERY,
+                OrderStatus.OUT_FOR_DELIVERY,
+              ],
+            },
+          }
+        : filter === "DELIVERED"
+          ? { status: OrderStatus.DELIVERED }
+          : filter === "CANCELLED"
+            ? { status: { in: [OrderStatus.CANCELLED, OrderStatus.REJECTED] } }
+            : {};
+
+    const where: Prisma.OrderWhereInput = {
+      userId,
+      ...statusWhere,
+    };
+
+    const [totalItems, orders, configRecord, unreadNotifications] = await Promise.all([
+      prisma.order.count({ where }),
+      prisma.order.findMany({
+        where,
+        orderBy: { placedAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          items: true,
+          statusHistory: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      }),
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+      prisma.customerNotification.count({
+        where: { userId, isRead: false },
+      }),
+    ]);
+
+    const config = normalizeDeliveryConfig(configRecord);
+    const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+
+    res.json({
+      items: orders.map((order) => enrichOrderForCustomer(order, config)),
+      pagination: {
+        page,
+        limit,
+        totalItems,
+        totalPages,
+      },
+      unreadNotifications,
+      policy: {
+        allowOrderCancellation: config.allowOrderCancellation,
+        cancellableStatuses: config.cancellableStatuses,
+        whatsappNumber: config.whatsappNumber,
+      },
+    });
+  })
+);
 
 // POST /api/orders — converts validated checkout details into a persisted Order transactionally
 router.post(
@@ -56,14 +258,16 @@ router.post(
         },
         include: {
           items: true,
+          statusHistory: { orderBy: { createdAt: "asc" } },
         },
       });
 
       if (existingOrder) {
+        const configRecord = await prisma.deliveryConfig.findUnique({ where: { id: "default" } });
         res.status(200).json({
           message: "Order already confirmed.",
           duplicatePrevented: true,
-          order: existingOrder,
+          order: enrichOrderForCustomer(existingOrder, normalizeDeliveryConfig(configRecord)),
         });
         return;
       }
@@ -147,6 +351,11 @@ router.post(
     const pickupAddressSnapshot =
       parsedCheckout.fulfillmentType === "PICKUP" ? deliveryConfig.pickupAddress : null;
 
+    const estimatedDeliveryText =
+      matchedSlot.sameDayOnly && parsedCheckout.fulfillmentType === "DELIVERY"
+        ? `${deliveryConfig.estimatedDeliveryMins} (${matchedDate.label})`
+        : `${matchedDate.label} · ${matchedSlot.windowText}`;
+
     let createdOrder;
     try {
       createdOrder = await prisma.$transaction(async (tx) => {
@@ -161,6 +370,7 @@ router.post(
             deliverySlot: matchedSlot.id,
             deliverySlotLabel: `${matchedSlot.label} (${matchedSlot.windowText})`,
             deliveryInstructions: parsedCheckout.deliveryInstructions,
+            estimatedDeliveryText,
             customerName: user.fullName,
             customerEmail: user.email,
             customerPhone: user.phone ?? validatedAddress?.contactPhone ?? null,
@@ -205,7 +415,15 @@ router.post(
           },
         });
 
-        // Clear cart and checkout draft ONLY after Order + OrderItems succeed inside the transaction
+        await recordOrderStatusTransition(tx, {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          userId,
+          status: OrderStatus.PLACED,
+          note: "Order received by Akshav Healthy Cafe kitchen.",
+        });
+
+        // Clear cart and checkout draft ONLY after Order + OrderItems succeed inside transaction
         await tx.cartItem.deleteMany({
           where: { cart: { userId } },
         });
@@ -217,7 +435,6 @@ router.post(
         return order;
       });
     } catch (err) {
-      // Handle concurrent duplicate race cleanly on idempotencyKey
       if (
         idempotencyKey &&
         err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -230,13 +447,16 @@ router.post(
               idempotencyKey,
             },
           },
-          include: { items: true },
+          include: {
+            items: true,
+            statusHistory: { orderBy: { createdAt: "asc" } },
+          },
         });
         if (racedOrder) {
           res.status(200).json({
             message: "Order already confirmed.",
             duplicatePrevented: true,
-            order: racedOrder,
+            order: enrichOrderForCustomer(racedOrder, deliveryConfig),
           });
           return;
         }
@@ -244,15 +464,23 @@ router.post(
       throw err;
     }
 
+    const hydrated = await prisma.order.findUnique({
+      where: { id: createdOrder.id },
+      include: {
+        items: true,
+        statusHistory: { orderBy: { createdAt: "asc" } },
+      },
+    });
+
     res.status(201).json({
       message: "Order placed successfully.",
       paymentInstructions: paymentInit.instructions,
-      order: createdOrder,
+      order: enrichOrderForCustomer(hydrated ?? createdOrder, deliveryConfig),
     });
   })
 );
 
-// GET /api/orders/:orderNumber — fetches confirmed order details for the owning customer (or admin)
+// GET /api/orders/:orderNumber — fetches single order tracking details strictly for owning customer
 router.get(
   "/:orderNumber",
   asyncHandler(async (req, res) => {
@@ -261,22 +489,260 @@ router.get(
       throw new AppError("Order number is required.", 400);
     }
 
+    const [order, configRecord] = await Promise.all([
+      prisma.order.findUnique({
+        where: { orderNumber },
+        include: {
+          items: true,
+          statusHistory: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      }),
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+    ]);
+
+    if (!order) {
+      throw new AppError("Order not found.", 404);
+    }
+
+    if (order.userId !== req.auth!.userId) {
+      throw new AppError("Forbidden: you can only access your own orders.", 403);
+    }
+
+    const config = normalizeDeliveryConfig(configRecord);
+    res.json({
+      order: enrichOrderForCustomer(order, config),
+    });
+  })
+);
+
+// POST /api/orders/:orderNumber/cancel — cancels an order strictly according to configured policy
+router.post(
+  "/:orderNumber/cancel",
+  asyncHandler(async (req, res) => {
+    const orderNumber = String(req.params.orderNumber ?? "").trim();
+    const { reason } = cancelOrderSchema.parse(req.body ?? {});
+
+    const [order, configRecord] = await Promise.all([
+      prisma.order.findUnique({
+        where: { orderNumber },
+        include: { items: true },
+      }),
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+    ]);
+
+    if (!order) {
+      throw new AppError("Order not found.", 404);
+    }
+
+    if (order.userId !== req.auth!.userId) {
+      throw new AppError("Forbidden: you can only cancel your own orders.", 403);
+    }
+
+    const config = normalizeDeliveryConfig(configRecord);
+    const eligibility = evaluateCancellationEligibility(order.status, config);
+    if (!eligibility.canCancel) {
+      throw new AppError(eligibility.reason, 409);
+    }
+
+    const cancellationNote = reason || "Cancelled by customer.";
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: OrderStatus.CANCELLED,
+          cancellationReason: cancellationNote,
+          cancelledAt: new Date(),
+        },
+        include: {
+          items: true,
+        },
+      });
+
+      await recordOrderStatusTransition(tx, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        userId: req.auth!.userId,
+        status: OrderStatus.CANCELLED,
+        note: cancellationNote,
+      });
+
+      return tx.order.findUnique({
+        where: { id: updated.id },
+        include: {
+          items: true,
+          statusHistory: { orderBy: { createdAt: "asc" } },
+        },
+      });
+    });
+
+    res.json({
+      message: `Order ${order.orderNumber} has been cancelled.`,
+      order: enrichOrderForCustomer(updatedOrder!, config),
+    });
+  })
+);
+
+// POST /api/orders/:orderNumber/reorder — re-validates items against live menu & adds available ones to cart
+router.post(
+  "/:orderNumber/reorder",
+  asyncHandler(async (req, res) => {
+    const userId = req.auth!.userId;
+    const orderNumber = String(req.params.orderNumber ?? "").trim();
+
     const order = await prisma.order.findUnique({
       where: { orderNumber },
-      include: {
-        items: true,
-      },
+      include: { items: true },
     });
 
     if (!order) {
       throw new AppError("Order not found.", 404);
     }
 
-    if (order.userId !== req.auth!.userId && req.auth!.role !== RoleCode.ADMIN) {
-      throw new AppError("Forbidden: you can only view your own order details.", 403);
+    if (order.userId !== userId) {
+      throw new AppError("Forbidden: you can only reorder your own past orders.", 403);
     }
 
-    res.json({ order });
+    const productIds = Array.from(
+      new Set(order.items.map((i) => i.productId).filter((id): id is string => Boolean(id)))
+    );
+
+    const liveProducts = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      include: {
+        category: { select: { isActive: true } },
+        variants: true,
+        addons: true,
+      },
+    });
+    const productMap = new Map(liveProducts.map((p) => [p.id, p]));
+
+    const cart = await prisma.cart.upsert({
+      where: { userId },
+      update: {},
+      create: { userId },
+    });
+
+    let addedCount = 0;
+    const skippedItems: Array<{ productName: string; reason: string }> = [];
+
+    for (const pastItem of order.items) {
+      const liveProduct = pastItem.productId ? productMap.get(pastItem.productId) : undefined;
+      if (
+        !liveProduct ||
+        !liveProduct.isActive ||
+        !liveProduct.category.isActive ||
+        !liveProduct.isAvailable
+      ) {
+        skippedItems.push({
+          productName: pastItem.productName,
+          reason: "Dish is currently unavailable.",
+        });
+        continue;
+      }
+
+      let selectedVariant: (typeof liveProduct.variants)[number] | null = null;
+      if (pastItem.variantId) {
+        selectedVariant = liveProduct.variants.find((v) => v.id === pastItem.variantId) ?? null;
+        if (!selectedVariant || !selectedVariant.isAvailable) {
+          skippedItems.push({
+            productName: pastItem.productName,
+            reason: `Portion "${pastItem.variantLabel ?? "selected"}" is currently unavailable.`,
+          });
+          continue;
+        }
+      } else if (liveProduct.variants.length > 0) {
+        selectedVariant =
+          liveProduct.variants.find((v) => v.isDefault && v.isAvailable) ??
+          liveProduct.variants.find((v) => v.isAvailable) ??
+          null;
+        if (!selectedVariant) {
+          skippedItems.push({
+            productName: pastItem.productName,
+            reason: "No portion options are currently available.",
+          });
+          continue;
+        }
+      }
+
+      const pastAddons = Array.isArray(pastItem.addonsSnapshot)
+        ? (pastItem.addonsSnapshot as Array<{ id?: string }>)
+        : [];
+      const pastAddonIds = pastAddons
+        .map((a) => (typeof a?.id === "string" ? a.id : ""))
+        .filter(Boolean);
+
+      const resolvedAddons = pastAddonIds
+        .map((id) => liveProduct.addons.find((a) => a.id === id))
+        .filter((a): a is NonNullable<typeof a> => Boolean(a && a.isAvailable));
+
+      const sortedAddonIds = normalizeAddonIds(resolvedAddons.map((a) => a.id));
+      const configSignature = buildConfigSignature(selectedVariant?.id ?? null, sortedAddonIds);
+
+      const variantPrice = selectedVariant
+        ? (selectedVariant.discountedPrice ?? selectedVariant.price)
+        : (liveProduct.discountedPrice ?? liveProduct.basePrice);
+      const addonsTotal = resolvedAddons.reduce((sum, a) => sum + a.price, 0);
+      const liveUnitPrice = variantPrice + addonsTotal;
+
+      const existingCartItem = await prisma.cartItem.findUnique({
+        where: {
+          cartId_productId_configSignature: {
+            cartId: cart.id,
+            productId: liveProduct.id,
+            configSignature,
+          },
+        },
+      });
+
+      if (existingCartItem) {
+        await prisma.cartItem.update({
+          where: { id: existingCartItem.id },
+          data: {
+            quantity: Math.min(
+              MAX_CART_ITEM_QUANTITY,
+              existingCartItem.quantity + pastItem.quantity
+            ),
+            snapshotUnitPrice: liveUnitPrice,
+          },
+        });
+      } else {
+        await prisma.cartItem.create({
+          data: {
+            cartId: cart.id,
+            productId: liveProduct.id,
+            variantId: selectedVariant?.id ?? null,
+            addonIds: sortedAddonIds,
+            configSignature,
+            quantity: Math.min(MAX_CART_ITEM_QUANTITY, pastItem.quantity),
+            snapshotUnitPrice: liveUnitPrice,
+          },
+        });
+      }
+
+      addedCount += 1;
+    }
+
+    if (addedCount === 0) {
+      throw new AppError(
+        "None of the items from this order are currently available for reorder.",
+        409
+      );
+    }
+
+    const updatedCart = await fetchReconciledCustomerCart(userId);
+    res.json({
+      message:
+        skippedItems.length > 0
+          ? `${addedCount} item(s) added to cart; ${skippedItems.length} unavailable item(s) skipped.`
+          : `All ${addedCount} item(s) from order ${order.orderNumber} added to cart.`,
+      addedCount,
+      skippedCount: skippedItems.length,
+      skippedItems,
+      cart: updatedCart,
+    });
   })
 );
 

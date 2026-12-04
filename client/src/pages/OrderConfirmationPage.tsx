@@ -6,6 +6,7 @@ import {
   Copy,
   CreditCard,
   MapPin,
+  Package,
   Receipt,
   ShoppingBag,
   Sparkles,
@@ -374,20 +375,25 @@ export default function OrderConfirmationPage() {
             </section>
 
             <div className="flex flex-col gap-3">
-              <Link to="/menu">
+              <Link to={`/orders/${encodeURIComponent(order.orderNumber)}`}>
                 <Button
                   variant="primary"
                   size="lg"
                   fullWidth
-                  leftIcon={<ShoppingBag className="h-4 w-4" />}
+                  leftIcon={<Package className="h-4 w-4" />}
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
-                  Order More Healthy Food
+                  Track Live Order Status
                 </Button>
               </Link>
-              <Link to="/account">
+              <Link to="/orders">
                 <Button variant="outline" fullWidth>
-                  Go to My Account
+                  View All My Orders
+                </Button>
+              </Link>
+              <Link to="/menu">
+                <Button variant="ghost" fullWidth leftIcon={<ShoppingBag className="h-4 w-4" />}>
+                  Order More Healthy Food
                 </Button>
               </Link>
             </div>

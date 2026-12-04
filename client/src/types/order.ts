@@ -1,4 +1,5 @@
 import type { DietType } from "./storefront";
+import type { CartSummary } from "./cart";
 
 export type OrderStatus =
   | "PLACED"
@@ -13,6 +14,8 @@ export type OrderStatus =
 export type PaymentMethod = "CASH_ON_DELIVERY" | "UPI_ON_DELIVERY" | "ONLINE_RAZORPAY";
 
 export type PaymentStatus = "PENDING" | "AUTHORIZED" | "PAID" | "FAILED" | "REFUNDED";
+
+export type OrderHistoryFilter = "ALL" | "ACTIVE" | "DELIVERED" | "CANCELLED";
 
 export interface PaymentOption {
   method: PaymentMethod;
@@ -58,6 +61,32 @@ export interface DeliveryAddressSnapshot {
   pincode: string;
 }
 
+export interface OrderStatusHistoryEntry {
+  id: string;
+  orderId?: string;
+  status: OrderStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface OrderStatusStep {
+  status: OrderStatus;
+  label: string;
+  description: string;
+}
+
+export interface CustomerOrderNotification {
+  id: string;
+  userId: string;
+  orderId: string;
+  orderNumber: string;
+  status: OrderStatus;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
 export interface OrderRecord {
   id: string;
   orderNumber: string;
@@ -68,6 +97,10 @@ export interface OrderRecord {
   deliverySlot: string;
   deliverySlotLabel: string;
   deliveryInstructions: string | null;
+  estimatedDeliveryText?: string | null;
+  estimatedDeliveryDisplay?: string | null;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string | null;
@@ -83,8 +116,56 @@ export interface OrderRecord {
   paymentProvider: string;
   gatewayOrderId: string | null;
   items: OrderItemSnapshot[];
+  statusHistory?: OrderStatusHistoryEntry[];
+  canCancel?: boolean;
+  cancellationPolicyMessage?: string;
+  whatsappContactUrl?: string;
+  progressionSteps?: OrderStatusStep[];
   placedAt: string;
   updatedAt: string;
+}
+
+export interface OrderTrackingRecord extends OrderRecord {
+  statusHistory: OrderStatusHistoryEntry[];
+  canCancel: boolean;
+  cancellationPolicyMessage: string;
+  estimatedDeliveryDisplay: string | null;
+  whatsappContactUrl: string;
+  progressionSteps: OrderStatusStep[];
+}
+
+export interface PaginatedOrdersResponse {
+  items: OrderTrackingRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  unreadNotifications: number;
+  policy: {
+    allowOrderCancellation: boolean;
+    cancellableStatuses: string[];
+    whatsappNumber: string;
+  };
+}
+
+export interface OrderNotificationsResponse {
+  notifications: CustomerOrderNotification[];
+  unreadCount: number;
+}
+
+export interface CancelOrderResponse {
+  message: string;
+  order: OrderTrackingRecord;
+}
+
+export interface ReorderResponse {
+  message: string;
+  addedCount: number;
+  skippedCount: number;
+  skippedItems: Array<{ productName: string; reason: string }>;
+  cart: CartSummary;
 }
 
 export interface PlaceOrderPayload {
@@ -101,5 +182,5 @@ export interface PlaceOrderResponse {
   message: string;
   duplicatePrevented?: boolean;
   paymentInstructions?: string;
-  order: OrderRecord;
+  order: OrderTrackingRecord;
 }

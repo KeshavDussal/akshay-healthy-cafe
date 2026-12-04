@@ -68,6 +68,8 @@ export interface NormalizedDeliveryConfig {
   whatsappNumber: string;
   isAcceptingOrders: boolean;
   closureReason: string | null;
+  allowOrderCancellation: boolean;
+  cancellableStatuses: string[];
 }
 
 export function parseConfiguredSlots(raw: Prisma.JsonValue | unknown): ConfiguredDeliverySlot[] {
@@ -112,6 +114,8 @@ export function normalizeDeliveryConfig(
     whatsappNumber: string;
     isAcceptingOrders: boolean;
     closureReason?: string | null;
+    allowOrderCancellation?: boolean;
+    cancellableStatuses?: string[];
   } | null
 ): NormalizedDeliveryConfig {
   if (!record) {
@@ -135,6 +139,8 @@ export function normalizeDeliveryConfig(
       whatsappNumber: "+91 79724 13759",
       isAcceptingOrders: true,
       closureReason: null,
+      allowOrderCancellation: true,
+      cancellableStatuses: ["PLACED", "ACCEPTED"],
     };
   }
 
@@ -160,6 +166,11 @@ export function normalizeDeliveryConfig(
     whatsappNumber: record.whatsappNumber,
     isAcceptingOrders: record.isAcceptingOrders,
     closureReason: record.closureReason ?? null,
+    allowOrderCancellation: record.allowOrderCancellation ?? true,
+    cancellableStatuses:
+      record.cancellableStatuses && record.cancellableStatuses.length > 0
+        ? record.cancellableStatuses
+        : ["PLACED", "ACCEPTED"],
   };
 }
 

@@ -1,4 +1,4 @@
-import { Leaf, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
+import { Leaf, LogOut, Menu, Package, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -89,6 +89,13 @@ export default function Navbar() {
                 </Link>
               )}
               <Link
+                to="/orders"
+                className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
+              >
+                <Package className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                Orders
+              </Link>
+              <Link
                 to="/account"
                 className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
               >
@@ -167,6 +174,9 @@ export default function Navbar() {
 
             {isAuthenticated ? (
               <>
+                <NavLink to="/orders" className={linkClass} onClick={() => setMobileOpen(false)}>
+                  My Orders
+                </NavLink>
                 <NavLink to="/account" className={linkClass} onClick={() => setMobileOpen(false)}>
                   My Account ({firstName})
                 </NavLink>
