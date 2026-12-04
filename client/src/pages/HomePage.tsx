@@ -13,11 +13,10 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
-import ProductDetailModal from "../components/ProductDetailModal";
 import { Button, Container, ErrorState, SkeletonCard } from "../components/ui";
 import { useToast } from "../hooks/useToast";
 import { fetchHome } from "../lib/api";
-import type { HomePayload, Product } from "../types/storefront";
+import type { HomePayload } from "../types/storefront";
 
 export default function HomePage() {
   const { toast } = useToast();
@@ -25,7 +24,6 @@ export default function HomePage() {
   const [data, setData] = useState<HomePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [copiedCode, setCopiedCode] = useState<string>("");
   const [selectedArea, setSelectedArea] = useState<string>("Indiranagar");
 
@@ -355,7 +353,7 @@ export default function HomePage() {
 
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {data.todaysSpecials.map((product) => (
-                  <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             </Container>
@@ -383,7 +381,7 @@ export default function HomePage() {
 
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {data.bestsellers.map((product) => (
-                  <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             </Container>
@@ -476,8 +474,6 @@ export default function HomePage() {
           </section>
         </>
       )}
-
-      <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }

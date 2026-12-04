@@ -1,10 +1,11 @@
 import { CheckCircle2, Clock, Flame, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { Product } from "../types/storefront";
 import DietBadge from "./DietBadge";
 
 interface ProductCardProps {
   product: Product;
-  onSelect: (product: Product) => void;
+  onSelect?: (product: Product) => void;
 }
 
 export default function ProductCard({ product, onSelect }: ProductCardProps) {
@@ -24,7 +25,10 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-forest/10 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-oat-warm">
+      <Link
+        to={`/products/${product.slug}`}
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-oat-warm"
+      >
         <img
           src={product.imageUrl}
           alt={product.name}
@@ -60,7 +64,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             </span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2">
@@ -75,7 +79,9 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         </div>
 
         <h3 className="mt-2.5 font-display text-xl font-semibold leading-snug text-ink">
-          {product.name}
+          <Link to={`/products/${product.slug}`} className="transition hover:text-forest">
+            {product.name}
+          </Link>
         </h3>
 
         <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{product.description}</p>
@@ -122,13 +128,22 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelect(product)}
-            className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
-          >
-            {product.isAvailable ? "View Details" : "Unavailable"}
-          </button>
+          {onSelect ? (
+            <button
+              type="button"
+              onClick={() => onSelect(product)}
+              className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
+            >
+              {product.isAvailable ? "View Details" : "Unavailable"}
+            </button>
+          ) : (
+            <Link
+              to={`/products/${product.slug}`}
+              className="rounded-lg border border-forest bg-forest/5 px-3.5 py-2 text-xs font-semibold text-forest transition hover:bg-forest hover:text-oat"
+            >
+              {product.isAvailable ? "View Details" : "Unavailable"}
+            </Link>
+          )}
         </div>
       </div>
     </article>

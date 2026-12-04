@@ -54,6 +54,7 @@ export interface Product {
   popularityScore?: number;
   dailyStockLimit: number | null;
   prepTimeMins: number;
+  preparationNote?: string | null;
   calories: number | null;
   proteinGrams: number | null;
   category: {
@@ -106,6 +107,44 @@ export interface DeliveryConfig {
   estimatedDeliveryMins: string;
   whatsappNumber: string;
   isAcceptingOrders: boolean;
+}
+
+export interface ValidatedSelectionResponse {
+  valid: boolean;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    imageUrl: string;
+    dietType: DietType;
+    prepTimeMins: number;
+  };
+  selectedVariant: {
+    id: string;
+    label: string;
+    price: number;
+    discountedPrice: number | null;
+  } | null;
+  selectedAddons: Array<{
+    id: string;
+    name: string;
+    price: number;
+    dietType: DietType;
+  }>;
+  quantity: number;
+  pricing: {
+    variantOriginalPrice: number;
+    variantPrice: number;
+    addonsTotal: number;
+    unitOriginalPrice: number;
+    unitPrice: number;
+    unitSavings: number;
+    totalOriginalPrice: number;
+    totalPrice: number;
+    totalSavings: number;
+    currency: "INR";
+  };
+  note: string;
 }
 
 export interface HomePayload {

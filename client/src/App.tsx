@@ -9,6 +9,7 @@ import CategoriesPage from "./pages/CategoriesPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
 
 function ProtectedShellPlaceholder({
   title,
@@ -50,7 +51,8 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/menu" element={<MenuPage />} />
-                <Route path="/menu/:slug" element={<MenuPage />} />
+                <Route path="/menu/:slug" element={<ProductDetailPage />} />
+                <Route path="/products/:slug" element={<ProductDetailPage />} />
                 <Route path="/dev/components" element={<ComponentsPreviewPage />} />
                 <Route
                   path="/account"

@@ -1,8 +1,7 @@
 import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
-import ProductDetailModal from "../components/ProductDetailModal";
 import {
   Button,
   Container,
@@ -12,7 +11,7 @@ import {
   Select,
   SkeletonCard,
 } from "../components/ui";
-import { fetchCategories, fetchProductBySlug, fetchProducts } from "../lib/api";
+import { fetchCategories, fetchProducts } from "../lib/api";
 import type {
   CategorySummary,
   DietType,
@@ -31,7 +30,6 @@ const SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
 ];
 
 export default function MenuPage() {
-  const { slug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [categories, setCategories] = useState<CategorySummary[]>([]);
@@ -59,7 +57,6 @@ export default function MenuPage() {
   const [currentPage, setCurrentPage] = useState<number>(
     Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
   );
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     fetchCategories()
@@ -68,14 +65,6 @@ export default function MenuPage() {
         // handled cleanly by main catalogue fetch
       });
   }, []);
-
-  useEffect(() => {
-    if (slug) {
-      fetchProductBySlug(slug)
-        .then(setSelectedProduct)
-        .catch(() => {});
-    }
-  }, [slug]);
 
   const loadProducts = useCallback(() => {
     setLoading(true);
@@ -380,11 +369,7 @@ export default function MenuPage() {
 
                     <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                       {group.items.map((product) => (
-                        <ProductCard
-                          key={product.id}
-                          product={product}
-                          onSelect={setSelectedProduct}
-                        />
+                        <ProductCard key={product.id} product={product} />
                       ))}
                     </div>
                   </section>
@@ -393,7 +378,7 @@ export default function MenuPage() {
             ) : (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map((product) => (
-                  <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             )}
@@ -413,8 +398,6 @@ export default function MenuPage() {
           </>
         )}
       </Container>
-
-      <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }
