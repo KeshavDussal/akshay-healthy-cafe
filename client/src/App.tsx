@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import { Button, Container, ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
 import AccountPage from "./pages/AccountPage";
+import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
@@ -68,6 +69,30 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
                       <AccountPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                      <AccountPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/account/addresses"
+                  element={
+                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                      <AddressesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/addresses"
+                  element={
+                    <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                      <AddressesPage />
                     </ProtectedRoute>
                   }
                 />

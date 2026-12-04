@@ -6,6 +6,8 @@ export type RoleCode =
   | "BUSINESS_MANAGER"
   | "MARKETING_MANAGER";
 
+export type DietPreference = "VEG" | "NON_VEG";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -55,5 +57,50 @@ export interface CustomerProfile {
   phone: string | null;
   role: RoleCode;
   roleName: string;
+  dietPreference: DietPreference | null;
+  deliveryInstructions: string | null;
+  whatsappOptIn: boolean;
+  addressCount: number;
   createdAt: string;
+}
+
+export interface UpdateProfilePayload {
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  dietPreference?: DietPreference | null;
+  deliveryInstructions?: string | null;
+  whatsappOptIn?: boolean;
+}
+
+export interface CustomerAddress {
+  id: string;
+  userId: string;
+  label: string;
+  recipientName: string;
+  contactPhone: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryNotes: string | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AddressPayload {
+  label: string;
+  recipientName: string;
+  contactPhone: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  landmark?: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryNotes?: string | null;
+  isDefault?: boolean;
 }
