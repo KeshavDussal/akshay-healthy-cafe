@@ -47,8 +47,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
 export const api = {
   get: <T>(path: string) => apiRequest<T>(path, { method: "GET" }),
-  post: <T>(path: string, body?: unknown) =>
+  post: <T>(path: string, body?: unknown, init?: RequestInit) =>
     apiRequest<T>(path, {
+      ...init,
       method: "POST",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     }),

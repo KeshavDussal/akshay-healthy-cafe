@@ -1,5 +1,6 @@
 import type { CustomerAddress } from "./auth";
 import type { CartSummary } from "./cart";
+import type { PaymentOption } from "./order";
 import type { DeliveryConfig } from "./storefront";
 
 export type FulfillmentType = "DELIVERY" | "PICKUP";
@@ -66,6 +67,7 @@ export interface CheckoutSummaryResponse {
     pickupEnabled: boolean;
     pickupAddress: string | null;
   };
+  paymentOptions?: PaymentOption[];
   pricing: CheckoutPricing;
   deliveryDates: DeliveryDateOption[];
   deliverySlots: DeliverySlotOption[];

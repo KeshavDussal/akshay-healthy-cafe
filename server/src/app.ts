@@ -15,6 +15,7 @@ import cartRouter from "./routes/cart.js";
 import checkoutRouter from "./routes/checkout.js";
 import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
+import ordersRouter from "./routes/orders.js";
 import storefrontRouter from "./routes/storefront.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,12 @@ export function createApp() {
     authenticate,
     requireRole(RoleCode.CUSTOMER, RoleCode.ADMIN),
     checkoutRouter
+  );
+  app.use(
+    "/api/orders",
+    authenticate,
+    requireRole(RoleCode.CUSTOMER, RoleCode.ADMIN),
+    ordersRouter
   );
   app.use(
     "/api/customer",

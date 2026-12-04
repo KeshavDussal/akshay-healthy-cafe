@@ -25,6 +25,31 @@ enum DietType {
   NON_VEG
 }
 
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  READY_FOR_DELIVERY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  UPI_ON_DELIVERY
+  ONLINE_RAZORPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  REFUNDED
+}
+
 model Role {
   id          String           @id @default(cuid())
   code        RoleCode         @unique
@@ -67,6 +92,7 @@ model User {
   addresses           Address[]
   cart                Cart?
   checkoutSession     CheckoutSession?
+  orders              Order[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -172,6 +198,7 @@ model Product {
   variants        ProductVariant[]
   addons          ProductAddon[]
   cartItems       CartItem[]
+  orderItems      OrderItem[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -305,4 +332,65 @@ model CheckoutSession {
   payableTotal         Int
   validatedAt          DateTime @default(now())
   updatedAt            DateTime @updatedAt
+}
+
+// ============================================================================
+// Feature: Order Placement (Transactional Order & Immutable Item Snapshots)
+// ============================================================================
+
+model Order {
+  id                      String        @id @default(cuid())
+  orderNumber             String        @unique
+  userId                  String
+  user                    User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  idempotencyKey          String?
+  status                  OrderStatus   @default(PLACED)
+  fulfillmentType         String        @default("DELIVERY")
+  deliveryDate            String
+  deliverySlot            String
+  deliverySlotLabel       String
+  deliveryInstructions    String?
+  customerName            String
+  customerEmail           String
+  customerPhone           String?
+  deliveryAddressSnapshot Json?
+  pickupAddressSnapshot   String?
+  originalSubtotal        Int
+  discountSavings         Int
+  subtotal                Int
+  deliveryFee             Int
+  totalAmount             Int
+  paymentMethod           PaymentMethod
+  paymentStatus           PaymentStatus @default(PENDING)
+  paymentProvider         String
+  gatewayOrderId          String?
+  checkoutDraftId         String?
+  items                   OrderItem[]
+  placedAt                DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, placedAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id                String   @id @default(cuid())
+  orderId           String
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId         String?
+  product           Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName       String
+  productSlug       String
+  imageUrl          String
+  dietType          DietType
+  variantId         String?
+  variantLabel      String?
+  addonsSnapshot    Json
+  quantity          Int
+  unitOriginalPrice Int
+  unitPrice         Int
+  lineTotal         Int
+
+  @@index([orderId])
 }
