@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ADMIN_NOTIFICATIONS_EVENT } from "../../components/AdminHeader";
 import AdminHeader from "../../components/AdminHeader";
 import { Button, Container, EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { useToast } from "../../hooks/useToast";
@@ -60,6 +61,17 @@ export default function AdminNotificationsPage() {
 
   useEffect(() => {
     void loadOverview();
+
+    const intervalId = window.setInterval(() => {
+      void loadOverview();
+    }, 10000);
+    const handleFocus = () => void loadOverview();
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [loadOverview]);
 
   const handleMarkAllRead = async () => {
@@ -67,6 +79,7 @@ export default function AdminNotificationsPage() {
     try {
       const res = await markAllAdminNotificationsRead();
       toast.success(res.message);
+      window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_EVENT));
       await loadOverview();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to acknowledge alerts.");
@@ -87,6 +100,7 @@ export default function AdminNotificationsPage() {
             }
           : prev
       );
+      window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_EVENT));
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Could not mark alert read.");
     }

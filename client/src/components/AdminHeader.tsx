@@ -2,7 +2,10 @@ import {
   Award,
   BarChart3,
   Bell,
+  BellRing,
   Boxes,
+  Check,
+  CheckCheck,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -16,31 +19,96 @@ import {
   Users,
   Utensils,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import { fetchAdminNotifications } from "../lib/notificationApi";
+import {
+  fetchAdminNotifications,
+  markAdminNotificationRead,
+  markAllAdminNotificationsRead,
+} from "../lib/notificationApi";
+import type { AdminAlertItem } from "../types/notifications";
 import { Button } from "./ui";
+
+export const ADMIN_NOTIFICATIONS_EVENT = "akshav:admin-notifications-changed";
 
 export default function AdminHeader() {
   const { user, logout, logoutAll } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [signingOut, setSigningOut] = useState(false);
-  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadAlerts, setUnreadAlerts] = useState<AdminAlertItem[]>([]);
+  const prevLatestIdRef = useRef<string | null>(null);
+
+  const loadUnreadAlerts = useCallback(
+    async (notifyIfNew: boolean) => {
+      try {
+        const res = await fetchAdminNotifications({ onlyUnread: true });
+        setUnreadCount(res.unreadCount);
+        setUnreadAlerts(res.alerts);
+
+        const newest = res.alerts[0];
+        if (
+          notifyIfNew &&
+          newest &&
+          prevLatestIdRef.current &&
+          newest.id !== prevLatestIdRef.current
+        ) {
+          toast.info(newest.title);
+        }
+        prevLatestIdRef.current = newest?.id ?? null;
+      } catch {
+        // Silent background polling
+      }
+    },
+    [toast]
+  );
 
   useEffect(() => {
-    let active = true;
-    fetchAdminNotifications({ onlyUnread: true })
-      .then((res) => {
-        if (active) setUnreadAlerts(res.unreadCount);
-      })
-      .catch(() => undefined);
+    void loadUnreadAlerts(false);
+
+    const intervalId = window.setInterval(() => {
+      void loadUnreadAlerts(true);
+    }, 10000);
+
+    const handleFocus = () => void loadUnreadAlerts(true);
+    const handleSync = () => void loadUnreadAlerts(false);
+
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener(ADMIN_NOTIFICATIONS_EVENT, handleSync);
+
     return () => {
-      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener(ADMIN_NOTIFICATIONS_EVENT, handleSync);
     };
-  }, []);
+  }, [loadUnreadAlerts, location.pathname]);
+
+  const handleAcknowledgeOne = async (alertId: string) => {
+    try {
+      await markAdminNotificationRead(alertId);
+      setUnreadAlerts((prev) => prev.filter((a) => a.id !== alertId));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+      window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_EVENT));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleAcknowledgeAll = async () => {
+    try {
+      const res = await markAllAdminNotificationsRead();
+      setUnreadAlerts([]);
+      setUnreadCount(0);
+      window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_EVENT));
+      toast.success(res.message);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -86,6 +154,21 @@ export default function AdminHeader() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/notifications"
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+              unreadCount > 0
+                ? "border-terracotta bg-terracotta/10 text-terracotta hover:bg-terracotta hover:text-white"
+                : "border-forest/15 bg-white text-ink-muted hover:border-forest hover:text-forest"
+            }`}
+          >
+            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {unreadCount > 0
+                ? `${unreadCount} New Alert${unreadCount === 1 ? "" : "s"}`
+                : "Alerts"}
+            </span>
+          </Link>
           <Button
             type="button"
             variant="ghost"
@@ -107,6 +190,77 @@ export default function AdminHeader() {
           </Button>
         </div>
       </div>
+
+      {/* Live Unread Admin Alerts Banner (New Orders) */}
+      {unreadCount > 0 &&
+        location.pathname !== "/admin/notifications" &&
+        unreadAlerts.length > 0 && (
+          <div
+            role="region"
+            aria-label="Unread incoming order notifications"
+            className="mt-5 rounded-2xl border border-terracotta/30 bg-terracotta/10 p-4 shadow-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <BellRing className="h-4 w-4 text-terracotta" aria-hidden="true" />
+                <span>
+                  {unreadCount} Unread Admin Notification{unreadCount === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to="/admin/notifications"
+                  className="text-xs font-bold text-forest underline hover:text-terracotta"
+                >
+                  Open Notification Center
+                </Link>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
+                  onClick={() => void handleAcknowledgeAll()}
+                >
+                  Acknowledge All
+                </Button>
+              </div>
+            </div>
+
+            <ul className="mt-3 space-y-2">
+              {unreadAlerts.slice(0, 3).map((alert) => (
+                <li
+                  key={alert.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-terracotta/20 bg-white px-3.5 py-2.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-ink">{alert.title}</p>
+                    <p className="text-ink-muted">{alert.message}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {alert.orderNumber && (
+                      <Link
+                        to={`/admin/orders?search=${encodeURIComponent(alert.orderNumber)}`}
+                        onClick={() => void handleAcknowledgeOne(alert.id)}
+                        className="rounded-lg bg-forest px-2.5 py-1 font-semibold text-oat hover:bg-forest-dark"
+                      >
+                        View Order
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Mark ${alert.title} read`}
+                      onClick={() => void handleAcknowledgeOne(alert.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-forest/15 px-2 py-1 font-semibold text-ink-muted hover:text-forest"
+                    >
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                      Read
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
       <nav className="mt-5 flex flex-wrap gap-2.5" aria-label="Admin sections">
         <NavLink to="/admin" end className={tabClass}>
@@ -152,9 +306,9 @@ export default function AdminHeader() {
         <NavLink to="/admin/notifications" className={tabClass}>
           <Bell className="h-4 w-4" aria-hidden="true" />
           Notifications
-          {unreadAlerts > 0 && (
+          {unreadCount > 0 && (
             <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-              {unreadAlerts}
+              {unreadCount}
             </span>
           )}
         </NavLink>

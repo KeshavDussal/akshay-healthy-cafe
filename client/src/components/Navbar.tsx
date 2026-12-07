@@ -17,7 +17,7 @@ export default function Navbar() {
   const firstName = user?.fullName.split(" ")[0] ?? "Account";
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const isAdminSession = hasRole("ADMIN") && location.pathname.startsWith("/admin");
+  const isAdminSession = hasRole("ADMIN");
   const notificationLink = isAdminSession ? "/admin/notifications" : "/account/notifications";
 
   useEffect(() => {
@@ -26,18 +26,29 @@ export default function Navbar() {
       return;
     }
     let active = true;
-    const loader = isAdminSession
-      ? fetchAdminNotifications({ onlyUnread: true }).then((r) => r.unreadCount)
-      : fetchCustomerNotifications({ page: 1, limit: 1, filter: "UNREAD" }).then(
-          (r) => r.unreadCount
-        );
-    loader
-      .then((count) => {
-        if (active) setUnreadCount(count);
-      })
-      .catch(() => undefined);
+    const loadUnread = () => {
+      const loader = isAdminSession
+        ? fetchAdminNotifications({ onlyUnread: true }).then((r) => r.unreadCount)
+        : fetchCustomerNotifications({ page: 1, limit: 1, filter: "UNREAD" }).then(
+            (r) => r.unreadCount
+          );
+      loader
+        .then((count) => {
+          if (active) setUnreadCount(count);
+        })
+        .catch(() => undefined);
+    };
+
+    loadUnread();
+    const intervalId = window.setInterval(loadUnread, 10000);
+    window.addEventListener("focus", loadUnread);
+    window.addEventListener("akshav:admin-notifications-changed", loadUnread);
+
     return () => {
       active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", loadUnread);
+      window.removeEventListener("akshav:admin-notifications-changed", loadUnread);
     };
   }, [isAuthenticated, isAdminSession, location.pathname]);
 
