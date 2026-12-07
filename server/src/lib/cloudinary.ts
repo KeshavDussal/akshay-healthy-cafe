@@ -84,7 +84,8 @@ export interface UploadedProductImage {
 }
 
 export async function uploadProductImageToCloudinary(
-  dataUri: string
+  dataUri: string,
+  options?: { publicId?: string; overwrite?: boolean }
 ): Promise<UploadedProductImage> {
   const config = getCloudinaryConfig();
   if (!config.configured || !config.cloudName || !config.apiKey || !config.apiSecret) {
@@ -96,19 +97,24 @@ export async function uploadProductImageToCloudinary(
 
   const { normalizedDataUri } = validateImageDataUri(dataUri);
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = signCloudinaryParams(
-    {
-      folder: config.folder,
-      timestamp,
-    },
-    config.apiSecret
-  );
+  const signable: Record<string, string | number> = {
+    folder: config.folder,
+    timestamp,
+    ...(options?.publicId ? { public_id: options.publicId } : {}),
+    ...(options?.overwrite !== undefined
+      ? { overwrite: options.overwrite ? "true" : "false" }
+      : {}),
+  };
+  const signature = signCloudinaryParams(signable, config.apiSecret);
 
   const form = new FormData();
   form.append("file", normalizedDataUri);
   form.append("api_key", config.apiKey);
   form.append("timestamp", String(timestamp));
   form.append("folder", config.folder);
+  if (options?.publicId) form.append("public_id", options.publicId);
+  if (options?.overwrite !== undefined)
+    form.append("overwrite", options.overwrite ? "true" : "false");
   form.append("signature", signature);
 
   const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`;

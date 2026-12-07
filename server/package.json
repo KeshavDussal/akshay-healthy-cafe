@@ -18,7 +18,8 @@
     "db:migrate:status": "prisma migrate status",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "admin:provision": "tsx src/scripts/provisionAdmin.ts"
+    "admin:provision": "tsx src/scripts/provisionAdmin.ts",
+    "images:migrate-cloudinary": "tsx src/scripts/migrateLocalImagesToCloudinary.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

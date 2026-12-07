@@ -53,11 +53,26 @@ import type {
 import type { AdminCategory, DietType } from "../../types/storefront";
 
 const PRESET_IMAGES = [
-  { label: "Breakfast", url: "/images/hero-cafe.jpg" },
-  { label: "Pizza", url: "/images/pizza-classic.jpg" },
-  { label: "Shakes", url: "/images/shake-berry.jpg" },
-  { label: "Snacks", url: "/images/snack-makhana.jpg" },
-  { label: "Bowl", url: "/images/bowl-fresh.jpg" },
+  {
+    label: "Breakfast",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
+  },
+  {
+    label: "Pizza",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
+  },
+  {
+    label: "Shakes",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619134/akshav-cafe/products/shake-berry.jpg",
+  },
+  {
+    label: "Snacks",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
+  },
+  {
+    label: "Bowl",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619130/akshav-cafe/products/bowl-fresh.jpg",
+  },
 ];
 
 interface ProductFormState {
@@ -104,7 +119,8 @@ function createEmptyForm(defaultCategoryId = ""): ProductFormState {
     description: "",
     ingredients: [],
     dietType: "VEG",
-    imageUrl: "/images/hero-cafe.jpg",
+    imageUrl:
+      "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
     basePrice: "",
     discountedPrice: "",
     isActive: true,

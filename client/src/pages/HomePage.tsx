@@ -124,7 +124,7 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-oat/15 shadow-2xl">
               <img
-                src="/images/hero-cafe.jpg"
+                src="https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg"
                 alt="Freshly smashed avocado toast prepared at Akshav Healthy Cafe"
                 className="h-full w-full object-cover"
               />
