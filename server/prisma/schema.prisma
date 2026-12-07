@@ -92,9 +92,12 @@ model User {
   addresses           Address[]
   cart                Cart?
   checkoutSession     CheckoutSession?
-  orders              Order[]
-  couponUsages        CouponUsage[]
-  notifications       CustomerNotification[]
+  orders               Order[]
+  couponUsages         CouponUsage[]
+  subscriptions        CustomerSubscription[]
+  subscriptionPayments SubscriptionPayment[]
+  subscriptionReminders SubscriptionReminderLog[]
+  notifications        CustomerNotification[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -125,9 +128,10 @@ model Address {
   state         String
   pincode       String
   deliveryNotes    String?
-  isDefault        Boolean           @default(false)
+  isDefault        Boolean                @default(false)
   checkoutSessions CheckoutSession[]
-  createdAt        DateTime          @default(now())
+  subscriptions    CustomerSubscription[]
+  createdAt        DateTime               @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([userId, isDefault])
@@ -578,4 +582,157 @@ model CouponUsage {
   @@index([couponId, usedAt])
   @@index([couponId, userId])
   @@index([userId])
+}
+
+// ============================================================================
+// Feature: Recurring Food Subscription Management
+// ============================================================================
+
+enum SubscriptionType {
+  WEEKLY_SNACK
+  MONTHLY_SNACK
+  WEEKLY_BREAKFAST
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum SubscriptionDeliveryStatus {
+  SCHEDULED
+  DELIVERED
+  SKIPPED
+  CANCELLED
+}
+
+enum SubscriptionMandateStatus {
+  NONE
+  MANUAL_RENEWAL_ONLY
+  AUTHORIZED_FUTURE
+}
+
+model SubscriptionPackage {
+  id                  String                 @id @default(cuid())
+  name                String
+  slug                String                 @unique
+  type                SubscriptionType
+  badgeText           String?
+  description         String
+  price               Int
+  compareAtPrice      Int?
+  durationDays        Int
+  deliveriesPerCycle  Int
+  includedItems       String[]               @default([])
+  defaultDeliveryDays String[]               @default(["MON", "WED", "FRI"])
+  defaultDeliverySlot String                 @default("MORNING_08_10")
+  imageUrl            String?
+  sortOrder           Int                    @default(0)
+  isActive            Boolean                @default(true)
+  subscriptions       CustomerSubscription[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([type])
+}
+
+model CustomerSubscription {
+  id                     String                    @id @default(cuid())
+  subscriptionNumber     String                    @unique
+  userId                 String
+  user                   User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  packageId              String
+  package                SubscriptionPackage       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  status                 SubscriptionStatus        @default(ACTIVE)
+  fulfillmentType        String                    @default("DELIVERY")
+  addressId              String?
+  address                Address?                  @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  addressSnapshot        Json?
+  pickupAddressSnapshot  String?
+  deliveryDays           String[]                  @default(["MON", "WED", "FRI"])
+  deliverySlot           String                    @default("MORNING_08_10")
+  deliverySlotLabel      String
+  deliveryInstructions   String?
+  pricePerCycle          Int
+  durationDays           Int
+  currentPeriodStart     DateTime
+  nextRenewalDate        DateTime
+  pausedAt               DateTime?
+  cancelledAt            DateTime?
+  cancellationReason     String?
+  autoRenew              Boolean                   @default(false)
+  mandateStatus          SubscriptionMandateStatus @default(MANUAL_RENEWAL_ONLY)
+  mandateAuthorized      Boolean                   @default(false)
+  preferredPaymentMethod PaymentMethod             @default(UPI_ON_DELIVERY)
+  lastReminderSentAt     DateTime?
+  notes                  String?
+  payments               SubscriptionPayment[]
+  deliveries             SubscriptionDelivery[]
+  reminders              SubscriptionReminderLog[]
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  @@index([userId, status])
+  @@index([status, nextRenewalDate])
+}
+
+model SubscriptionPayment {
+  id                 String               @id @default(cuid())
+  subscriptionId     String
+  subscription     CustomerSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cycleNumber        Int
+  amount             Int
+  paymentMethod      PaymentMethod
+  paymentStatus      PaymentStatus        @default(PENDING)
+  billingMode        String               @default("MANUAL_RENEWAL")
+  mandateAuthorized  Boolean              @default(false)
+  billingPeriodStart DateTime
+  billingPeriodEnd   DateTime
+  dueDate            DateTime
+  paidAt             DateTime?
+  referenceNote      String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([subscriptionId, cycleNumber])
+  @@index([userId, createdAt])
+  @@index([paymentStatus])
+}
+
+model SubscriptionDelivery {
+  id             String                     @id @default(cuid())
+  subscriptionId String
+  subscription   CustomerSubscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  scheduledDate  DateTime
+  dayCode        String
+  slotId         String
+  slotLabel      String
+  status         SubscriptionDeliveryStatus @default(SCHEDULED)
+  note           String?
+  deliveredAt    DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([subscriptionId, scheduledDate])
+  @@index([status, scheduledDate])
+}
+
+model SubscriptionReminderLog {
+  id                  String               @id @default(cuid())
+  subscriptionId      String
+  subscription        CustomerSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel             String               @default("IN_APP")
+  message             String
+  renewalDateSnapshot DateTime
+  sentByAdminId       String?
+  sentAt              DateTime             @default(now())
+
+  @@index([subscriptionId, sentAt])
+  @@index([userId, sentAt])
 }

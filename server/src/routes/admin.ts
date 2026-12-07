@@ -9,6 +9,7 @@ import adminDeliverySettingsRouter from "./adminDeliverySettings.js";
 import adminInventoryRouter from "./adminInventory.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminProductsRouter from "./adminProducts.js";
+import adminSubscriptionsRouter from "./adminSubscriptions.js";
 
 const router = Router();
 
@@ -28,6 +29,7 @@ router.get("/status", (req, res) => {
 
 router.use("/dashboard", adminDashboardRouter);
 router.use("/orders", requirePermission(PERMISSIONS.ORDERS_MANAGE), adminOrdersRouter);
+router.use("/subscriptions", adminSubscriptionsRouter);
 router.use("/customers", requirePermission(PERMISSIONS.USERS_MANAGE), adminCustomersRouter);
 router.use("/inventory", requirePermission(PERMISSIONS.INVENTORY_MANAGE), adminInventoryRouter);
 router.use("/coupons", requirePermission(PERMISSIONS.MENU_WRITE), adminCouponsRouter);
