@@ -3,6 +3,7 @@ import { OrderStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { checkoutPayloadSchema, validateCheckoutSubmission } from "../lib/checkoutValidation.js";
+import { validateAndEvaluateCoupon } from "../lib/coupons.js";
 import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
 import {
   buildWhatsappOrderUrl,
@@ -32,6 +33,8 @@ const placeOrderBodySchema = z.object({
   deliveryDate: z.string().trim().optional(),
   deliverySlot: z.string().trim().optional(),
   deliveryInstructions: z.union([z.string(), z.null()]).optional(),
+  couponCode: z.union([z.string(), z.null()]).optional(),
+  couponCodes: z.array(z.string()).optional(),
   paymentMethod: z.nativeEnum(PaymentMethod, {
     errorMap: () => ({ message: "Please select a valid payment method." }),
   }),
@@ -297,11 +300,13 @@ router.post(
           body.deliveryInstructions !== undefined
             ? body.deliveryInstructions
             : draft.deliveryInstructions,
+        couponCode: body.couponCode !== undefined ? body.couponCode : (draft.couponCode ?? null),
+        couponCodes: body.couponCodes,
       };
     } else {
       const existingDraft = await prisma.checkoutSession.findUnique({
         where: { userId },
-        select: { id: true },
+        select: { id: true, couponCode: true },
       });
       checkoutDraftId = existingDraft?.id ?? null;
       resolvedCheckoutPayload = {
@@ -310,19 +315,32 @@ router.post(
         deliveryDate: body.deliveryDate,
         deliverySlot: body.deliverySlot,
         deliveryInstructions: body.deliveryInstructions,
+        couponCode:
+          body.couponCode !== undefined ? body.couponCode : (existingDraft?.couponCode ?? null),
+        couponCodes: body.couponCodes,
       };
     }
 
     const parsedCheckout = checkoutPayloadSchema.parse(resolvedCheckoutPayload);
 
-    const [{ cart, deliveryConfig, matchedDate, matchedSlot, validatedAddress, pricing }, user] =
-      await Promise.all([
-        validateCheckoutSubmission(userId, parsedCheckout),
-        prisma.user.findUnique({
-          where: { id: userId },
-          select: { id: true, fullName: true, email: true, phone: true },
-        }),
-      ]);
+    const [
+      {
+        cart,
+        deliveryConfig,
+        matchedDate,
+        matchedSlot,
+        validatedAddress,
+        pricing,
+        couponEvaluation,
+      },
+      user,
+    ] = await Promise.all([
+      validateCheckoutSubmission(userId, parsedCheckout),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, fullName: true, email: true, phone: true },
+      }),
+    ]);
 
     if (!user) {
       throw new AppError("Customer account not found.", 404);
@@ -362,6 +380,57 @@ router.post(
     let createdOrder;
     try {
       createdOrder = await prisma.$transaction(async (tx) => {
+        let txCouponEval = couponEvaluation;
+        if (txCouponEval) {
+          // Re-validate atomically inside transaction to enforce limits & prevent race stacking
+          txCouponEval = await validateAndEvaluateCoupon({
+            db: tx,
+            userId,
+            rawCouponCode: txCouponEval.couponCode,
+            cartItems: cart.items,
+            cartSubtotal: cart.subtotal,
+          });
+
+          const couponRecord = await tx.coupon.findUnique({
+            where: { id: txCouponEval.couponId },
+            select: { id: true, usageLimit: true },
+          });
+
+          if (!couponRecord) {
+            throw new AppError("Applied coupon is no longer available.", 409);
+          }
+
+          if (couponRecord.usageLimit !== null) {
+            const incremented = await tx.coupon.updateMany({
+              where: {
+                id: couponRecord.id,
+                isActive: true,
+                usageCount: { lt: couponRecord.usageLimit },
+              },
+              data: {
+                usageCount: { increment: 1 },
+              },
+            });
+            if (incremented.count === 0) {
+              throw new AppError(
+                `Coupon "${txCouponEval.couponCode}" has just reached its maximum redemption limit.`,
+                409
+              );
+            }
+          } else {
+            await tx.coupon.update({
+              where: { id: couponRecord.id },
+              data: {
+                usageCount: { increment: 1 },
+              },
+            });
+          }
+        }
+
+        const effectiveCouponDiscount = txCouponEval?.discountAmount ?? 0;
+        const effectivePayableTotal =
+          Math.max(0, pricing.subtotal - effectiveCouponDiscount) + pricing.deliveryFee;
+
         const order = await tx.order.create({
           data: {
             orderNumber,
@@ -382,8 +451,11 @@ router.post(
             originalSubtotal: pricing.originalSubtotal,
             discountSavings: pricing.totalSavings,
             subtotal: pricing.subtotal,
+            couponId: txCouponEval?.couponId ?? null,
+            couponCode: txCouponEval?.couponCode ?? null,
+            couponDiscount: effectiveCouponDiscount,
             deliveryFee: pricing.deliveryFee,
-            totalAmount: pricing.payableTotal,
+            totalAmount: effectivePayableTotal,
             paymentMethod: paymentInit.paymentMethod,
             paymentStatus: paymentInit.paymentStatus,
             paymentProvider: paymentInit.paymentProvider,
@@ -417,6 +489,18 @@ router.post(
             items: true,
           },
         });
+
+        if (txCouponEval) {
+          await tx.couponUsage.create({
+            data: {
+              couponId: txCouponEval.couponId,
+              userId,
+              orderId: order.id,
+              orderNumber: order.orderNumber,
+              discountAmount: effectiveCouponDiscount,
+            },
+          });
+        }
 
         await recordOrderStatusTransition(tx, {
           orderId: order.id,

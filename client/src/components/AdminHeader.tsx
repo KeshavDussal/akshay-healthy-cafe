@@ -5,6 +5,7 @@ import {
   LogOut,
   ShieldCheck,
   ShoppingBag,
+  Ticket,
   Truck,
   Users,
   Utensils,
@@ -103,6 +104,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/inventory" className={tabClass}>
           <Boxes className="h-4 w-4" aria-hidden="true" />
           Inventory
+        </NavLink>
+        <NavLink to="/admin/coupons" className={tabClass}>
+          <Ticket className="h-4 w-4" aria-hidden="true" />
+          Coupons
         </NavLink>
         <NavLink to="/admin/products" className={tabClass}>
           <Utensils className="h-4 w-4" aria-hidden="true" />

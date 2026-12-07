@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  type AppliedCouponSummary,
+  type CouponEvaluationResult,
+  parseSingleCouponCodeInput,
+  validateAndEvaluateCoupon,
+} from "./coupons.js";
+import {
   getAllowedDeliveryDates,
   isAddressEligibleForDelivery,
   normalizeDeliveryConfig,
@@ -29,6 +35,8 @@ export const checkoutPayloadSchema = z
         (val) => val === null || val.length <= 300,
         "Special delivery instructions must be 300 characters or fewer."
       ),
+    couponCode: z.union([z.string(), z.null()]).optional(),
+    couponCodes: z.array(z.string()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.fulfillmentType === "DELIVERY" && !data.addressId) {
@@ -50,6 +58,8 @@ export function computeCheckoutPricing(params: {
   minOrderAmount: number;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  couponDiscount?: number;
+  appliedCoupon?: AppliedCouponSummary | null;
 }) {
   const {
     fulfillmentType = "DELIVERY",
@@ -59,21 +69,26 @@ export function computeCheckoutPricing(params: {
     minOrderAmount,
     deliveryFee,
     freeDeliveryThreshold,
+    couponDiscount = 0,
+    appliedCoupon = null,
   } = params;
 
+  const clampedCouponDiscount = Math.max(0, Math.min(couponDiscount, subtotal));
   const meetsMinOrder = subtotal >= minOrderAmount;
   const amountToMinOrder = Math.max(0, minOrderAmount - subtotal);
   const isPickup = fulfillmentType === "PICKUP";
   const isFreeDelivery = isPickup || subtotal >= freeDeliveryThreshold;
   const amountToFreeDelivery = isPickup ? 0 : Math.max(0, freeDeliveryThreshold - subtotal);
   const effectiveDeliveryFee = subtotal === 0 || isPickup || isFreeDelivery ? 0 : deliveryFee;
-  const payableTotal = subtotal + effectiveDeliveryFee;
+  const payableTotal = Math.max(0, subtotal - clampedCouponDiscount) + effectiveDeliveryFee;
 
   return {
     fulfillmentType,
     originalSubtotal,
     subtotal,
     totalSavings,
+    couponDiscount: clampedCouponDiscount,
+    appliedCoupon,
     minOrderAmount,
     standardDeliveryFee: deliveryFee,
     freeDeliveryThreshold,
@@ -174,6 +189,22 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     validatedAddress = null;
   }
 
+  const singleCouponCode = parseSingleCouponCodeInput({
+    couponCode: parsed.couponCode,
+    couponCodes: parsed.couponCodes,
+  });
+
+  let couponEvaluation: CouponEvaluationResult | null = null;
+  if (singleCouponCode) {
+    couponEvaluation = await validateAndEvaluateCoupon({
+      db: prisma,
+      userId,
+      rawCouponCode: singleCouponCode,
+      cartItems: cart.items,
+      cartSubtotal: cart.subtotal,
+    });
+  }
+
   const pricing = computeCheckoutPricing({
     fulfillmentType: parsed.fulfillmentType,
     subtotal: cart.subtotal,
@@ -182,6 +213,8 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     minOrderAmount: deliveryConfig.minOrderAmount,
     deliveryFee: deliveryConfig.deliveryFee,
     freeDeliveryThreshold: deliveryConfig.freeDeliveryThreshold,
+    couponDiscount: couponEvaluation?.discountAmount ?? 0,
+    appliedCoupon: couponEvaluation?.summary ?? null,
   });
 
   if (!pricing.meetsMinOrder) {
@@ -198,5 +231,6 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     matchedSlot,
     validatedAddress,
     pricing,
+    couponEvaluation,
   };
 }

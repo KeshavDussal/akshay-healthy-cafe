@@ -66,6 +66,9 @@ export function buildOrderTextSummary(order: AdminOrderRecord): string {
     "BILLING & PAYMENT",
     "------------------------------------------",
     `Subtotal       : INR ${order.subtotal}`,
+    ...(order.couponDiscount && order.couponDiscount > 0
+      ? [`Coupon (${order.couponCode ?? "PROMO"}) : -INR ${order.couponDiscount}`]
+      : []),
     `Delivery Fee   : INR ${order.deliveryFee}`,
     `Savings        : INR ${order.discountSavings}`,
     `Total Amount   : INR ${order.totalAmount}`,
@@ -183,6 +186,11 @@ export function printOrderSheet(order: AdminOrderRecord): void {
   </table>
   <div class="totals">
     <div>Subtotal: ₹${order.subtotal}</div>
+    ${
+      order.couponDiscount && order.couponDiscount > 0
+        ? `<div>Promo Coupon (${escapeHtml(order.couponCode ?? "PROMO")}): -₹${order.couponDiscount}</div>`
+        : ""
+    }
     <div>Delivery Fee: ₹${order.deliveryFee}</div>
     <div class="grand">Total Payable: ₹${order.totalAmount}</div>
     <div>Payment: ${escapeHtml(order.paymentMethod)} (${escapeHtml(order.paymentStatus)})</div>

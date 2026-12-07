@@ -377,6 +377,12 @@ export default function OrderDetailPage() {
                   <span>Items Subtotal</span>
                   <span>₹{order.subtotal}</span>
                 </div>
+                {Boolean(order.couponDiscount && order.couponDiscount > 0) && (
+                  <div className="flex justify-between font-medium text-emerald-700">
+                    <span>Promo Coupon ({order.couponCode ?? "APPLIED"})</span>
+                    <span>-₹{order.couponDiscount}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-ink-muted">
                   <span>Delivery Charge</span>
                   <span>{order.deliveryFee === 0 ? "FREE" : `₹${order.deliveryFee}`}</span>

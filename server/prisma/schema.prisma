@@ -93,6 +93,7 @@ model User {
   cart                Cart?
   checkoutSession     CheckoutSession?
   orders              Order[]
+  couponUsages        CouponUsage[]
   notifications       CustomerNotification[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
@@ -201,6 +202,7 @@ model Product {
   cartItems       CartItem[]
   orderItems      OrderItem[]
   recipeItems     ProductIngredient[]
+  couponProducts  CouponProduct[]
   createdAt       DateTime            @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -331,6 +333,8 @@ model CheckoutSession {
   deliveryDate         String
   deliverySlot         String
   deliveryInstructions String?
+  couponCode           String?
+  couponDiscount       Int      @default(0)
   subtotal             Int
   deliveryFee          Int
   payableTotal         Int
@@ -362,6 +366,10 @@ model Order {
   originalSubtotal        Int
   discountSavings         Int
   subtotal                Int
+  couponId                String?
+  coupon                  Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode              String?
+  couponDiscount          Int           @default(0)
   deliveryFee             Int
   totalAmount             Int
   paymentMethod           PaymentMethod
@@ -379,8 +387,9 @@ model Order {
   cancellationRequestedAt   DateTime?
   cancellationResolvedNote  String?
   items                     OrderItem[]
-  statusHistory           OrderStatusHistory[]
-  notifications           CustomerNotification[]
+  statusHistory             OrderStatusHistory[]
+  notifications             CustomerNotification[]
+  couponUsage               CouponUsage?
   placedAt                DateTime               @default(now())
   updatedAt               DateTime      @updatedAt
 
@@ -506,4 +515,67 @@ model ProductIngredient {
 
   @@unique([productId, ingredientId])
   @@index([ingredientId])
+}
+
+// ============================================================================
+// Feature: Promotional Offers & Coupon Management
+// ============================================================================
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FLAT
+}
+
+model Coupon {
+  id                 String             @id @default(cuid())
+  code               String             @unique
+  title              String
+  description        String?
+  discountType       CouponDiscountType
+  discountValue      Int
+  maxDiscountAmount  Int?
+  minOrderAmount     Int                @default(0)
+  isFirstOrderOnly   Boolean            @default(false)
+  usageLimit         Int?
+  perUserLimit       Int?               @default(1)
+  usageCount         Int                @default(0)
+  startsAt           DateTime?
+  expiresAt          DateTime?
+  isActive           Boolean            @default(true)
+  isStackable        Boolean            @default(false)
+  applicableProducts CouponProduct[]
+  usages             CouponUsage[]
+  orders             Order[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([isActive, expiresAt])
+}
+
+model CouponProduct {
+  id        String  @id @default(cuid())
+  couponId  String
+  coupon    Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, productId])
+  @@index([productId])
+}
+
+model CouponUsage {
+  id             String   @id @default(cuid())
+  couponId       String
+  coupon         Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId        String   @unique
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderNumber    String
+  discountAmount Int
+  usedAt         DateTime @default(now())
+
+  @@index([couponId, usedAt])
+  @@index([couponId, userId])
+  @@index([userId])
 }

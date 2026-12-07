@@ -26,11 +26,49 @@ export interface DeliverySlotOption {
   isActive?: boolean;
 }
 
+export interface AppliedCouponSummary {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  discountType: "PERCENTAGE" | "FLAT";
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  isFirstOrderOnly: boolean;
+  isStackable: boolean;
+  productSpecific: boolean;
+  applicableProductNames: string[];
+  eligibleSubtotal: number;
+  discountAmount: number;
+}
+
+export interface CheckoutCouponOffer {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  discountType: "PERCENTAGE" | "FLAT";
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  isFirstOrderOnly: boolean;
+  isStackable: boolean;
+  productSpecific: boolean;
+  applicableProductNames: string[];
+  expiresAt: string | null;
+  isEligible: boolean;
+  ineligibleReason: string | null;
+  estimatedDiscount: number;
+}
+
 export interface CheckoutPricing {
   fulfillmentType?: FulfillmentType;
   originalSubtotal: number;
   subtotal: number;
   totalSavings: number;
+  couponDiscount?: number;
+  appliedCoupon?: AppliedCouponSummary | null;
   minOrderAmount: number;
   standardDeliveryFee: number;
   freeDeliveryThreshold: number;
@@ -51,6 +89,8 @@ export interface SavedCheckoutDraft {
   deliveryDate: string;
   deliverySlot: string;
   deliveryInstructions: string | null;
+  couponCode?: string | null;
+  couponDiscount?: number;
   subtotal: number;
   deliveryFee: number;
   payableTotal: number;
@@ -69,6 +109,8 @@ export interface CheckoutSummaryResponse {
   };
   paymentOptions?: PaymentOption[];
   pricing: CheckoutPricing;
+  availableCoupons?: CheckoutCouponOffer[];
+  couponNotice?: string | null;
   deliveryDates: DeliveryDateOption[];
   deliverySlots: DeliverySlotOption[];
   savedDraft: SavedCheckoutDraft | null;
@@ -82,6 +124,14 @@ export interface SubmitCheckoutPayload {
   deliveryDate: string;
   deliverySlot: string;
   deliveryInstructions: string | null;
+  couponCode?: string | null;
+}
+
+export interface CouponValidationResponse {
+  message: string;
+  appliedCoupon: AppliedCouponSummary | null;
+  couponDiscount: number;
+  pricing: CheckoutPricing;
 }
 
 export interface CheckoutSessionConfirmation {

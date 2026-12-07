@@ -13,7 +13,10 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
+  Tag,
+  Ticket,
   Truck,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -32,10 +35,18 @@ import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import { createCustomerAddress } from "../lib/authApi";
-import { fetchCheckoutSummary } from "../lib/checkoutApi";
+import {
+  fetchCheckoutSummary,
+  removeCheckoutCoupon,
+  validateCheckoutCoupon,
+} from "../lib/checkoutApi";
 import { placeOrder } from "../lib/orderApi";
 import type { AddressPayload } from "../types/auth";
-import type { CheckoutSummaryResponse, FulfillmentType } from "../types/checkout";
+import type {
+  AppliedCouponSummary,
+  CheckoutSummaryResponse,
+  FulfillmentType,
+} from "../types/checkout";
 import type { PaymentMethod, PaymentOption } from "../types/order";
 
 const FALLBACK_PAYMENT_OPTIONS: PaymentOption[] = [
@@ -97,6 +108,13 @@ export default function CheckoutPage() {
   const [selectedSlot, setSelectedSlot] = useState<string>("ASAP");
   const [deliveryInstructions, setDeliveryInstructions] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH_ON_DELIVERY");
+
+  const [couponInput, setCouponInput] = useState<string>("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponSummary | null>(null);
+  const [couponDiscount, setCouponDiscount] = useState<number>(0);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [showOffersList, setShowOffersList] = useState(true);
 
   const idempotencyKeyRef = useRef<string>(createClientIdempotencyKey());
   const [placingOrder, setPlacingOrder] = useState(false);
@@ -166,6 +184,13 @@ export default function CheckoutPage() {
         setSelectedSlot(initialSlot);
 
         setDeliveryInstructions(res.defaultDeliveryInstructions ?? "");
+
+        const initialAppliedCoupon = res.pricing.appliedCoupon ?? null;
+        const initialCouponDiscount = res.pricing.couponDiscount ?? 0;
+        setAppliedCoupon(initialAppliedCoupon);
+        setCouponDiscount(initialCouponDiscount);
+        setCouponInput(initialAppliedCoupon?.code ?? "");
+        setCouponError(res.couponNotice ?? null);
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "Failed to load checkout details.");
@@ -194,15 +219,18 @@ export default function CheckoutPage() {
     const isFreeDelivery = isPickup || base.subtotal >= base.freeDeliveryThreshold;
     const deliveryFee =
       base.subtotal === 0 || isPickup || isFreeDelivery ? 0 : base.standardDeliveryFee;
+    const activeDiscount = Math.max(0, Math.min(couponDiscount, base.subtotal));
     return {
       ...base,
       fulfillmentType,
+      couponDiscount: activeDiscount,
+      appliedCoupon,
       isFreeDelivery,
       amountToFreeDelivery: isPickup ? 0 : Math.max(0, base.freeDeliveryThreshold - base.subtotal),
       deliveryFee,
-      payableTotal: base.subtotal + deliveryFee,
+      payableTotal: Math.max(0, base.subtotal - activeDiscount) + deliveryFee,
     };
-  }, [summary, fulfillmentType]);
+  }, [summary, fulfillmentType, couponDiscount, appliedCoupon]);
 
   const handleDateSelect = (isoDate: string) => {
     const meta = summary?.deliveryDates.find((d) => d.date === isoDate);
@@ -299,6 +327,53 @@ export default function CheckoutPage() {
     });
   };
 
+  const handleApplyCoupon = async (overrideCode?: string) => {
+    const rawCode = (overrideCode ?? couponInput).trim().toUpperCase();
+    if (!rawCode) {
+      setCouponError("Please enter a promotional coupon code.");
+      return;
+    }
+
+    setApplyingCoupon(true);
+    setCouponError(null);
+    setSubmitError(null);
+    try {
+      const res = await validateCheckoutCoupon({
+        couponCode: rawCode,
+        currentCouponCode: appliedCoupon?.code ?? null,
+        fulfillmentType,
+      });
+      setAppliedCoupon(res.appliedCoupon);
+      setCouponDiscount(res.couponDiscount);
+      setCouponInput(res.appliedCoupon?.code ?? rawCode);
+      toast.success(res.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not apply coupon code.";
+      setCouponError(msg);
+      toast.error(msg);
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    setApplyingCoupon(true);
+    setCouponError(null);
+    try {
+      await removeCheckoutCoupon(fulfillmentType);
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      setCouponInput("");
+      toast.info("Promotional coupon removed.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not remove coupon.";
+      setCouponError(msg);
+      toast.error(msg);
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
   const handlePlaceOrder = async () => {
     if (!summary || !livePricing || placingOrder) return;
     setSubmitError(null);
@@ -342,6 +417,7 @@ export default function CheckoutPage() {
         deliveryDate: selectedDate,
         deliverySlot: selectedSlot,
         deliveryInstructions: deliveryInstructions.trim() || null,
+        couponCode: appliedCoupon?.code ?? null,
         paymentMethod,
         idempotencyKey: idempotencyKeyRef.current,
       });
@@ -993,6 +1069,143 @@ export default function CheckoutPage() {
               )}
             </div>
 
+            {/* Promotional Coupon Code Section */}
+            <div className="mt-5 rounded-2xl border border-forest/15 bg-oat/50 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
+                  <Ticket className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+                  Apply Promo Coupon
+                </span>
+                {(summary.availableCoupons?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOffersList((prev) => !prev)}
+                    className="text-[11px] font-semibold text-forest underline hover:text-terracotta"
+                  >
+                    {showOffersList
+                      ? "Hide offers"
+                      : `View offers (${summary.availableCoupons?.length ?? 0})`}
+                  </button>
+                )}
+              </div>
+
+              {appliedCoupon ? (
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+                        <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                        {appliedCoupon.code} Applied (-₹{appliedCoupon.discountAmount})
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-emerald-800">{appliedCoupon.title}</p>
+                      <p className="mt-0.5 text-[10px] text-emerald-700">
+                        Single promo per order · Remove to switch coupons
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={applyingCoupon}
+                      onClick={() => void handleRemoveCoupon()}
+                      aria-label={`Remove coupon ${appliedCoupon.code}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 flex gap-2">
+                  <input
+                    type="text"
+                    aria-label="Promotional coupon code"
+                    placeholder="Enter code (e.g. AKSHAV15)"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase());
+                      setCouponError(null);
+                    }}
+                    className="min-w-0 flex-1 rounded-xl border border-forest/20 bg-white px-3 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-ink focus:border-forest focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    loading={applyingCoupon}
+                    onClick={() => void handleApplyCoupon()}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
+
+              {couponError && (
+                <p role="alert" className="mt-2 text-xs font-medium text-red-700">
+                  {couponError}
+                </p>
+              )}
+
+              {showOffersList && (summary.availableCoupons?.length ?? 0) > 0 && (
+                <div className="mt-3 space-y-2 border-t border-forest/10 pt-3">
+                  {summary.availableCoupons!.map((offer) => {
+                    const isApplied = appliedCoupon?.code === offer.code;
+                    return (
+                      <div
+                        key={offer.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                          isApplied
+                            ? "border-emerald-300 bg-emerald-50/70"
+                            : offer.isEligible
+                              ? "border-forest/15 bg-white"
+                              : "border-forest/10 bg-white/60 opacity-80"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-bold text-forest">{offer.code}</span>
+                            {offer.isFirstOrderOnly && (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                1st Order
+                              </span>
+                            )}
+                            {offer.productSpecific && (
+                              <span className="rounded bg-forest/10 px-1.5 py-0.5 text-[10px] font-semibold text-forest">
+                                Selected Dishes
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-ink">
+                            {offer.title}
+                          </p>
+                          {!offer.isEligible && offer.ineligibleReason && (
+                            <p className="text-[10px] text-terracotta">{offer.ineligibleReason}</p>
+                          )}
+                        </div>
+                        {isApplied ? (
+                          <span className="shrink-0 text-[11px] font-bold text-emerald-700">
+                            Applied
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!offer.isEligible || applyingCoupon}
+                            onClick={() => void handleApplyCoupon(offer.code)}
+                            className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                              offer.isEligible
+                                ? "bg-forest text-oat hover:bg-forest/90"
+                                : "cursor-not-allowed bg-gray-100 text-gray-400"
+                            }`}
+                          >
+                            {offer.isEligible ? `Save ₹${offer.estimatedDiscount}` : "Ineligible"}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Pricing Breakdown */}
             <div className="mt-5 space-y-2.5 border-b border-forest/10 pb-4 text-sm">
               <div className="flex items-center justify-between text-ink-muted">
@@ -1007,6 +1220,16 @@ export default function CheckoutPage() {
                     Menu Savings Included
                   </span>
                   <span className="font-semibold">-₹{livePricing.totalSavings}</span>
+                </div>
+              )}
+
+              {livePricing.couponDiscount > 0 && (
+                <div className="flex items-center justify-between text-emerald-700">
+                  <span className="inline-flex items-center gap-1">
+                    <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                    Coupon ({appliedCoupon?.code})
+                  </span>
+                  <span className="font-semibold">-₹{livePricing.couponDiscount}</span>
                 </div>
               )}
 
