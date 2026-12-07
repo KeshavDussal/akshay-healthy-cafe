@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
+  Users,
   Utensils,
 } from "lucide-react";
 import { useState } from "react";
@@ -93,6 +94,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/orders" className={tabClass}>
           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
           Orders
+        </NavLink>
+        <NavLink to="/admin/customers" className={tabClass}>
+          <Users className="h-4 w-4" aria-hidden="true" />
+          Customers
         </NavLink>
         <NavLink to="/admin/products" className={tabClass}>
           <Utensils className="h-4 w-4" aria-hidden="true" />

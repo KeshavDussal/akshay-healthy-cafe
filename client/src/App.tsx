@@ -8,6 +8,7 @@ import { CartProvider } from "./contexts/CartProvider";
 import AccountPage from "./pages/AccountPage";
 import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminCustomersPage from "./pages/admin/AdminCustomersPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
@@ -151,6 +152,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminOrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/customers"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "users:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminCustomersPage />
                       </ProtectedRoute>
                     }
                   />
