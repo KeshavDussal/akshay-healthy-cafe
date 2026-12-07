@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Boxes,
   FolderKanban,
   LayoutDashboard,
@@ -119,6 +120,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/expenses" className={tabClass}>
           <Receipt className="h-4 w-4" aria-hidden="true" />
           Expenses &amp; P&amp;L
+        </NavLink>
+        <NavLink to="/admin/reports" className={tabClass}>
+          <BarChart3 className="h-4 w-4" aria-hidden="true" />
+          Reports
         </NavLink>
         <NavLink to="/admin/coupons" className={tabClass}>
           <Ticket className="h-4 w-4" aria-hidden="true" />
