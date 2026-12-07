@@ -1,9 +1,10 @@
-import { Leaf, LogOut, Menu, Package, ShoppingBag, User, X } from "lucide-react";
-import { useState } from "react";
+import { Bell, Leaf, LogOut, Menu, Package, ShoppingBag, User, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
+import { fetchAdminNotifications, fetchCustomerNotifications } from "../lib/notificationApi";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -14,6 +15,42 @@ export default function Navbar() {
   const location = useLocation();
 
   const firstName = user?.fullName.split(" ")[0] ?? "Account";
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const isAdminSession = hasRole("ADMIN");
+  const notificationLink = isAdminSession ? "/admin/notifications" : "/account/notifications";
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
+    let active = true;
+    const loadUnread = () => {
+      const loader = isAdminSession
+        ? fetchAdminNotifications({ onlyUnread: true }).then((r) => r.unreadCount)
+        : fetchCustomerNotifications({ page: 1, limit: 1, filter: "UNREAD" }).then(
+            (r) => r.unreadCount
+          );
+      loader
+        .then((count) => {
+          if (active) setUnreadCount(count);
+        })
+        .catch(() => undefined);
+    };
+
+    loadUnread();
+    const intervalId = window.setInterval(loadUnread, 10000);
+    window.addEventListener("focus", loadUnread);
+    window.addEventListener("akshav:admin-notifications-changed", loadUnread);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", loadUnread);
+      window.removeEventListener("akshav:admin-notifications-changed", loadUnread);
+    };
+  }, [isAuthenticated, isAdminSession, location.pathname]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-medium transition-colors ${
@@ -90,6 +127,18 @@ export default function Navbar() {
                   Admin
                 </Link>
               )}
+              <Link
+                to={notificationLink}
+                aria-label="Notifications"
+                className="relative inline-flex items-center gap-1 rounded-full border border-forest/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
+              >
+                <Bell className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
               <Link
                 to="/orders"
                 className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
@@ -182,6 +231,13 @@ export default function Navbar() {
 
             {isAuthenticated ? (
               <>
+                <NavLink
+                  to={notificationLink}
+                  className={linkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
+                </NavLink>
                 <NavLink to="/orders" className={linkClass} onClick={() => setMobileOpen(false)}>
                   My Orders
                 </NavLink>

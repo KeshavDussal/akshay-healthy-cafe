@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import AdminHeader from "../../components/AdminHeader";
 import DietBadge from "../../components/DietBadge";
 import {
@@ -89,12 +90,23 @@ const PAYMENT_OPTIONS: Array<{ value: PaymentStatus; label: string }> = [
 
 export default function AdminOrdersPage() {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const initialSearch = (searchParams.get("search") ?? "").trim();
 
   const [statusFilter, setStatusFilter] = useState<AdminOrderStatusFilter>("ALL");
   const [paymentFilter, setPaymentFilter] = useState<AdminPaymentStatusFilter>("ALL");
-  const [searchInput, setSearchInput] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [appliedSearch, setAppliedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const paramSearch = (searchParams.get("search") ?? "").trim();
+    if (paramSearch && paramSearch !== appliedSearch) {
+      setSearchInput(paramSearch);
+      setAppliedSearch(paramSearch);
+      setPage(1);
+    }
+  }, [searchParams, appliedSearch]);
 
   const [orders, setOrders] = useState<AdminOrderRecord[]>([]);
   const [counts, setCounts] = useState<AdminOrderCounts | null>(null);

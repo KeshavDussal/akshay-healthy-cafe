@@ -16,6 +16,7 @@ import checkoutRouter from "./routes/checkout.js";
 import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
 import loyaltyRouter from "./routes/loyalty.js";
+import notificationsRouter from "./routes/notifications.js";
 import ordersRouter from "./routes/orders.js";
 import partyOrdersRouter from "./routes/partyOrders.js";
 import storefrontRouter from "./routes/storefront.js";
@@ -65,6 +66,7 @@ export function createApp() {
     customerRouter
   );
   app.use("/api/loyalty", loyaltyRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use(
     "/api/admin",
     authenticate,

@@ -1,5 +1,10 @@
-import { OrderStatus, Prisma } from "@prisma/client";
+import { NotificationAudience, NotificationChannel, OrderStatus, Prisma } from "@prisma/client";
 import type { NormalizedDeliveryConfig } from "./deliverySettings.js";
+import {
+  buildRichOrderStatusCopy,
+  dispatchNotification,
+  mapOrderStatusToEventType,
+} from "./notifications.js";
 
 export interface OrderStatusStep {
   status: OrderStatus;
@@ -149,27 +154,39 @@ export async function recordOrderStatusTransition(
     orderNumber: string;
     userId: string;
     status: OrderStatus;
+    fulfillmentType?: string | null;
+    customerPhone?: string | null;
     note?: string;
   }
 ) {
-  const copy = getNotificationCopyForStatus(params.status, params.orderNumber);
+  const richCopy = buildRichOrderStatusCopy({
+    status: params.status,
+    orderNumber: params.orderNumber,
+    fulfillmentType: params.fulfillmentType,
+    note: params.note,
+  });
 
   await tx.orderStatusHistory.create({
     data: {
       orderId: params.orderId,
       status: params.status,
-      note: params.note ?? copy.message,
+      note: params.note ?? richCopy.message,
     },
   });
 
-  await tx.customerNotification.create({
-    data: {
-      userId: params.userId,
-      orderId: params.orderId,
-      orderNumber: params.orderNumber,
-      title: copy.title,
-      message: params.note ? `${copy.message} (${params.note})` : copy.message,
-      status: params.status,
-    },
+  await dispatchNotification({
+    db: tx,
+    eventType: mapOrderStatusToEventType(params.status),
+    audience: NotificationAudience.CUSTOMER,
+    channels: [NotificationChannel.IN_APP, NotificationChannel.WHATSAPP],
+    recipientUserId: params.userId,
+    recipientPhone: params.customerPhone,
+    orderId: params.orderId,
+    orderNumber: params.orderNumber,
+    status: params.status,
+    title: richCopy.title,
+    message: richCopy.message,
+    templateName: richCopy.templateName,
+    templateParams: [params.orderNumber, params.status],
   });
 }
