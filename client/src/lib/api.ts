@@ -79,6 +79,7 @@ export interface ProductQueryParams {
   diet?: DietType | "";
   search?: string;
   special?: boolean;
+  bestseller?: boolean;
   sort?: ProductSortOption;
   page?: number;
   limit?: number;
@@ -90,6 +91,7 @@ export function fetchProducts(params: ProductQueryParams = {}): Promise<Paginate
   if (params.diet) qs.set("diet", params.diet);
   if (params.search?.trim()) qs.set("search", params.search.trim());
   if (params.special) qs.set("special", "true");
+  if (params.bestseller) qs.set("bestseller", "true");
   if (params.sort) qs.set("sort", params.sort);
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
