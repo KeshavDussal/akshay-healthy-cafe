@@ -114,6 +114,8 @@ export interface OrderRecord {
   originalSubtotal: number;
   discountSavings: number;
   subtotal: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
   deliveryFee: number;
   totalAmount: number;
   paymentMethod: PaymentMethod;
@@ -179,6 +181,7 @@ export interface PlaceOrderPayload {
   deliveryDate: string;
   deliverySlot: string;
   deliveryInstructions: string | null;
+  couponCode?: string | null;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
 }

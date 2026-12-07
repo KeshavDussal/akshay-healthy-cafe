@@ -1,5 +1,12 @@
 import "dotenv/config";
-import { DietType, InventoryUnit, PrismaClient, RoleCode, StockMovementType } from "@prisma/client";
+import {
+  CouponDiscountType,
+  DietType,
+  InventoryUnit,
+  PrismaClient,
+  RoleCode,
+  StockMovementType,
+} from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -774,6 +781,90 @@ async function main() {
           totalCost: Math.round(ing.currentStock * ing.costPerUnit),
           supplierName: ing.supplierName,
           reason: "Initial kitchen pantry stock setup",
+        },
+      });
+    }
+  }
+
+  // 9. Promotional Coupons (idempotent upsert, aligned with OfferBanners)
+  const snackProducts = await prisma.product.findMany({
+    where: {
+      slug: { in: ["ghee-roasted-makhana", "chana-coconut-snacks"] },
+    },
+    select: { id: true, slug: true },
+  });
+
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const ninetyDaysLater = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+
+  const initialCoupons = [
+    {
+      code: "AKSHAV15",
+      title: "15% Off Your First Healthy Order",
+      description: "Welcome offer valid on orders ₹299+ up to ₹120 discount.",
+      discountType: CouponDiscountType.PERCENTAGE,
+      discountValue: 15,
+      maxDiscountAmount: 120,
+      minOrderAmount: 299,
+      isFirstOrderOnly: true,
+      usageLimit: 500,
+      perUserLimit: 1,
+      startsAt: sevenDaysAgo,
+      expiresAt: ninetyDaysLater,
+      isActive: true,
+      isStackable: false,
+      productIds: [] as string[],
+    },
+    {
+      code: "SNACKPACK",
+      title: "Flat ₹60 Off Healthy Snack Jars",
+      description: "Applicable on Ghee Roasted Makhana & Chana Coconut Snacks orders ₹199+.",
+      discountType: CouponDiscountType.FLAT,
+      discountValue: 60,
+      maxDiscountAmount: 60,
+      minOrderAmount: 199,
+      isFirstOrderOnly: false,
+      usageLimit: 250,
+      perUserLimit: 3,
+      startsAt: sevenDaysAgo,
+      expiresAt: ninetyDaysLater,
+      isActive: true,
+      isStackable: false,
+      productIds: snackProducts.map((p) => p.id),
+    },
+    {
+      code: "HEALTHY50",
+      title: "Flat ₹50 Off Storewide Orders",
+      description: "Save ₹50 on all healthy pizzas, breakfasts & shakes above ₹399.",
+      discountType: CouponDiscountType.FLAT,
+      discountValue: 50,
+      maxDiscountAmount: 50,
+      minOrderAmount: 399,
+      isFirstOrderOnly: false,
+      usageLimit: null,
+      perUserLimit: 5,
+      startsAt: sevenDaysAgo,
+      expiresAt: ninetyDaysLater,
+      isActive: true,
+      isStackable: false,
+      productIds: [] as string[],
+    },
+  ];
+
+  for (const c of initialCoupons) {
+    const existingCoupon = await prisma.coupon.findUnique({ where: { code: c.code } });
+    if (!existingCoupon) {
+      const { productIds, ...couponData } = c;
+      await prisma.coupon.create({
+        data: {
+          ...couponData,
+          applicableProducts:
+            productIds.length > 0
+              ? {
+                  create: productIds.map((productId) => ({ productId })),
+                }
+              : undefined,
         },
       });
     }

@@ -252,6 +252,12 @@ export default function OrderConfirmationPage() {
                 <span>Subtotal</span>
                 <span className="font-semibold text-ink">₹{order.subtotal}</span>
               </div>
+              {Boolean(order.couponDiscount && order.couponDiscount > 0) && (
+                <div className="flex items-center justify-between text-emerald-700">
+                  <span>Promo Coupon ({order.couponCode ?? "APPLIED"})</span>
+                  <span className="font-semibold">-₹{order.couponDiscount}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-ink-muted">
                 <span>
                   {order.fulfillmentType === "PICKUP" ? "Self-Pickup" : "Delivery Charge"}

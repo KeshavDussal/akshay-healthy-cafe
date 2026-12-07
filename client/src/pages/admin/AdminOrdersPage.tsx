@@ -852,6 +852,12 @@ export default function AdminOrdersPage() {
                       <span>Subtotal</span>
                       <span>₹{selectedOrder.subtotal}</span>
                     </div>
+                    {Boolean(selectedOrder.couponDiscount && selectedOrder.couponDiscount > 0) && (
+                      <div className="flex justify-between font-medium text-emerald-700">
+                        <span>Coupon ({selectedOrder.couponCode ?? "PROMO"})</span>
+                        <span>-₹{selectedOrder.couponDiscount}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-ink-muted">
                       <span>Delivery Fee</span>
                       <span>₹{selectedOrder.deliveryFee}</span>
