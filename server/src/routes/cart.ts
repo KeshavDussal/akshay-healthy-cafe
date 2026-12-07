@@ -278,7 +278,8 @@ function reconcileLineAgainstProduct(params: {
       productId: "",
       productName: "Unavailable Item",
       productSlug: "",
-      imageUrl: "/images/hero-cafe.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
       dietType: DietType.VEG,
       categoryName: "Menu",
       categorySlug: "menu",

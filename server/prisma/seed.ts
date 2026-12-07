@@ -177,7 +177,8 @@ async function main() {
       name: "Healthy Breakfast",
       slug: "healthy-breakfast",
       description: "Cold-pressed olive oil sourdough toasts and morning protein bowls.",
-      imageUrl: "/images/hero-cafe.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
       sortOrder: 1,
     },
     {
@@ -185,21 +186,24 @@ async function main() {
       slug: "healthy-pizza",
       description:
         "Stone-baked multigrain & millet sourdough crusts topped with fresh farm produce.",
-      imageUrl: "/images/pizza-classic.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
       sortOrder: 2,
     },
     {
       name: "Healthy Shakes",
       slug: "healthy-shakes",
       description: "Thick, naturally sweetened smoothies blended with roasted nuts and seeds.",
-      imageUrl: "/images/shake-berry.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619134/akshav-cafe/products/shake-berry.jpg",
       sortOrder: 3,
     },
     {
       name: "Healthy Snacks",
       slug: "healthy-snacks",
       description: "Small-batch A2 ghee-roasted makhana and crunchy chana-coconut bites.",
-      imageUrl: "/images/snack-makhana.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
       sortOrder: 4,
     },
   ];
@@ -231,7 +235,8 @@ async function main() {
         "Himalayan Pink Salt",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/hero-cafe.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
       basePrice: 249,
       discountedPrice: 219,
       isActive: true,
@@ -270,7 +275,8 @@ async function main() {
         "Fresh Basil",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/pizza-classic.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
       basePrice: 329,
       discountedPrice: 289,
       isActive: true,
@@ -320,7 +326,8 @@ async function main() {
         "Oregano & Chili Flakes",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/bowl-fresh.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619130/akshav-cafe/products/bowl-fresh.jpg",
       basePrice: 349,
       discountedPrice: 299,
       isActive: true,
@@ -370,7 +377,8 @@ async function main() {
         "Smoked Paprika",
       ],
       dietType: DietType.NON_VEG,
-      imageUrl: "/images/pizza-farmhouse.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619133/akshav-cafe/products/pizza-farmhouse.jpg",
       basePrice: 389,
       discountedPrice: 349,
       isActive: true,
@@ -420,7 +428,8 @@ async function main() {
         "Roasted Chia Seeds",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/shake-banana.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619133/akshav-cafe/products/shake-banana.jpg",
       basePrice: 199,
       discountedPrice: 179,
       isActive: true,
@@ -464,7 +473,8 @@ async function main() {
         "Roasted Cumin",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/snack-makhana.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
       basePrice: 149,
       discountedPrice: 129,
       isActive: true,
@@ -509,7 +519,8 @@ async function main() {
         "Rock Salt & Turmeric",
       ],
       dietType: DietType.VEG,
-      imageUrl: "/images/snack-popped.jpg",
+      imageUrl:
+        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619137/akshav-cafe/products/snack-popped.jpg",
       basePrice: 139,
       discountedPrice: 119,
       isActive: true,
