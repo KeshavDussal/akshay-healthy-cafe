@@ -373,6 +373,12 @@ export default function AdminDashboardPage() {
                   <p className="mt-1 text-xs text-ink-muted">
                     +{dashboard.metrics.newCustomersInRange} new in selected range
                   </p>
+                  <Link
+                    to="/admin/customers"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-forest hover:text-terracotta"
+                  >
+                    Manage Customers <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </section>
