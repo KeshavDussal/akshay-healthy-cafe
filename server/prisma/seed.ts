@@ -2,6 +2,7 @@ import "dotenv/config";
 import {
   CouponDiscountType,
   DietType,
+  ExpenseCategory,
   InventoryUnit,
   PrismaClient,
   RoleCode,
@@ -951,6 +952,151 @@ async function main() {
       await prisma.subscriptionPackage.update({
         where: { id: existingPkg.id },
         data: { defaultDeliverySlot: pkg.defaultDeliverySlot },
+      });
+    }
+  }
+
+  // 11. Starter Business Expenses & Product Cost Profiles (idempotent seed)
+  const formatIstDateOffset = (daysOffset: number) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(Date.now() + daysOffset * 86400000));
+
+  const existingExpenseCount = await prisma.businessExpense.count();
+  if (existingExpenseCount === 0) {
+    await prisma.businessExpense.createMany({
+      data: [
+        {
+          title: "Hass Avocados & Sourdough Harvest",
+          category: ExpenseCategory.INGREDIENTS,
+          amount: 1850,
+          expenseDate: formatIstDateOffset(-2),
+          description: "Weekly fresh avocado and microgreens supply for morning kitchen batch",
+          vendorName: "Nandi Organic Farms",
+          paymentMethod: "UPI",
+          receiptReference: "INV-NOF-2409",
+        },
+        {
+          title: "Kraft Pizza Boxes & Sealed Snack Jars",
+          category: ExpenseCategory.PACKAGING,
+          amount: 1200,
+          expenseDate: formatIstDateOffset(-3),
+          description: "250 biodegradable 9-inch pizza sleeves and tamper-evident jars",
+          vendorName: "GreenPack Bengaluru",
+          paymentMethod: "BANK_TRANSFER",
+          receiptReference: "GP-8831",
+        },
+        {
+          title: "Kitchen Cooking Gas & Prep Utilities",
+          category: ExpenseCategory.PREPARATION,
+          amount: 950,
+          expenseDate: formatIstDateOffset(-1),
+          description: "Refill cylinder & slow-roast prep power allocation",
+          vendorName: "Indiranagar Gas Agency",
+          paymentMethod: "UPI",
+          receiptReference: "GAS-5102",
+        },
+        {
+          title: "Local Rider Fuel & Delivery Payout",
+          category: ExpenseCategory.DELIVERY,
+          amount: 720,
+          expenseDate: formatIstDateOffset(0),
+          description: "Evening batch rider settlement across Indiranagar & Koramangala",
+          vendorName: "Kitchen Rider Fleet",
+          paymentMethod: "CASH",
+          receiptReference: "RIDER-DAILY-01",
+        },
+      ],
+    });
+  }
+
+  const starterCostProfiles: Record<
+    string,
+    {
+      ingredientCost: number;
+      packagingCost: number;
+      preparationCost: number;
+      deliveryAllocation: number;
+      otherCost: number;
+      notes: string;
+    }
+  > = {
+    "avocado-toast": {
+      ingredientCost: 78,
+      packagingCost: 14,
+      preparationCost: 16,
+      deliveryAllocation: 18,
+      otherCost: 6,
+      notes: "2-piece sourdough portion baseline",
+    },
+    "farmhouse-healthy-pizza": {
+      ingredientCost: 98,
+      packagingCost: 18,
+      preparationCost: 22,
+      deliveryAllocation: 20,
+      otherCost: 8,
+      notes: "Whole-wheat 4-piece stone-baked base",
+    },
+    "paneer-onion-healthy-pizza": {
+      ingredientCost: 112,
+      packagingCost: 18,
+      preparationCost: 24,
+      deliveryAllocation: 20,
+      otherCost: 8,
+      notes: "Malai paneer + whole-wheat crust",
+    },
+    "chicken-healthy-pizza": {
+      ingredientCost: 128,
+      packagingCost: 18,
+      preparationCost: 26,
+      deliveryAllocation: 20,
+      otherCost: 10,
+      notes: "Herb-marinated chicken breast fillet",
+    },
+    "banana-peanut-butter-dryfruit-shake": {
+      ingredientCost: 58,
+      packagingCost: 16,
+      preparationCost: 10,
+      deliveryAllocation: 15,
+      otherCost: 5,
+      notes: "Glass/PLA sealed bottle + dry fruits",
+    },
+    "ghee-roasted-makhana": {
+      ingredientCost: 46,
+      packagingCost: 12,
+      preparationCost: 9,
+      deliveryAllocation: 10,
+      otherCost: 4,
+      notes: "50g jar roasted in A2 bilona ghee",
+    },
+    "chana-coconut-snacks": {
+      ingredientCost: 38,
+      packagingCost: 12,
+      preparationCost: 8,
+      deliveryAllocation: 10,
+      otherCost: 4,
+      notes: "50g pouch slow-toasted coconut mix",
+    },
+  };
+
+  const allProducts = await prisma.product.findMany({
+    where: { slug: { in: Object.keys(starterCostProfiles) } },
+    select: { id: true, slug: true },
+  });
+
+  for (const prod of allProducts) {
+    const profile = starterCostProfiles[prod.slug];
+    if (profile) {
+      await prisma.productCostProfile.upsert({
+        where: { productId: prod.id },
+        update: {},
+        create: {
+          productId: prod.id,
+          ...profile,
+        },
       });
     }
   }

@@ -12,6 +12,7 @@ import AdminCouponsPage from "./pages/admin/AdminCouponsPage";
 import AdminCustomersPage from "./pages/admin/AdminCustomersPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
+import AdminExpensesPage from "./pages/admin/AdminExpensesPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
@@ -148,6 +149,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminDashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/expenses"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "reports:view"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminExpensesPage />
                       </ProtectedRoute>
                     }
                   />
