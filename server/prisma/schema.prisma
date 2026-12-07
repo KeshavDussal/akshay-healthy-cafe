@@ -448,17 +448,21 @@ model OrderStatusHistory {
 }
 
 model CustomerNotification {
-  id          String       @id @default(cuid())
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orderId     String?
-  order       Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  orderNumber String?
-  title       String
-  message     String
-  status      OrderStatus?
-  isRead      Boolean      @default(false)
-  createdAt   DateTime     @default(now())
+  id             String                @id @default(cuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId        String?
+  order          Order?                @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderNumber    String?
+  subscriptionId String?
+  eventType      NotificationEventType @default(GENERAL)
+  channel        NotificationChannel   @default(IN_APP)
+  title          String
+  message        String
+  status         OrderStatus?
+  metadata       Json?
+  isRead         Boolean               @default(false)
+  createdAt      DateTime              @default(now())
 
   @@index([userId, isRead, createdAt])
 }
@@ -956,4 +960,84 @@ model ProductCostProfile {
   notes              String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+}
+
+// ============================================================================
+// Feature: Extensible Notification System (In-App, Admin & Pluggable Providers)
+// ============================================================================
+
+enum NotificationChannel {
+  IN_APP
+  WHATSAPP
+  EMAIL
+  SMS
+}
+
+enum NotificationAudience {
+  CUSTOMER
+  ADMIN
+}
+
+enum NotificationEventType {
+  ORDER_PLACED
+  ORDER_ACCEPTED
+  ORDER_PREPARING
+  ORDER_READY_FOR_DELIVERY
+  ORDER_OUT_FOR_DELIVERY
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  ORDER_REJECTED
+  PAYMENT_CONFIRMED
+  PAYMENT_REFUNDED
+  SUBSCRIPTION_RENEWAL_REMINDER
+  ADMIN_NEW_ORDER
+  PARTY_ORDER_UPDATE
+  LOYALTY_UPDATE
+  GENERAL
+}
+
+enum NotificationDeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model AdminNotification {
+  id            String                @id @default(cuid())
+  eventType     NotificationEventType @default(ADMIN_NEW_ORDER)
+  orderId       String?
+  orderNumber   String?
+  title         String
+  message       String
+  metadata      Json?
+  isRead        Boolean               @default(false)
+  readAt        DateTime?
+  readByAdminId String?
+  createdAt     DateTime              @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([eventType, createdAt])
+}
+
+model NotificationDeliveryLog {
+  id                String                     @id @default(cuid())
+  eventType         NotificationEventType
+  audience          NotificationAudience
+  channel           NotificationChannel
+  providerKey       String
+  recipientUserId   String?
+  recipientPhone    String?
+  orderId           String?
+  orderNumber       String?
+  subscriptionId    String?
+  title             String
+  message           String
+  status            NotificationDeliveryStatus
+  externalMessageId String?
+  errorMessage      String?
+  createdAt         DateTime                   @default(now())
+
+  @@index([channel, status, createdAt])
+  @@index([orderNumber])
+  @@index([recipientUserId, createdAt])
 }

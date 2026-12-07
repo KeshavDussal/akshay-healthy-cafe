@@ -8,6 +8,7 @@ import {
 import { Router } from "express";
 import { z } from "zod";
 import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
+import { dispatchSubscriptionRenewalReminderNotification } from "../lib/notifications.js";
 import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
 import {
@@ -772,7 +773,7 @@ router.post(
 
     const existing = await prisma.customerSubscription.findUnique({
       where: { id },
-      include: { package: true, user: { select: { id: true, fullName: true } } },
+      include: { package: true, user: { select: { id: true, fullName: true, phone: true } } },
     });
 
     if (!existing) {
@@ -793,12 +794,16 @@ router.post(
     const now = new Date();
 
     const reminder = await prisma.$transaction(async (tx) => {
-      await tx.customerNotification.create({
-        data: {
-          userId: existing.userId,
-          title: copy.title,
-          message: finalMessage,
-        },
+      await dispatchSubscriptionRenewalReminderNotification(tx, {
+        subscriptionId: existing.id,
+        subscriptionNumber: existing.subscriptionNumber,
+        packageName: existing.package.name,
+        nextRenewalDate: existing.nextRenewalDate,
+        amount: existing.pricePerCycle,
+        userId: existing.userId,
+        customerPhone: existing.user.phone,
+        customMessage: finalMessage,
+        requestedChannel: body.channel,
       });
 
       const log = await tx.subscriptionReminderLog.create({
@@ -844,7 +849,7 @@ router.post(
       },
       include: {
         package: true,
-        user: { select: { id: true, fullName: true } },
+        user: { select: { id: true, fullName: true, phone: true } },
       },
     });
 
@@ -857,20 +862,15 @@ router.post(
         continue;
       }
 
-      const copy = buildRenewalReminderCopy({
-        subscriptionNumber: sub.subscriptionNumber,
-        packageName: sub.package.name,
-        nextRenewalDate: sub.nextRenewalDate,
-        amount: sub.pricePerCycle,
-      });
-
       await prisma.$transaction(async (tx) => {
-        await tx.customerNotification.create({
-          data: {
-            userId: sub.userId,
-            title: copy.title,
-            message: copy.message,
-          },
+        const sentCopy = await dispatchSubscriptionRenewalReminderNotification(tx, {
+          subscriptionId: sub.id,
+          subscriptionNumber: sub.subscriptionNumber,
+          packageName: sub.package.name,
+          nextRenewalDate: sub.nextRenewalDate,
+          amount: sub.pricePerCycle,
+          userId: sub.userId,
+          customerPhone: sub.user.phone,
         });
 
         await tx.subscriptionReminderLog.create({
@@ -878,7 +878,7 @@ router.post(
             subscriptionId: sub.id,
             userId: sub.userId,
             channel: "IN_APP",
-            message: copy.message,
+            message: sentCopy.message,
             renewalDateSnapshot: sub.nextRenewalDate,
             sentByAdminId: adminId,
             sentAt: now,

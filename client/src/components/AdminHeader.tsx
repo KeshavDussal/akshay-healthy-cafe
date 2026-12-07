@@ -1,6 +1,7 @@
 import {
   Award,
   BarChart3,
+  Bell,
   Boxes,
   FolderKanban,
   LayoutDashboard,
@@ -15,10 +16,11 @@ import {
   Users,
   Utensils,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { fetchAdminNotifications } from "../lib/notificationApi";
 import { Button } from "./ui";
 
 export default function AdminHeader() {
@@ -26,6 +28,19 @@ export default function AdminHeader() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminNotifications({ onlyUnread: true })
+      .then((res) => {
+        if (active) setUnreadAlerts(res.unreadCount);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -133,6 +148,15 @@ export default function AdminHeader() {
         <NavLink to="/admin/loyalty" className={tabClass}>
           <Award className="h-4 w-4" aria-hidden="true" />
           Loyalty &amp; Referrals
+        </NavLink>
+        <NavLink to="/admin/notifications" className={tabClass}>
+          <Bell className="h-4 w-4" aria-hidden="true" />
+          Notifications
+          {unreadAlerts > 0 && (
+            <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              {unreadAlerts}
+            </span>
+          )}
         </NavLink>
         <NavLink to="/admin/products" className={tabClass}>
           <Utensils className="h-4 w-4" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { OrderStatus, PaymentMethod, Prisma } from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { checkoutPayloadSchema, validateCheckoutSubmission } from "../lib/checkoutValidation.js";
@@ -10,6 +10,10 @@ import {
   reverseRedeemedLoyaltyPointsOnCancel,
   validateCheckoutPointsRedemption,
 } from "../lib/loyalty.js";
+import {
+  dispatchAdminNewOrderNotification,
+  dispatchPaymentNotification,
+} from "../lib/notifications.js";
 import {
   buildWhatsappOrderUrl,
   DELIVERY_PROGRESSION_STEPS,
@@ -550,8 +554,34 @@ router.post(
           orderNumber: order.orderNumber,
           userId,
           status: OrderStatus.PLACED,
+          fulfillmentType: order.fulfillmentType,
+          customerPhone: order.customerPhone,
           note: "Order received by Akshav Healthy Cafe kitchen.",
         });
+
+        await dispatchAdminNewOrderNotification(tx, {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          customerName: order.customerName,
+          totalAmount: order.totalAmount,
+          fulfillmentType: order.fulfillmentType,
+          paymentMethod: order.paymentMethod,
+        });
+
+        if (
+          paymentInit.paymentStatus === PaymentStatus.PAID ||
+          paymentInit.paymentStatus === PaymentStatus.AUTHORIZED
+        ) {
+          await dispatchPaymentNotification(tx, {
+            userId,
+            customerPhone: order.customerPhone,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            amountInr: order.totalAmount,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: paymentInit.paymentStatus,
+          });
+        }
 
         // Clear cart and checkout draft ONLY after Order + OrderItems succeed inside transaction
         await tx.cartItem.deleteMany({
@@ -696,6 +726,8 @@ router.post(
         orderNumber: order.orderNumber,
         userId: req.auth!.userId,
         status: OrderStatus.CANCELLED,
+        fulfillmentType: order.fulfillmentType,
+        customerPhone: order.customerPhone,
         note: cancellationNote,
       });
 

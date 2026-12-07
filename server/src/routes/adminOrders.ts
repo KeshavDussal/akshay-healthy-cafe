@@ -6,6 +6,7 @@ import {
   processLoyaltyAndReferralOnDelivery,
   reverseRedeemedLoyaltyPointsOnCancel,
 } from "../lib/loyalty.js";
+import { dispatchPaymentNotification } from "../lib/notifications.js";
 import { recordOrderStatusTransition } from "../lib/orderNotifications.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
@@ -322,8 +323,28 @@ router.patch(
         orderNumber: existing.orderNumber,
         userId: existing.userId,
         status: payload.status,
+        fulfillmentType: existing.fulfillmentType,
+        customerPhone: existing.customerPhone,
         note: effectiveNote,
       });
+
+      if (
+        payload.status === OrderStatus.DELIVERED &&
+        payload.markAsPaid &&
+        existing.paymentStatus !== PaymentStatus.PAID &&
+        typeof (tx as Partial<typeof tx>).notificationDeliveryLog?.create === "function"
+      ) {
+        await dispatchPaymentNotification(tx, {
+          userId: existing.userId,
+          customerPhone: existing.customerPhone,
+          orderId: existing.id,
+          orderNumber: existing.orderNumber,
+          amountInr: existing.totalAmount,
+          paymentMethod: existing.paymentMethod,
+          paymentStatus: PaymentStatus.PAID,
+          note: "Collected upon delivery.",
+        });
+      }
 
       if (typeof (tx as Partial<typeof tx>).loyaltyAccount?.findUnique === "function") {
         if (payload.status === OrderStatus.DELIVERED) {
@@ -416,16 +437,20 @@ router.patch(
         },
       });
 
-      if (paymentStatus === PaymentStatus.REFUNDED) {
-        await tx.customerNotification.create({
-          data: {
-            userId: existing.userId,
-            orderId: existing.id,
-            orderNumber: existing.orderNumber,
-            title: `Refund Processed for ${existing.orderNumber}`,
-            message: `Payment status for order ${existing.orderNumber} has been marked as REFUNDED.`,
-            status: existing.status,
-          },
+      if (
+        paymentStatus === PaymentStatus.PAID ||
+        paymentStatus === PaymentStatus.AUTHORIZED ||
+        paymentStatus === PaymentStatus.REFUNDED
+      ) {
+        await dispatchPaymentNotification(tx, {
+          userId: existing.userId,
+          customerPhone: existing.customerPhone,
+          orderId: existing.id,
+          orderNumber: existing.orderNumber,
+          amountInr: existing.totalAmount,
+          paymentMethod: existing.paymentMethod,
+          paymentStatus,
+          note: note?.trim(),
         });
       }
 

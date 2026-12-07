@@ -16,6 +16,7 @@ import AdminExpensesPage from "./pages/admin/AdminExpensesPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
+import AdminNotificationsPage from "./pages/admin/AdminNotificationsPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminPartyOrdersPage from "./pages/admin/AdminPartyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
@@ -32,6 +33,7 @@ import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
 import LoyaltyPage from "./pages/LoyaltyPage";
 import MenuPage from "./pages/MenuPage";
+import NotificationsPage from "./pages/NotificationsPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
 import OrdersPage from "./pages/OrdersPage";
@@ -158,6 +160,22 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route
+                    path="/account/notifications"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/notifications"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route path="/admin/login" element={<AdminLoginPage />} />
                   <Route
                     path="/admin"
@@ -276,6 +294,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminLoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/notifications"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminNotificationsPage />
                       </ProtectedRoute>
                     }
                   />
