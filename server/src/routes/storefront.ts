@@ -2,6 +2,7 @@ import { DietType, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
+import { buildPublicWebsiteSettings } from "../lib/websiteSettings.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 
@@ -67,55 +68,92 @@ function getEffectivePrice(product: {
   return product.discountedPrice ?? product.basePrice;
 }
 
+// GET /api/website-settings — strictly customer-safe public business & branding settings
+router.get(
+  "/website-settings",
+  asyncHandler(async (_req, res) => {
+    const hasWebsiteSettings =
+      typeof (prisma as Partial<typeof prisma>).websiteSettings?.findUnique === "function";
+
+    const [website, delivery, offers] = await Promise.all([
+      hasWebsiteSettings ? prisma.websiteSettings.findUnique({ where: { id: "default" } }) : null,
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+      prisma.offerBanner.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+      }),
+    ]);
+
+    res.json({
+      settings: buildPublicWebsiteSettings({ website, delivery, banners: offers }),
+    });
+  })
+);
+
 // GET /api/home — aggregated payload for Storefront Home Page
 router.get(
   "/home",
   asyncHandler(async (_req, res) => {
     const activeProductFilter = { isActive: true, isAvailable: true };
+    const hasWebsiteSettings =
+      typeof (prisma as Partial<typeof prisma>).websiteSettings?.findUnique === "function";
 
-    const [deliveryConfig, offers, categories, todaysSpecials, bestsellers, reviews] =
-      await Promise.all([
-        prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
-        prisma.offerBanner.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-        }),
-        prisma.category.findMany({
-          where: { isActive: true },
-          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-          include: {
-            _count: { select: { products: { where: activeProductFilter } } },
-          },
-        }),
-        prisma.product.findMany({
-          where: {
-            isTodaysSpecial: true,
-            isActive: true,
-            isAvailable: true,
-            category: { isActive: true },
-          },
-          include: productInclude,
-          orderBy: [{ popularityScore: "desc" }, { createdAt: "asc" }],
-        }),
-        prisma.product.findMany({
-          where: {
-            isBestseller: true,
-            isActive: true,
-            isAvailable: true,
-            category: { isActive: true },
-          },
-          include: productInclude,
-          orderBy: [{ popularityScore: "desc" }, { createdAt: "asc" }],
-        }),
-        prisma.customerReview.findMany({
-          where: { isFeatured: true },
-          orderBy: { createdAt: "desc" },
-          take: 6,
-        }),
-      ]);
+    const [
+      deliveryConfig,
+      websiteSettings,
+      offers,
+      categories,
+      todaysSpecials,
+      bestsellers,
+      reviews,
+    ] = await Promise.all([
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+      hasWebsiteSettings ? prisma.websiteSettings.findUnique({ where: { id: "default" } }) : null,
+      prisma.offerBanner.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        include: {
+          _count: { select: { products: { where: activeProductFilter } } },
+        },
+      }),
+      prisma.product.findMany({
+        where: {
+          isTodaysSpecial: true,
+          isActive: true,
+          isAvailable: true,
+          category: { isActive: true },
+        },
+        include: productInclude,
+        orderBy: [{ popularityScore: "desc" }, { createdAt: "asc" }],
+      }),
+      prisma.product.findMany({
+        where: {
+          isBestseller: true,
+          isActive: true,
+          isAvailable: true,
+          category: { isActive: true },
+        },
+        include: productInclude,
+        orderBy: [{ popularityScore: "desc" }, { createdAt: "asc" }],
+      }),
+      prisma.customerReview.findMany({
+        where: { isFeatured: true },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+      }),
+    ]);
 
     res.json({
       deliveryConfig: normalizeDeliveryConfig(deliveryConfig),
+      websiteSettings: buildPublicWebsiteSettings({
+        website: websiteSettings,
+        delivery: deliveryConfig,
+        banners: offers,
+      }),
       offers,
       categories: categories.map((cat) => ({
         id: cat.id,

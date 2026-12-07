@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchAdminNotifications, fetchCustomerNotifications } from "../lib/notificationApi";
 
 export default function Navbar() {
@@ -11,6 +12,7 @@ export default function Navbar() {
   const { user, isAuthenticated, hasRole, logout } = useAuth();
   const { cart } = useCart();
   const { toast } = useToast();
+  const { settings } = useWebsiteSettings();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -69,15 +71,23 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-forest/10 bg-oat/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest text-oat">
-            <Leaf className="h-5 w-5" aria-hidden="true" />
-          </span>
+          {settings.logoUrl ? (
+            <img
+              src={settings.logoUrl}
+              alt={settings.cafeName}
+              className="h-9 w-9 rounded-lg border border-forest/15 bg-white object-cover"
+            />
+          ) : (
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest text-oat">
+              <Leaf className="h-5 w-5" aria-hidden="true" />
+            </span>
+          )}
           <div className="leading-tight">
             <span className="block font-display text-lg font-semibold tracking-tight text-forest">
-              Akshav Healthy Cafe
+              {settings.cafeName}
             </span>
             <span className="block text-[11px] font-medium uppercase tracking-wider text-terracotta">
-              Home Cloud Kitchen
+              {settings.brandSubtitle}
             </span>
           </div>
         </Link>

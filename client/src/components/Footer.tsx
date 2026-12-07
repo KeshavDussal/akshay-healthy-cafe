@@ -9,51 +9,67 @@ import {
   Youtube,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 
 export default function Footer() {
+  const { settings } = useWebsiteSettings();
+  const whatsappDigits = settings.whatsappNumber.replace(/\D/g, "") || "917972413759";
+  const telHref = settings.contactPhone.replace(/[^\d+]/g, "") || "+917972413759";
+
   return (
     <footer className="border-t border-forest/10 bg-forest-dark text-oat">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="md:col-span-1">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-terracotta text-white">
-              <Leaf className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="font-display text-lg font-semibold">Akshav Healthy Cafe</span>
+            {settings.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt={settings.cafeName}
+                className="h-8 w-8 rounded-lg border border-oat/20 bg-white object-cover"
+              />
+            ) : (
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-terracotta text-white">
+                <Leaf className="h-4 w-4" aria-hidden="true" />
+              </span>
+            )}
+            <span className="font-display text-lg font-semibold">{settings.cafeName}</span>
           </div>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-oat/75">
-            Small-batch home cloud kitchen preparing wholesome breakfasts, zero-maida pizzas,
-            protein shakes, and A2 ghee roasted snacks fresh to order.
-          </p>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-oat/75">{settings.tagline}</p>
 
           <div className="mt-5 flex items-center gap-2.5" aria-label="Social media links">
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Follow Akshav Healthy Cafe on Instagram"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
-            >
-              <Instagram className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Follow Akshav Healthy Cafe on Facebook"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
-            >
-              <Facebook className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a
-              href="https://youtube.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Watch Akshav Healthy Cafe kitchen stories on YouTube"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
-            >
-              <Youtube className="h-4 w-4" aria-hidden="true" />
-            </a>
+            {settings.socialLinks.instagramUrl && (
+              <a
+                href={settings.socialLinks.instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Follow ${settings.cafeName} on Instagram`}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
+              >
+                <Instagram className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            {settings.socialLinks.facebookUrl && (
+              <a
+                href={settings.socialLinks.facebookUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Follow ${settings.cafeName} on Facebook`}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
+              >
+                <Facebook className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            {settings.socialLinks.youtubeUrl && (
+              <a
+                href={settings.socialLinks.youtubeUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Watch ${settings.cafeName} kitchen stories on YouTube`}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-oat/15 bg-white/5 text-oat/85 transition hover:border-terracotta hover:bg-terracotta hover:text-white"
+              >
+                <Youtube className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -83,8 +99,8 @@ export default function Footer() {
               </a>
             </li>
             <li>
-              <Link to="/dev/components" className="hover:text-white">
-                UI Components Preview
+              <Link to="/subscriptions" className="hover:text-white">
+                Meal Subscriptions
               </Link>
             </li>
           </ul>
@@ -97,25 +113,25 @@ export default function Footer() {
           <ul className="mt-3 space-y-2.5 text-sm text-oat/80">
             <li>
               <a
-                href="tel:+917972413759"
+                href={`tel:${telHref}`}
                 className="inline-flex items-center gap-2 hover:text-white"
               >
                 <Phone className="h-4 w-4 text-terracotta" aria-hidden="true" />
-                +91 79724 13759
+                {settings.contactPhone}
               </a>
             </li>
             <li>
               <a
-                href="mailto:hello@akshavhealthycafe.com"
+                href={`mailto:${settings.contactEmail}`}
                 className="inline-flex items-center gap-2 hover:text-white"
               >
                 <Mail className="h-4 w-4 text-terracotta" aria-hidden="true" />
-                hello@akshavhealthycafe.com
+                {settings.contactEmail}
               </a>
             </li>
             <li className="flex items-start gap-2 text-oat/75">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
-              <span>12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038</span>
+              <span>{settings.contactAddress}</span>
             </li>
           </ul>
         </div>
@@ -124,12 +140,14 @@ export default function Footer() {
           <h3 className="text-xs font-semibold uppercase tracking-wider text-terracotta">
             Kitchen Hours &amp; Quick Help
           </h3>
-          <p className="mt-3 text-sm text-oat/85">7:30 AM – 10:30 PM Daily</p>
+          <p className="mt-3 text-sm text-oat/85">{settings.operatingHours}</p>
           <p className="mt-1 text-xs text-oat/70">
-            Fresh preparation takes 20–30 mins. Party &amp; bulk orders welcome with advance notice.
+            {settings.isAcceptingOrders
+              ? "Fresh small-batch preparation. Party & bulk orders welcome with advance notice."
+              : settings.closureReason || "Kitchen temporarily closed for new online orders."}
           </p>
           <a
-            href="https://wa.me/917972413759"
+            href={`https://wa.me/${whatsappDigits}`}
             target="_blank"
             rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 rounded-lg border border-oat/20 px-4 py-2 text-xs font-semibold text-oat transition hover:bg-oat hover:text-forest-dark"
@@ -141,7 +159,8 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-oat/10 py-4 text-center text-xs text-oat/60">
-        &copy; 2026 Akshav Healthy Cafe. Prepared fresh in our home cloud kitchen.
+        &copy; {new Date().getFullYear()} {settings.cafeName}. Prepared fresh in our home cloud
+        kitchen.
       </div>
     </footer>
   );

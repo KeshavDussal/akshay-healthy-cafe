@@ -7,6 +7,7 @@ import {
   Check,
   CheckCheck,
   FolderKanban,
+  Globe,
   LayoutDashboard,
   LogOut,
   PartyPopper,
@@ -323,6 +324,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/delivery-settings" className={tabClass}>
           <Truck className="h-4 w-4" aria-hidden="true" />
           Delivery Settings
+        </NavLink>
+        <NavLink to="/admin/website-settings" className={tabClass}>
+          <Globe className="h-4 w-4" aria-hidden="true" />
+          Website Settings
         </NavLink>
       </nav>
     </div>

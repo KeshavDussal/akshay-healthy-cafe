@@ -1122,6 +1122,31 @@ async function main() {
     },
   });
 
+  // 13. Website & Business Settings (idempotent upsert)
+  await prisma.websiteSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      cafeName: "Akshav Healthy Cafe",
+      brandSubtitle: "Home Cloud Kitchen",
+      tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
+      heroBadgeText: "Small-Batch Home Cloud Kitchen",
+      heroHeadline: "Honest, wholesome food crafted fresh every morning.",
+      heroSubheadline:
+        "Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
+      contactPhone: "+91 79724 13759",
+      contactEmail: "hello@akshavhealthycafe.com",
+      contactAddress: "12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+      whatsappNumber: "+91 79724 13759",
+      instagramUrl: "https://instagram.com",
+      facebookUrl: "https://facebook.com",
+      youtubeUrl: "https://youtube.com",
+      announcementEnabled: false,
+      announcementType: "INFO",
+    },
+  });
+
   console.log("Seed completed successfully!");
 }
 
