@@ -368,10 +368,16 @@ model Order {
   paymentProvider         String
   gatewayOrderId          String?
   checkoutDraftId         String?
-  estimatedDeliveryText   String?
-  cancellationReason      String?
-  cancelledAt             DateTime?
-  items                   OrderItem[]
+  estimatedDeliveryText     String?
+  internalNotes             String?
+  rejectionReason           String?
+  cancellationReason        String?
+  cancelledAt               DateTime?
+  cancellationRequestStatus String?
+  cancellationRequestReason String?
+  cancellationRequestedAt   DateTime?
+  cancellationResolvedNote  String?
+  items                     OrderItem[]
   statusHistory           OrderStatusHistory[]
   notifications           CustomerNotification[]
   placedAt                DateTime               @default(now())
@@ -380,6 +386,7 @@ model Order {
   @@unique([userId, idempotencyKey])
   @@index([userId, placedAt])
   @@index([status])
+  @@index([cancellationRequestStatus])
 }
 
 model OrderItem {

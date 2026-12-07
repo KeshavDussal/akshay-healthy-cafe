@@ -11,6 +11,7 @@ import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
+import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -137,6 +138,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminDashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/orders"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "orders:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminOrdersPage />
                       </ProtectedRoute>
                     }
                   />

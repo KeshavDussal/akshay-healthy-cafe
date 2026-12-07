@@ -560,7 +560,25 @@ export default function AdminDashboardPage() {
                     Manage Akshav Healthy Cafe menu categories and owner-controlled delivery rules.
                   </p>
 
-                  <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <Link
+                      to="/admin/orders"
+                      className="group rounded-2xl border border-forest/15 bg-oat/50 p-5 transition hover:border-forest hover:bg-white hover:shadow-sm"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                        <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-3 font-display text-lg font-semibold text-ink group-hover:text-forest">
+                        Customer Orders
+                      </h3>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Accept, prepare, dispatch, reject, or review cancellation requests.
+                      </p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-forest">
+                        Manage Orders <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+
                     <Link
                       to="/admin/categories"
                       className="group rounded-2xl border border-forest/15 bg-oat/50 p-5 transition hover:border-forest hover:bg-white hover:shadow-sm"
