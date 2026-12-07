@@ -6,6 +6,11 @@ import { checkoutPayloadSchema, validateCheckoutSubmission } from "../lib/checko
 import { validateAndEvaluateCoupon } from "../lib/coupons.js";
 import { normalizeDeliveryConfig } from "../lib/deliverySettings.js";
 import {
+  debitLoyaltyPointsForOrder,
+  reverseRedeemedLoyaltyPointsOnCancel,
+  validateCheckoutPointsRedemption,
+} from "../lib/loyalty.js";
+import {
   buildWhatsappOrderUrl,
   DELIVERY_PROGRESSION_STEPS,
   evaluateCancellationEligibility,
@@ -35,6 +40,7 @@ const placeOrderBodySchema = z.object({
   deliveryInstructions: z.union([z.string(), z.null()]).optional(),
   couponCode: z.union([z.string(), z.null()]).optional(),
   couponCodes: z.array(z.string()).optional(),
+  redeemPoints: z.coerce.number().int().min(0).optional(),
   paymentMethod: z.nativeEnum(PaymentMethod, {
     errorMap: () => ({ message: "Please select a valid payment method." }),
   }),
@@ -302,11 +308,13 @@ router.post(
             : draft.deliveryInstructions,
         couponCode: body.couponCode !== undefined ? body.couponCode : (draft.couponCode ?? null),
         couponCodes: body.couponCodes,
+        redeemPoints:
+          body.redeemPoints !== undefined ? body.redeemPoints : (draft.loyaltyPointsRedeemed ?? 0),
       };
     } else {
       const existingDraft = await prisma.checkoutSession.findUnique({
         where: { userId },
-        select: { id: true, couponCode: true },
+        select: { id: true, couponCode: true, loyaltyPointsRedeemed: true },
       });
       checkoutDraftId = existingDraft?.id ?? null;
       resolvedCheckoutPayload = {
@@ -318,6 +326,10 @@ router.post(
         couponCode:
           body.couponCode !== undefined ? body.couponCode : (existingDraft?.couponCode ?? null),
         couponCodes: body.couponCodes,
+        redeemPoints:
+          body.redeemPoints !== undefined
+            ? body.redeemPoints
+            : (existingDraft?.loyaltyPointsRedeemed ?? 0),
       };
     }
 
@@ -332,6 +344,7 @@ router.post(
         validatedAddress,
         pricing,
         couponEvaluation,
+        loyaltyRedemption,
       },
       user,
     ] = await Promise.all([
@@ -428,8 +441,25 @@ router.post(
         }
 
         const effectiveCouponDiscount = txCouponEval?.discountAmount ?? 0;
+        const effectiveNetAfterCoupon = Math.max(0, pricing.subtotal - effectiveCouponDiscount);
+        const hasTxLoyaltyModel =
+          typeof (tx as Partial<typeof tx>).loyaltyAccount?.findUnique === "function";
+
+        let effectiveRedeemPoints = 0;
+        let effectiveLoyaltyDiscount = 0;
+        if (loyaltyRedemption.redeemPoints > 0 && hasTxLoyaltyModel) {
+          const validTxRedemption = await validateCheckoutPointsRedemption({
+            db: tx,
+            userId,
+            requestedPoints: loyaltyRedemption.redeemPoints,
+            netSubtotalAfterCoupon: effectiveNetAfterCoupon,
+          });
+          effectiveRedeemPoints = validTxRedemption.redeemPoints;
+          effectiveLoyaltyDiscount = validTxRedemption.loyaltyDiscount;
+        }
+
         const effectivePayableTotal =
-          Math.max(0, pricing.subtotal - effectiveCouponDiscount) + pricing.deliveryFee;
+          Math.max(0, effectiveNetAfterCoupon - effectiveLoyaltyDiscount) + pricing.deliveryFee;
 
         const order = await tx.order.create({
           data: {
@@ -454,6 +484,8 @@ router.post(
             couponId: txCouponEval?.couponId ?? null,
             couponCode: txCouponEval?.couponCode ?? null,
             couponDiscount: effectiveCouponDiscount,
+            loyaltyPointsRedeemed: effectiveRedeemPoints,
+            loyaltyDiscount: effectiveLoyaltyDiscount,
             deliveryFee: pricing.deliveryFee,
             totalAmount: effectivePayableTotal,
             paymentMethod: paymentInit.paymentMethod,
@@ -499,6 +531,17 @@ router.post(
               orderNumber: order.orderNumber,
               discountAmount: effectiveCouponDiscount,
             },
+          });
+        }
+
+        if (effectiveRedeemPoints > 0 && hasTxLoyaltyModel) {
+          await debitLoyaltyPointsForOrder({
+            tx,
+            userId,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            redeemPoints: effectiveRedeemPoints,
+            loyaltyDiscount: effectiveLoyaltyDiscount,
           });
         }
 
@@ -655,6 +698,14 @@ router.post(
         status: OrderStatus.CANCELLED,
         note: cancellationNote,
       });
+
+      if (typeof (tx as Partial<typeof tx>).loyaltyAccount?.findUnique === "function") {
+        await reverseRedeemedLoyaltyPointsOnCancel({
+          tx,
+          orderId: order.id,
+          reason: cancellationNote,
+        });
+      }
 
       return tx.order.findUnique({
         where: { id: updated.id },

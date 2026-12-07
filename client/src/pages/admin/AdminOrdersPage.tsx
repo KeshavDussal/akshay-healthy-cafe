@@ -858,6 +858,14 @@ export default function AdminOrdersPage() {
                         <span>-₹{selectedOrder.couponDiscount}</span>
                       </div>
                     )}
+                    {Boolean(
+                      selectedOrder.loyaltyDiscount && selectedOrder.loyaltyDiscount > 0
+                    ) && (
+                      <div className="flex justify-between font-medium text-emerald-700">
+                        <span>Loyalty Points ({selectedOrder.loyaltyPointsRedeemed ?? 0} pts)</span>
+                        <span>-₹{selectedOrder.loyaltyDiscount}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-ink-muted">
                       <span>Delivery Fee</span>
                       <span>₹{selectedOrder.deliveryFee}</span>

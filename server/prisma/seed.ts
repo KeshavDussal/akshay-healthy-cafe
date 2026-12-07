@@ -1101,6 +1101,27 @@ async function main() {
     }
   }
 
+  // 12. Loyalty & Referral Configuration (idempotent upsert)
+  await prisma.loyaltyConfig.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      isLoyaltyEnabled: true,
+      isReferralsEnabled: true,
+      pointsPerHundredInr: 5,
+      pointValueInr: 1,
+      minOrderForEarning: 199,
+      minPointsToRedeem: 25,
+      maxRedemptionPct: 25,
+      maxRedeemPointsPerOrder: 500,
+      referrerBonusPoints: 100,
+      refereeBonusPoints: 50,
+      minRefereeOrderAmount: 249,
+      maxReferralsPerUser: 25,
+    },
+  });
+
   console.log("Seed completed successfully!");
 }
 

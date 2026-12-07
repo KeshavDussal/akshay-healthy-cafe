@@ -383,6 +383,18 @@ export default function OrderDetailPage() {
                     <span>-₹{order.couponDiscount}</span>
                   </div>
                 )}
+                {Boolean(order.loyaltyDiscount && order.loyaltyDiscount > 0) && (
+                  <div className="flex justify-between font-medium text-emerald-700">
+                    <span>Loyalty Points ({order.loyaltyPointsRedeemed ?? 0} pts)</span>
+                    <span>-₹{order.loyaltyDiscount}</span>
+                  </div>
+                )}
+                {Boolean(order.loyaltyPointsEarned && order.loyaltyPointsEarned > 0) && (
+                  <div className="flex justify-between font-medium text-forest">
+                    <span>Loyalty Points Earned</span>
+                    <span>+{order.loyaltyPointsEarned} pts</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-ink-muted">
                   <span>Delivery Charge</span>
                   <span>{order.deliveryFee === 0 ? "FREE" : `₹${order.deliveryFee}`}</span>

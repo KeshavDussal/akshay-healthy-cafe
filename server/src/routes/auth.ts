@@ -3,6 +3,7 @@ import { RoleCode } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { clearAuthCookie, setAuthCookie, signAuthToken } from "../lib/jwt.js";
+import { applyReferralCodeForUser, ensureLoyaltyAccount } from "../lib/loyalty.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
@@ -62,6 +63,14 @@ const registerSchema = z.object({
     .transform(normalizeEmail),
   phone: mobileSchema,
   password: strongPasswordSchema,
+  referralCode: z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((val) => {
+      if (typeof val !== "string") return undefined;
+      const trimmed = val.trim().toUpperCase();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }),
 });
 
 const loginSchema = z
@@ -129,7 +138,7 @@ router.post(
       }
     }
 
-    const { fullName, email, phone, password } = registerSchema.parse(req.body ?? {});
+    const { fullName, email, phone, password, referralCode } = registerSchema.parse(req.body ?? {});
 
     const existing = await prisma.user.findFirst({
       where: {
@@ -154,27 +163,67 @@ router.post(
     }
 
     const passwordHash = await hashPassword(password);
+    const hasLoyaltyModel =
+      typeof (prisma as Partial<typeof prisma>).loyaltyAccount?.findUnique === "function";
 
-    const created = await prisma.user.create({
-      data: {
-        roleId: customerRole.id,
-        fullName,
-        email,
-        phone,
-        passwordHash,
-      },
-      include: {
-        role: {
-          include: {
-            permissions: {
+    let referralLinked = false;
+    const created =
+      referralCode && hasLoyaltyModel
+        ? await prisma.$transaction(async (tx) => {
+            const newUser = await tx.user.create({
+              data: {
+                roleId: customerRole.id,
+                fullName,
+                email,
+                phone,
+                passwordHash,
+              },
               include: {
-                permission: true,
+                role: {
+                  include: {
+                    permissions: {
+                      include: {
+                        permission: true,
+                      },
+                    },
+                  },
+                },
+              },
+            });
+
+            await ensureLoyaltyAccount(tx, newUser.id, newUser.fullName);
+            await applyReferralCodeForUser({
+              tx,
+              referredUserId: newUser.id,
+              rawReferralCode: referralCode,
+            });
+            referralLinked = true;
+            return newUser;
+          })
+        : await prisma.user.create({
+            data: {
+              roleId: customerRole.id,
+              fullName,
+              email,
+              phone,
+              passwordHash,
+            },
+            include: {
+              role: {
+                include: {
+                  permissions: {
+                    include: {
+                      permission: true,
+                    },
+                  },
+                },
               },
             },
-          },
-        },
-      },
-    });
+          });
+
+    if (!referralLinked && hasLoyaltyModel) {
+      await ensureLoyaltyAccount(prisma, created.id, created.fullName).catch(() => undefined);
+    }
 
     const { token } = signAuthToken({
       userId: created.id,
@@ -185,7 +234,10 @@ router.post(
     setAuthCookie(res, token);
 
     res.status(201).json({
-      message: "Customer account created successfully.",
+      message: referralLinked
+        ? "Customer account created and referral code linked!"
+        : "Customer account created successfully.",
+      referralLinked,
       user: serializeAuthUser(created),
     });
   })

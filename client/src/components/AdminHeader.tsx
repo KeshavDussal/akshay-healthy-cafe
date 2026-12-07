@@ -1,4 +1,5 @@
 import {
+  Award,
   BarChart3,
   Boxes,
   FolderKanban,
@@ -128,6 +129,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/coupons" className={tabClass}>
           <Ticket className="h-4 w-4" aria-hidden="true" />
           Coupons
+        </NavLink>
+        <NavLink to="/admin/loyalty" className={tabClass}>
+          <Award className="h-4 w-4" aria-hidden="true" />
+          Loyalty &amp; Referrals
         </NavLink>
         <NavLink to="/admin/products" className={tabClass}>
           <Utensils className="h-4 w-4" aria-hidden="true" />

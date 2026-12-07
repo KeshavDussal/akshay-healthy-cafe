@@ -15,6 +15,7 @@ import cartRouter from "./routes/cart.js";
 import checkoutRouter from "./routes/checkout.js";
 import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
+import loyaltyRouter from "./routes/loyalty.js";
 import ordersRouter from "./routes/orders.js";
 import partyOrdersRouter from "./routes/partyOrders.js";
 import storefrontRouter from "./routes/storefront.js";
@@ -63,6 +64,7 @@ export function createApp() {
     requireRole(RoleCode.CUSTOMER, RoleCode.ADMIN),
     customerRouter
   );
+  app.use("/api/loyalty", loyaltyRouter);
   app.use(
     "/api/admin",
     authenticate,

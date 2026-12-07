@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Award,
   Calendar,
   CheckCircle2,
   Clock,
@@ -38,7 +39,9 @@ import { createCustomerAddress } from "../lib/authApi";
 import {
   fetchCheckoutSummary,
   removeCheckoutCoupon,
+  removeCheckoutLoyalty,
   validateCheckoutCoupon,
+  validateCheckoutLoyalty,
 } from "../lib/checkoutApi";
 import { placeOrder } from "../lib/orderApi";
 import type { AddressPayload } from "../types/auth";
@@ -116,6 +119,12 @@ export default function CheckoutPage() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [showOffersList, setShowOffersList] = useState(true);
 
+  const [loyaltyInput, setLoyaltyInput] = useState<string>("");
+  const [appliedLoyaltyPoints, setAppliedLoyaltyPoints] = useState<number>(0);
+  const [loyaltyDiscount, setLoyaltyDiscount] = useState<number>(0);
+  const [applyingLoyalty, setApplyingLoyalty] = useState(false);
+  const [loyaltyError, setLoyaltyError] = useState<string | null>(null);
+
   const idempotencyKeyRef = useRef<string>(createClientIdempotencyKey());
   const [placingOrder, setPlacingOrder] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -191,6 +200,13 @@ export default function CheckoutPage() {
         setCouponDiscount(initialCouponDiscount);
         setCouponInput(initialAppliedCoupon?.code ?? "");
         setCouponError(res.couponNotice ?? null);
+
+        const initialLoyaltyPts = res.pricing.loyaltyPointsRedeemed ?? 0;
+        const initialLoyaltyDiscount = res.pricing.loyaltyDiscount ?? 0;
+        setAppliedLoyaltyPoints(initialLoyaltyPts);
+        setLoyaltyDiscount(initialLoyaltyDiscount);
+        setLoyaltyInput(initialLoyaltyPts > 0 ? String(initialLoyaltyPts) : "");
+        setLoyaltyError(res.loyaltySummary?.notice ?? null);
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "Failed to load checkout details.");
@@ -220,17 +236,28 @@ export default function CheckoutPage() {
     const deliveryFee =
       base.subtotal === 0 || isPickup || isFreeDelivery ? 0 : base.standardDeliveryFee;
     const activeDiscount = Math.max(0, Math.min(couponDiscount, base.subtotal));
+    const netAfterCoupon = Math.max(0, base.subtotal - activeDiscount);
+    const activeLoyaltyDiscount = Math.max(0, Math.min(loyaltyDiscount, netAfterCoupon));
     return {
       ...base,
       fulfillmentType,
       couponDiscount: activeDiscount,
       appliedCoupon,
+      loyaltyDiscount: activeLoyaltyDiscount,
+      loyaltyPointsRedeemed: activeLoyaltyDiscount > 0 ? appliedLoyaltyPoints : 0,
       isFreeDelivery,
       amountToFreeDelivery: isPickup ? 0 : Math.max(0, base.freeDeliveryThreshold - base.subtotal),
       deliveryFee,
-      payableTotal: Math.max(0, base.subtotal - activeDiscount) + deliveryFee,
+      payableTotal: Math.max(0, netAfterCoupon - activeLoyaltyDiscount) + deliveryFee,
     };
-  }, [summary, fulfillmentType, couponDiscount, appliedCoupon]);
+  }, [
+    summary,
+    fulfillmentType,
+    couponDiscount,
+    appliedCoupon,
+    loyaltyDiscount,
+    appliedLoyaltyPoints,
+  ]);
 
   const handleDateSelect = (isoDate: string) => {
     const meta = summary?.deliveryDates.find((d) => d.date === isoDate);
@@ -346,6 +373,8 @@ export default function CheckoutPage() {
       setAppliedCoupon(res.appliedCoupon);
       setCouponDiscount(res.couponDiscount);
       setCouponInput(res.appliedCoupon?.code ?? rawCode);
+      setAppliedLoyaltyPoints(res.pricing.loyaltyPointsRedeemed ?? 0);
+      setLoyaltyDiscount(res.pricing.loyaltyDiscount ?? 0);
       toast.success(res.message);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Could not apply coupon code.";
@@ -371,6 +400,54 @@ export default function CheckoutPage() {
       toast.error(msg);
     } finally {
       setApplyingCoupon(false);
+    }
+  };
+
+  const handleApplyLoyalty = async (overridePoints?: number) => {
+    const requested =
+      overridePoints !== undefined ? overridePoints : Number.parseInt(loyaltyInput.trim(), 10);
+    if (!Number.isFinite(requested) || requested <= 0) {
+      setLoyaltyError("Enter a whole number of loyalty points to redeem.");
+      return;
+    }
+
+    setApplyingLoyalty(true);
+    setLoyaltyError(null);
+    setSubmitError(null);
+    try {
+      const res = await validateCheckoutLoyalty({
+        redeemPoints: Math.floor(requested),
+        fulfillmentType,
+        couponCode: appliedCoupon?.code ?? null,
+      });
+      setAppliedLoyaltyPoints(res.redeemPoints);
+      setLoyaltyDiscount(res.loyaltyDiscount);
+      setLoyaltyInput(res.redeemPoints > 0 ? String(res.redeemPoints) : "");
+      toast.success(res.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not apply loyalty points.";
+      setLoyaltyError(msg);
+      toast.error(msg);
+    } finally {
+      setApplyingLoyalty(false);
+    }
+  };
+
+  const handleRemoveLoyalty = async () => {
+    setApplyingLoyalty(true);
+    setLoyaltyError(null);
+    try {
+      await removeCheckoutLoyalty(fulfillmentType);
+      setAppliedLoyaltyPoints(0);
+      setLoyaltyDiscount(0);
+      setLoyaltyInput("");
+      toast.info("Loyalty points removed from this order.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not remove loyalty points.";
+      setLoyaltyError(msg);
+      toast.error(msg);
+    } finally {
+      setApplyingLoyalty(false);
     }
   };
 
@@ -418,6 +495,7 @@ export default function CheckoutPage() {
         deliverySlot: selectedSlot,
         deliveryInstructions: deliveryInstructions.trim() || null,
         couponCode: appliedCoupon?.code ?? null,
+        redeemPoints: appliedLoyaltyPoints > 0 ? appliedLoyaltyPoints : 0,
         paymentMethod,
         idempotencyKey: idempotencyKeyRef.current,
       });
@@ -1206,6 +1284,100 @@ export default function CheckoutPage() {
               )}
             </div>
 
+            {/* Loyalty Points Redemption Section */}
+            {summary.loyaltySummary && summary.loyaltySummary.isLoyaltyEnabled && (
+              <div className="mt-4 rounded-2xl border border-forest/15 bg-oat/50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
+                    <Award className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+                    Akshav Loyalty Points
+                  </span>
+                  <span className="rounded-full bg-forest/10 px-2.5 py-0.5 text-[11px] font-bold text-forest">
+                    {summary.loyaltySummary.pointsBalance} pts available
+                  </span>
+                </div>
+
+                {appliedLoyaltyPoints > 0 ? (
+                  <div className="mt-3 flex items-start justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
+                    <div>
+                      <p className="font-bold text-emerald-900">
+                        {appliedLoyaltyPoints} Points Redeemed (-₹{loyaltyDiscount})
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-emerald-800">
+                        Remaining balance after order:{" "}
+                        {Math.max(0, summary.loyaltySummary.pointsBalance - appliedLoyaltyPoints)}{" "}
+                        pts
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={applyingLoyalty}
+                      onClick={() => void handleRemoveLoyalty()}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
+                ) : summary.loyaltySummary.maxPointsAllowed > 0 ? (
+                  <div className="mt-3 space-y-2.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min={summary.loyaltySummary.minPointsToRedeem}
+                        max={summary.loyaltySummary.maxPointsAllowed}
+                        aria-label="Loyalty points to redeem"
+                        placeholder={`Min ${summary.loyaltySummary.minPointsToRedeem} – Max ${summary.loyaltySummary.maxPointsAllowed} pts`}
+                        value={loyaltyInput}
+                        onChange={(e) => {
+                          setLoyaltyInput(e.target.value);
+                          setLoyaltyError(null);
+                        }}
+                        className="min-w-0 flex-1 rounded-xl border border-forest/20 bg-white px-3 py-2 text-xs font-semibold text-ink focus:border-forest focus:outline-none"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        loading={applyingLoyalty}
+                        onClick={() => void handleApplyLoyalty()}
+                      >
+                        Redeem
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                      <span>
+                        1 pt = ₹{summary.loyaltySummary.pointValueInr} · Up to{" "}
+                        {summary.loyaltySummary.maxRedemptionPct}% of net subtotal
+                      </span>
+                      <button
+                        type="button"
+                        disabled={applyingLoyalty}
+                        onClick={() =>
+                          void handleApplyLoyalty(summary.loyaltySummary!.maxPointsAllowed)
+                        }
+                        className="font-bold text-forest underline hover:text-terracotta"
+                      >
+                        Use Max ({summary.loyaltySummary.maxPointsAllowed} pts)
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-ink-muted">
+                    {summary.loyaltySummary.pointsBalance < summary.loyaltySummary.minPointsToRedeem
+                      ? `Earn ${summary.loyaltySummary.minPointsToRedeem - summary.loyaltySummary.pointsBalance} more pts to reach the ${summary.loyaltySummary.minPointsToRedeem} pts redemption minimum.`
+                      : "Redemption unavailable for this net order total."}
+                  </p>
+                )}
+
+                {loyaltyError && (
+                  <p role="alert" className="mt-2 text-xs font-medium text-red-700">
+                    {loyaltyError}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Pricing Breakdown */}
             <div className="mt-5 space-y-2.5 border-b border-forest/10 pb-4 text-sm">
               <div className="flex items-center justify-between text-ink-muted">
@@ -1230,6 +1402,16 @@ export default function CheckoutPage() {
                     Coupon ({appliedCoupon?.code})
                   </span>
                   <span className="font-semibold">-₹{livePricing.couponDiscount}</span>
+                </div>
+              )}
+
+              {(livePricing.loyaltyDiscount ?? 0) > 0 && (
+                <div className="flex items-center justify-between text-emerald-700">
+                  <span className="inline-flex items-center gap-1">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    Loyalty Points ({livePricing.loyaltyPointsRedeemed ?? 0} pts)
+                  </span>
+                  <span className="font-semibold">-₹{livePricing.loyaltyDiscount}</span>
                 </div>
               )}
 

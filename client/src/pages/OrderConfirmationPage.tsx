@@ -258,6 +258,12 @@ export default function OrderConfirmationPage() {
                   <span className="font-semibold">-₹{order.couponDiscount}</span>
                 </div>
               )}
+              {Boolean(order.loyaltyDiscount && order.loyaltyDiscount > 0) && (
+                <div className="flex items-center justify-between text-emerald-700">
+                  <span>Loyalty Points ({order.loyaltyPointsRedeemed ?? 0} pts)</span>
+                  <span className="font-semibold">-₹{order.loyaltyDiscount}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-ink-muted">
                 <span>
                   {order.fulfillmentType === "PICKUP" ? "Self-Pickup" : "Delivery Charge"}
