@@ -5,6 +5,7 @@ import adminCategoriesRouter from "./adminCategories.js";
 import adminDashboardRouter from "./adminDashboard.js";
 import adminDeliverySettingsRouter from "./adminDeliverySettings.js";
 import adminOrdersRouter from "./adminOrders.js";
+import adminProductsRouter from "./adminProducts.js";
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.get("/status", (req, res) => {
 
 router.use("/dashboard", adminDashboardRouter);
 router.use("/orders", requirePermission(PERMISSIONS.ORDERS_MANAGE), adminOrdersRouter);
+router.use("/products", adminProductsRouter);
 router.use("/categories", adminCategoriesRouter);
 router.use("/delivery-settings", adminDeliverySettingsRouter);
 

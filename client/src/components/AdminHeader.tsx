@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
+  Utensils,
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -92,6 +93,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/orders" className={tabClass}>
           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
           Orders
+        </NavLink>
+        <NavLink to="/admin/products" className={tabClass}>
+          <Utensils className="h-4 w-4" aria-hidden="true" />
+          Products
         </NavLink>
         <NavLink to="/admin/categories" className={tabClass}>
           <FolderKanban className="h-4 w-4" aria-hidden="true" />
