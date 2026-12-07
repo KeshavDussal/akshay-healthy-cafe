@@ -207,6 +207,7 @@ model Product {
   orderItems      OrderItem[]
   recipeItems     ProductIngredient[]
   couponProducts  CouponProduct[]
+  costProfile     ProductCostProfile?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -735,4 +736,51 @@ model SubscriptionReminderLog {
 
   @@index([subscriptionId, sentAt])
   @@index([userId, sentAt])
+}
+
+// ============================================================================
+// Feature: Expense Management & Product Unit Profitability
+// ============================================================================
+
+enum ExpenseCategory {
+  INGREDIENTS
+  PACKAGING
+  PREPARATION
+  DELIVERY
+  MARKETING
+  UTILITIES_RENT
+  OTHER
+}
+
+model BusinessExpense {
+  id               String          @id @default(cuid())
+  title            String
+  category         ExpenseCategory
+  amount           Int
+  expenseDate      String          // YYYY-MM-DD in Asia/Kolkata
+  description      String?
+  vendorName       String?
+  paymentMethod    String?
+  receiptUrl       String?
+  receiptReference String?
+  recordedById     String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([expenseDate])
+  @@index([category, expenseDate])
+}
+
+model ProductCostProfile {
+  id                 String   @id @default(cuid())
+  productId          String   @unique
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredientCost     Int      @default(0)
+  packagingCost      Int      @default(0)
+  preparationCost    Int      @default(0)
+  deliveryAllocation Int      @default(0)
+  otherCost          Int      @default(0)
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

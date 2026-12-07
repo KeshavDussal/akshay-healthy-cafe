@@ -10,6 +10,7 @@ import {
   IndianRupee,
   KeyRound,
   LogOut,
+  Receipt,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
@@ -695,6 +696,25 @@ export default function AdminDashboardPage() {
                       </p>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-forest">
                         Manage Subscriptions{" "}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+
+                    <Link
+                      to="/admin/expenses"
+                      className="group rounded-2xl border border-forest/15 bg-oat/50 p-5 transition hover:border-forest hover:bg-white hover:shadow-sm"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                        <Receipt className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-3 font-display text-lg font-semibold text-ink group-hover:text-forest">
+                        Expenses &amp; P&amp;L
+                      </h3>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Track business expenses, per-dish unit margins &amp; date-based reports.
+                      </p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-forest">
+                        Open Expense Ledger{" "}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </Link>

@@ -85,7 +85,7 @@ export interface UploadedProductImage {
 
 export async function uploadProductImageToCloudinary(
   dataUri: string,
-  options?: { publicId?: string; overwrite?: boolean }
+  options?: { publicId?: string; overwrite?: boolean; folder?: string }
 ): Promise<UploadedProductImage> {
   const config = getCloudinaryConfig();
   if (!config.configured || !config.cloudName || !config.apiKey || !config.apiSecret) {
@@ -95,10 +95,11 @@ export async function uploadProductImageToCloudinary(
     );
   }
 
+  const targetFolder = options?.folder?.trim() || config.folder;
   const { normalizedDataUri } = validateImageDataUri(dataUri);
   const timestamp = Math.floor(Date.now() / 1000);
   const signable: Record<string, string | number> = {
-    folder: config.folder,
+    folder: targetFolder,
     timestamp,
     ...(options?.publicId ? { public_id: options.publicId } : {}),
     ...(options?.overwrite !== undefined
@@ -111,7 +112,7 @@ export async function uploadProductImageToCloudinary(
   form.append("file", normalizedDataUri);
   form.append("api_key", config.apiKey);
   form.append("timestamp", String(timestamp));
-  form.append("folder", config.folder);
+  form.append("folder", targetFolder);
   if (options?.publicId) form.append("public_id", options.publicId);
   if (options?.overwrite !== undefined)
     form.append("overwrite", options.overwrite ? "true" : "false");
