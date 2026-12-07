@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { DietType, PrismaClient, RoleCode } from "@prisma/client";
+import { DietType, InventoryUnit, PrismaClient, RoleCode, StockMovementType } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -684,6 +684,99 @@ async function main() {
         },
       ],
     });
+  }
+
+  // 8. Initial Kitchen Inventory Ingredients (idempotent on slug)
+  const initialIngredients = [
+    {
+      name: "Avocado",
+      slug: "avocado",
+      category: "Produce",
+      unit: InventoryUnit.PIECES,
+      currentStock: 18,
+      minThreshold: 6,
+      costPerUnit: 85,
+      supplierName: "FreshRoots Organic Produce",
+    },
+    {
+      name: "Wheat Flour",
+      slug: "wheat-flour",
+      category: "Grains & Flours",
+      unit: InventoryUnit.KILOGRAMS,
+      currentStock: 12,
+      minThreshold: 3,
+      costPerUnit: 68,
+      supplierName: "Deccan Stone-Ground Mills",
+    },
+    {
+      name: "Paneer",
+      slug: "paneer",
+      category: "Dairy & Protein",
+      unit: InventoryUnit.GRAMS,
+      currentStock: 2500,
+      minThreshold: 800,
+      costPerUnit: 1,
+      supplierName: "Malnad A2 Dairy Collective",
+    },
+    {
+      name: "Peanut Butter",
+      slug: "peanut-butter",
+      category: "Pantry & Spreads",
+      unit: InventoryUnit.GRAMS,
+      currentStock: 1800,
+      minThreshold: 500,
+      costPerUnit: 1,
+      supplierName: "PureNut Artisanal Roasters",
+    },
+    {
+      name: "Makhana",
+      slug: "makhana",
+      category: "Snacks & Seeds",
+      unit: InventoryUnit.GRAMS,
+      currentStock: 1500,
+      minThreshold: 500,
+      costPerUnit: 2,
+      supplierName: "Bihar Lotus Seed Co.",
+    },
+    {
+      name: "Cold-Pressed Olive Oil",
+      slug: "cold-pressed-olive-oil",
+      category: "Pantry & Spreads",
+      unit: InventoryUnit.MILLILITERS,
+      currentStock: 2000,
+      minThreshold: 500,
+      costPerUnit: 2,
+      supplierName: "Mediterranean Pantry Co.",
+    },
+    {
+      name: "Sourdough Bread Loaves",
+      slug: "sourdough-bread-loaves",
+      category: "Bakery",
+      unit: InventoryUnit.PIECES,
+      currentStock: 4,
+      minThreshold: 5,
+      costPerUnit: 140,
+      supplierName: "Indiranagar Hearth Bakery",
+    },
+  ];
+
+  for (const ing of initialIngredients) {
+    const existing = await prisma.ingredient.findUnique({ where: { slug: ing.slug } });
+    if (!existing) {
+      const created = await prisma.ingredient.create({ data: ing });
+      await prisma.stockMovement.create({
+        data: {
+          ingredientId: created.id,
+          type: StockMovementType.ADDITION,
+          quantityDelta: ing.currentStock,
+          balanceAfter: ing.currentStock,
+          unitCost: ing.costPerUnit,
+          totalCost: Math.round(ing.currentStock * ing.costPerUnit),
+          supplierName: ing.supplierName,
+          reason: "Initial kitchen pantry stock setup",
+        },
+      });
+    }
   }
 
   console.log("Seed completed successfully!");

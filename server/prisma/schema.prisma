@@ -200,7 +200,8 @@ model Product {
   addons          ProductAddon[]
   cartItems       CartItem[]
   orderItems      OrderItem[]
-  createdAt       DateTime         @default(now())
+  recipeItems     ProductIngredient[]
+  createdAt       DateTime            @default(now())
   updatedAt       DateTime         @updatedAt
 
   @@index([categoryId])
@@ -435,4 +436,74 @@ model CustomerNotification {
   createdAt   DateTime     @default(now())
 
   @@index([userId, isRead, createdAt])
+}
+
+// ============================================================================
+// Feature: Kitchen Inventory Management (Recipe-Ready Ingredient Tracking)
+// ============================================================================
+
+enum InventoryUnit {
+  GRAMS
+  KILOGRAMS
+  MILLILITERS
+  LITERS
+  PIECES
+}
+
+enum StockMovementType {
+  ADDITION
+  CONSUMPTION
+  ADJUSTMENT
+  WASTAGE
+}
+
+model Ingredient {
+  id           String              @id @default(cuid())
+  name         String              @unique
+  slug         String              @unique
+  category     String              @default("Pantry")
+  unit         InventoryUnit       @default(GRAMS)
+  currentStock Float               @default(0)
+  minThreshold Float               @default(0)
+  costPerUnit  Int?
+  supplierName String?
+  isActive     Boolean             @default(true)
+  movements    StockMovement[]
+  recipeItems  ProductIngredient[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([isActive, category])
+}
+
+model StockMovement {
+  id            String            @id @default(cuid())
+  ingredientId  String
+  ingredient    Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  type          StockMovementType
+  quantityDelta Float
+  balanceAfter  Float
+  unitCost      Int?
+  totalCost     Int?
+  supplierName  String?
+  orderId       String?
+  reason        String?
+  performedById String?
+  createdAt     DateTime          @default(now())
+
+  @@index([ingredientId, createdAt])
+  @@index([type, createdAt])
+  @@index([orderId])
+}
+
+model ProductIngredient {
+  id               String     @id @default(cuid())
+  productId        String
+  product          Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredientId     String
+  ingredient       Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantityRequired Float
+
+  @@unique([productId, ingredientId])
+  @@index([ingredientId])
 }

@@ -1,4 +1,5 @@
 import {
+  Boxes,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -98,6 +99,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/customers" className={tabClass}>
           <Users className="h-4 w-4" aria-hidden="true" />
           Customers
+        </NavLink>
+        <NavLink to="/admin/inventory" className={tabClass}>
+          <Boxes className="h-4 w-4" aria-hidden="true" />
+          Inventory
         </NavLink>
         <NavLink to="/admin/products" className={tabClass}>
           <Utensils className="h-4 w-4" aria-hidden="true" />
