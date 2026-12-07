@@ -678,6 +678,26 @@ export default function AdminDashboardPage() {
                         Manage Coupons <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </Link>
+
+                    <Link
+                      to="/admin/subscriptions"
+                      className="group rounded-2xl border border-forest/15 bg-oat/50 p-5 transition hover:border-forest hover:bg-white hover:shadow-sm"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                        <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-3 font-display text-lg font-semibold text-ink group-hover:text-forest">
+                        Recurring Subscriptions
+                      </h3>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Manage snack/breakfast plans, renewal dates, schedules, payments &amp;
+                        reminders.
+                      </p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-forest">
+                        Manage Subscriptions{" "}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </Link>
                   </div>
                 </section>
               </div>

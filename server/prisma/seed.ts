@@ -6,6 +6,7 @@ import {
   PrismaClient,
   RoleCode,
   StockMovementType,
+  SubscriptionType,
 } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -866,6 +867,90 @@ async function main() {
                 }
               : undefined,
         },
+      });
+    }
+  }
+
+  // 10. Recurring Food Subscription Packages (idempotent seed)
+  const initialSubscriptionPackages = [
+    {
+      name: "Weekly Snack Subscription",
+      slug: "weekly-snack-subscription",
+      type: SubscriptionType.WEEKLY_SNACK,
+      badgeText: "3x/Week Crunch",
+      description:
+        "Freshly roasted zero-maida, palm-oil-free snack jars delivered thrice weekly for guilt-free 4 PM cravings.",
+      price: 599,
+      compareAtPrice: 699,
+      durationDays: 7,
+      deliveriesPerCycle: 3,
+      includedItems: [
+        "Ghee Roasted Makhana (100g jar)",
+        "Chana Coconut Crunch Snacks (100g pack)",
+        "Roasted Seed & Trail Nut Mix (75g)",
+      ],
+      defaultDeliveryDays: ["MON", "WED", "FRI"],
+      defaultDeliverySlot: "EVENING_16_18",
+      imageUrl: "/images/cat-healthy-snacks.jpg",
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      name: "Monthly Healthy Snack Package",
+      slug: "monthly-healthy-snack-package",
+      type: SubscriptionType.MONTHLY_SNACK,
+      badgeText: "Best Value",
+      description:
+        "A full 30-day pantry refresh with rotating small-batch foxnuts, chana snacks, and dry-fruit bites delivered 3 times a week.",
+      price: 2199,
+      compareAtPrice: 2699,
+      durationDays: 30,
+      deliveriesPerCycle: 12,
+      includedItems: [
+        "12 Curated Snack Drops across 4 weeks",
+        "Ghee Roasted Makhana & Peri-Peri Foxnuts",
+        "Chana Coconut & Jaggery Crunch Packs",
+        "Priority Kitchen Batch Prep",
+      ],
+      defaultDeliveryDays: ["MON", "WED", "FRI"],
+      defaultDeliverySlot: "EVENING_16_18",
+      imageUrl: "/images/cat-healthy-snacks.jpg",
+      sortOrder: 2,
+      isActive: true,
+    },
+    {
+      name: "Weekly Breakfast Package",
+      slug: "weekly-breakfast-package",
+      type: SubscriptionType.WEEKLY_BREAKFAST,
+      badgeText: "Morning Fresh",
+      description:
+        "Nutritious Monday–Friday morning breakfast boxes crafted fresh at dawn with sourdough, paneer, sprouts & cold-pressed shakes.",
+      price: 949,
+      compareAtPrice: 1149,
+      durationDays: 7,
+      deliveriesPerCycle: 5,
+      includedItems: [
+        "Smashed Avocado Sourdough Toast",
+        "Banana Peanut Butter Dryfruit Shake",
+        "Protein-Rich Sprout & Paneer Bowl",
+        "Zero-sugar Overnight Millet Jar",
+      ],
+      defaultDeliveryDays: ["MON", "TUE", "WED", "THU", "FRI"],
+      defaultDeliverySlot: "MORNING_08_10",
+      imageUrl: "/images/cat-healthy-breakfast.jpg",
+      sortOrder: 3,
+      isActive: true,
+    },
+  ];
+
+  for (const pkg of initialSubscriptionPackages) {
+    const existingPkg = await prisma.subscriptionPackage.findUnique({ where: { slug: pkg.slug } });
+    if (!existingPkg) {
+      await prisma.subscriptionPackage.create({ data: pkg });
+    } else if (existingPkg.defaultDeliverySlot === "EVENING_04_06") {
+      await prisma.subscriptionPackage.update({
+        where: { id: existingPkg.id },
+        data: { defaultDeliverySlot: pkg.defaultDeliverySlot },
       });
     }
   }

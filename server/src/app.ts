@@ -17,6 +17,7 @@ import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
 import ordersRouter from "./routes/orders.js";
 import storefrontRouter from "./routes/storefront.js";
+import subscriptionsRouter from "./routes/subscriptions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +42,7 @@ export function createApp() {
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/cart", cartRouter);
+  app.use("/api/subscriptions", subscriptionsRouter);
   app.use(
     "/api/checkout",
     authenticate,
