@@ -84,6 +84,9 @@ export interface OfferBanner {
   title: string;
   subtitle: string;
   discountLabel: string;
+  ctaLabel?: string | null;
+  ctaUrl?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface CustomerReview {

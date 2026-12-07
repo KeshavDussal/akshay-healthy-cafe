@@ -15,11 +15,13 @@ import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import { Button, Container, ErrorState, SkeletonCard } from "../components/ui";
 import { useToast } from "../hooks/useToast";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchHome } from "../lib/api";
 import type { HomePayload } from "../types/storefront";
 
 export default function HomePage() {
   const { toast } = useToast();
+  const { settings: siteSettings } = useWebsiteSettings();
 
   const [data, setData] = useState<HomePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,17 +78,15 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-oat/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-oat">
               <Sparkles className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
-              Small-Batch Home Cloud Kitchen
+              {siteSettings.heroBadgeText}
             </span>
 
             <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              Honest, wholesome food crafted fresh every morning.
+              {siteSettings.heroHeadline}
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-oat/80 sm:text-lg">
-              Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and
-              millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and
-              delivered warm to your door.
+              {siteSettings.heroSubheadline}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -238,7 +238,7 @@ export default function HomePage() {
 
       {data && (
         <>
-          {/* Promotional Offers & Discounts */}
+          {/* Promotional Offers & Banners */}
           {data.offers.length > 0 && (
             <section aria-label="Promotional offers">
               <Container size="xl" className="pt-12">
@@ -248,32 +248,64 @@ export default function HomePage() {
                     return (
                       <div
                         key={offer.id}
-                        className="flex items-center justify-between gap-4 rounded-2xl border border-terracotta/25 bg-white p-4 shadow-sm"
+                        className="flex flex-col justify-between gap-3 rounded-2xl border border-terracotta/25 bg-white p-4 shadow-sm"
                       >
-                        <div>
-                          <span className="inline-block rounded-md bg-terracotta/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-terracotta">
-                            {offer.discountLabel}
-                          </span>
-                          <h2 className="mt-1.5 text-sm font-bold text-ink">{offer.title}</h2>
-                          <p className="mt-0.5 text-xs text-ink-muted">{offer.subtitle}</p>
+                        {offer.imageUrl && (
+                          <div className="aspect-[16/7] overflow-hidden rounded-xl bg-oat-warm">
+                            <img
+                              src={offer.imageUrl}
+                              alt={offer.title}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <span className="inline-block rounded-md bg-terracotta/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-terracotta">
+                              {offer.discountLabel}
+                            </span>
+                            <h2 className="mt-1.5 text-sm font-bold text-ink">{offer.title}</h2>
+                            <p className="mt-0.5 text-xs text-ink-muted">{offer.subtitle}</p>
+                            {offer.ctaLabel && offer.ctaUrl && (
+                              <div className="mt-2">
+                                {offer.ctaUrl.startsWith("/") ? (
+                                  <Link
+                                    to={offer.ctaUrl}
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
+                                  >
+                                    {offer.ctaLabel}
+                                  </Link>
+                                ) : (
+                                  <a
+                                    href={offer.ctaUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
+                                  >
+                                    {offer.ctaLabel}
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(offer.code)}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-forest/40 bg-oat px-3 py-2 text-xs font-bold text-forest transition hover:bg-forest hover:text-oat"
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                {offer.code}
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(offer.code)}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-forest/40 bg-oat px-3 py-2 text-xs font-bold text-forest transition hover:bg-forest hover:text-oat"
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              {offer.code}
-                            </>
-                          )}
-                        </button>
                       </div>
                     );
                   })}

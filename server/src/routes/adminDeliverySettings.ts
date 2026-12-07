@@ -199,6 +199,23 @@ router.put(
       },
     });
 
+    if (typeof (prisma as Partial<typeof prisma>).websiteSettings?.upsert === "function") {
+      await prisma.websiteSettings.upsert({
+        where: { id: "default" },
+        update: {
+          cafeName: saved.cafeName,
+          tagline: saved.tagline,
+          whatsappNumber: saved.whatsappNumber,
+        },
+        create: {
+          id: "default",
+          cafeName: saved.cafeName,
+          tagline: saved.tagline,
+          whatsappNumber: saved.whatsappNumber,
+        },
+      });
+    }
+
     res.json({
       message: "Delivery & kitchen operating settings saved.",
       settings: normalizeDeliveryConfig(saved),

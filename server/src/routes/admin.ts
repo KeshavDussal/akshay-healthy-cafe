@@ -15,6 +15,7 @@ import adminPartyOrdersRouter from "./adminPartyOrders.js";
 import adminProductsRouter from "./adminProducts.js";
 import adminReportsRouter from "./adminReports.js";
 import adminSubscriptionsRouter from "./adminSubscriptions.js";
+import adminWebsiteSettingsRouter from "./adminWebsiteSettings.js";
 
 const router = Router();
 
@@ -46,5 +47,6 @@ router.use("/coupons", requirePermission(PERMISSIONS.MENU_WRITE), adminCouponsRo
 router.use("/products", adminProductsRouter);
 router.use("/categories", adminCategoriesRouter);
 router.use("/delivery-settings", adminDeliverySettingsRouter);
+router.use("/website-settings", adminWebsiteSettingsRouter);
 
 export default router;
