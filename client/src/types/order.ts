@@ -99,8 +99,13 @@ export interface OrderRecord {
   deliveryInstructions: string | null;
   estimatedDeliveryText?: string | null;
   estimatedDeliveryDisplay?: string | null;
+  rejectionReason?: string | null;
   cancellationReason?: string | null;
   cancelledAt?: string | null;
+  cancellationRequestStatus?: "PENDING" | "APPROVED" | "DECLINED" | null;
+  cancellationRequestReason?: string | null;
+  cancellationRequestedAt?: string | null;
+  cancellationResolvedNote?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string | null;

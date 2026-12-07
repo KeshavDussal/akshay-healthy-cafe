@@ -1,4 +1,11 @@
-import { FolderKanban, LayoutDashboard, LogOut, ShieldCheck, Truck } from "lucide-react";
+import {
+  FolderKanban,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+} from "lucide-react";
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -81,6 +88,10 @@ export default function AdminHeader() {
         <NavLink to="/admin" end className={tabClass}>
           <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
           Dashboard
+        </NavLink>
+        <NavLink to="/admin/orders" className={tabClass}>
+          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+          Orders
         </NavLink>
         <NavLink to="/admin/categories" className={tabClass}>
           <FolderKanban className="h-4 w-4" aria-hidden="true" />

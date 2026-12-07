@@ -65,6 +65,7 @@ function enrichOrderForCustomer<
     status: OrderStatus;
     fulfillmentType: string;
     estimatedDeliveryText?: string | null;
+    internalNotes?: string | null;
     statusHistory?: Array<{
       id: string;
       status: OrderStatus;
@@ -73,6 +74,8 @@ function enrichOrderForCustomer<
     }>;
   },
 >(order: T, config: ReturnType<typeof normalizeDeliveryConfig>) {
+  const { internalNotes: _internalNotes, ...safeOrder } = order;
+  void _internalNotes;
   const cancelCheck = evaluateCancellationEligibility(order.status, config);
   const progressionSteps =
     order.fulfillmentType === "PICKUP" ? PICKUP_PROGRESSION_STEPS : DELIVERY_PROGRESSION_STEPS;
@@ -83,7 +86,7 @@ function enrichOrderForCustomer<
     order.status === OrderStatus.REJECTED;
 
   return {
-    ...order,
+    ...safeOrder,
     statusHistory: order.statusHistory ?? [],
     canCancel: cancelCheck.canCancel,
     cancellationPolicyMessage: cancelCheck.reason,
@@ -581,6 +584,81 @@ router.post(
     res.json({
       message: `Order ${order.orderNumber} has been cancelled.`,
       order: enrichOrderForCustomer(updatedOrder!, config),
+    });
+  })
+);
+
+// POST /api/orders/:orderNumber/request-cancellation — submits a cancellation request for kitchen review
+router.post(
+  "/:orderNumber/request-cancellation",
+  asyncHandler(async (req, res) => {
+    const orderNumber = String(req.params.orderNumber ?? "").trim();
+    const { reason } = cancelOrderSchema.parse(req.body ?? {});
+
+    if (!reason || reason.length < 4) {
+      throw new AppError(
+        "Please provide a short reason (at least 4 characters) for your cancellation request.",
+        400
+      );
+    }
+
+    const [order, configRecord] = await Promise.all([
+      prisma.order.findUnique({ where: { orderNumber } }),
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+    ]);
+
+    if (!order) {
+      throw new AppError("Order not found.", 404);
+    }
+
+    if (order.userId !== req.auth!.userId) {
+      throw new AppError("Forbidden: you can only manage your own orders.", 403);
+    }
+
+    if (
+      order.status === OrderStatus.DELIVERED ||
+      order.status === OrderStatus.CANCELLED ||
+      order.status === OrderStatus.REJECTED
+    ) {
+      throw new AppError(`Cannot request cancellation for ${order.status} orders.`, 409);
+    }
+
+    if (order.cancellationRequestStatus === "PENDING") {
+      throw new AppError("A cancellation request is already pending kitchen review.", 409);
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          cancellationRequestStatus: "PENDING",
+          cancellationRequestReason: reason,
+          cancellationRequestedAt: new Date(),
+          cancellationResolvedNote: null,
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          status: order.status,
+          note: `Customer requested cancellation: ${reason}`,
+        },
+      });
+
+      return tx.order.findUnique({
+        where: { id: order.id },
+        include: {
+          items: true,
+          statusHistory: { orderBy: { createdAt: "asc" } },
+        },
+      });
+    });
+
+    const config = normalizeDeliveryConfig(configRecord);
+    res.json({
+      message: `Cancellation request submitted for ${order.orderNumber}. Our kitchen team will review it shortly.`,
+      order: enrichOrderForCustomer(updated!, config),
     });
   })
 );

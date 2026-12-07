@@ -47,6 +47,18 @@ export function cancelMyOrder(orderNumber: string, reason?: string): Promise<Can
   });
 }
 
+export function requestOrderCancellation(
+  orderNumber: string,
+  reason: string
+): Promise<CancelOrderResponse> {
+  return api.post<CancelOrderResponse>(
+    `/orders/${encodeURIComponent(orderNumber)}/request-cancellation`,
+    {
+      reason: reason.trim(),
+    }
+  );
+}
+
 export function reorderPastOrder(orderNumber: string): Promise<ReorderResponse> {
   return api.post<ReorderResponse>(`/orders/${encodeURIComponent(orderNumber)}/reorder`, {});
 }

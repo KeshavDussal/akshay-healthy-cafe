@@ -22,7 +22,12 @@ import OrderStatusStepper from "../components/OrderStatusStepper";
 import { Button, Container, ErrorState, Modal, Skeleton, Textarea } from "../components/ui";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
-import { cancelMyOrder, fetchOrderDetails, reorderPastOrder } from "../lib/orderApi";
+import {
+  cancelMyOrder,
+  fetchOrderDetails,
+  reorderPastOrder,
+  requestOrderCancellation,
+} from "../lib/orderApi";
 import {
   ORDER_STATUS_META,
   PAYMENT_METHOD_LABEL,
@@ -130,16 +135,23 @@ export default function OrderDetailPage() {
 
   const handleConfirmCancel = async () => {
     if (!order) return;
+    if (!order.canCancel && cancelReason.trim().length < 4) {
+      toast.error("Please share a short reason (at least 4 characters) for kitchen review.");
+      return;
+    }
+
     setCancelling(true);
     try {
-      const res = await cancelMyOrder(order.orderNumber, cancelReason);
+      const res = order.canCancel
+        ? await cancelMyOrder(order.orderNumber, cancelReason)
+        : await requestOrderCancellation(order.orderNumber, cancelReason);
       lastKnownStatusRef.current = res.order.status;
       setOrder(res.order);
       toast.success(res.message);
       setCancelOpen(false);
       setCancelReason("");
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Could not cancel this order.");
+      toast.error(err instanceof Error ? err.message : "Could not process cancellation.");
     } finally {
       setCancelling(false);
     }
@@ -256,7 +268,7 @@ export default function OrderDetailPage() {
                   Chat on WhatsApp
                 </Button>
               </a>
-              {order.canCancel && (
+              {order.canCancel ? (
                 <Button
                   type="button"
                   variant="danger"
@@ -266,6 +278,20 @@ export default function OrderDetailPage() {
                 >
                   Cancel Order
                 </Button>
+              ) : (
+                !isTerminalOrderStatus(order.status) &&
+                order.cancellationRequestStatus !== "PENDING" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-red-300 text-red-700 hover:bg-red-50"
+                    leftIcon={<XCircle className="h-4 w-4" />}
+                    onClick={() => setCancelOpen(true)}
+                  >
+                    Request Cancellation
+                  </Button>
+                )
               )}
             </div>
           </div>
@@ -281,10 +307,23 @@ export default function OrderDetailPage() {
             />
           </div>
 
+          {order.cancellationRequestStatus === "PENDING" && (
+            <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <strong>Cancellation Request Pending:</strong> Your request (&ldquo;
+              {order.cancellationRequestReason}&rdquo;) is awaiting kitchen owner approval.
+            </p>
+          )}
+
+          {order.cancellationRequestStatus === "DECLINED" && order.cancellationResolvedNote && (
+            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+              <strong>Cancellation Request Declined:</strong> {order.cancellationResolvedNote}
+            </p>
+          )}
+
           {!order.canCancel && !isTerminalOrderStatus(order.status) && (
-            <p className="mt-4 rounded-xl bg-amber-50 px-3.5 py-2 text-xs text-amber-950">
-              {order.cancellationPolicyMessage} Need urgent help? Reach our kitchen directly via
-              WhatsApp above.
+            <p className="mt-3 rounded-xl bg-amber-50/70 px-3.5 py-2 text-xs text-amber-950">
+              {order.cancellationPolicyMessage} You may submit a cancellation request for kitchen
+              review or reach us on WhatsApp above.
             </p>
           )}
         </div>
@@ -489,8 +528,16 @@ export default function OrderDetailPage() {
         <Modal
           open={cancelOpen}
           onClose={() => !cancelling && setCancelOpen(false)}
-          title={`Cancel Order ${order.orderNumber}?`}
-          description="Confirm cancellation below. Once cancelled, the order cannot be resumed."
+          title={
+            order.canCancel
+              ? `Cancel Order ${order.orderNumber}?`
+              : `Request Cancellation for ${order.orderNumber}`
+          }
+          description={
+            order.canCancel
+              ? "Confirm cancellation below. Once cancelled, the order cannot be resumed."
+              : "Since your meal may already be queued or cooking, our kitchen owner will review this request."
+          }
           size="sm"
           footer={
             <>
@@ -510,7 +557,7 @@ export default function OrderDetailPage() {
                 loading={cancelling}
                 onClick={() => void handleConfirmCancel()}
               >
-                Confirm Cancellation
+                {order.canCancel ? "Confirm Cancellation" : "Send Cancellation Request"}
               </Button>
             </>
           }
@@ -520,13 +567,13 @@ export default function OrderDetailPage() {
               htmlFor="detail-cancel-reason"
               className="block text-xs font-semibold uppercase tracking-wide text-ink-muted"
             >
-              Reason for cancelling (optional)
+              Reason for cancelling {order.canCancel ? "(optional)" : "(required)"}
             </label>
             <Textarea
               id="detail-cancel-reason"
               rows={3}
               className="mt-1.5"
-              placeholder="Tell our kitchen why you are cancelling..."
+              placeholder="Tell our kitchen why you need to cancel..."
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
             />
