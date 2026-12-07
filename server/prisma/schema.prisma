@@ -97,6 +97,7 @@ model User {
   subscriptions        CustomerSubscription[]
   subscriptionPayments SubscriptionPayment[]
   subscriptionReminders SubscriptionReminderLog[]
+  partyOrders          PartyOrderRequest[]
   notifications        CustomerNotification[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
@@ -394,6 +395,7 @@ model Order {
   statusHistory             OrderStatusHistory[]
   notifications             CustomerNotification[]
   couponUsage               CouponUsage?
+  partyOrderSource          PartyOrderRequest?
   placedAt                DateTime               @default(now())
   updatedAt               DateTime      @updatedAt
 
@@ -735,4 +737,75 @@ model SubscriptionReminderLog {
 
   @@index([subscriptionId, sentAt])
   @@index([userId, sentAt])
+}
+
+// ============================================================================
+// Feature: Party & Bulk Catering Orders (10–50 Guests, Owner Confirmation)
+// ============================================================================
+
+enum PartyOrderStatus {
+  PENDING_REVIEW
+  QUOTED
+  APPROVED
+  CONVERTED
+  REJECTED
+  CANCELLED
+}
+
+model PartyOrderRequest {
+  id                    String           @id @default(cuid())
+  requestNumber         String           @unique
+  userId                String?
+  user                  User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status                PartyOrderStatus @default(PENDING_REVIEW)
+  customerName          String
+  customerEmail         String
+  customerPhone         String
+  eventType             String?
+  guestCount            Int
+  eventDate             String
+  eventTimeSlot         String?
+  fulfillmentType       String           @default("DELIVERY")
+  deliveryAddressJson   Json?
+  pickupAddressSnapshot String?
+  specialRequirements   String?
+  indicativeSubtotal    Int
+  indicativeTotal       Int
+  customQuotedAmount    Int?
+  customDeliveryFee     Int              @default(0)
+  finalQuotedTotal      Int?
+  pricingNotes          String?
+  adminNotes            String?
+  rejectionReason       String?
+  autoAccepted          Boolean          @default(false)
+  approvedAt            DateTime?
+  rejectedAt            DateTime?
+  convertedOrderId      String?          @unique
+  convertedOrder        Order?           @relation(fields: [convertedOrderId], references: [id], onDelete: SetNull)
+  convertedOrderNumber  String?
+  convertedAt           DateTime?
+  items                 PartyOrderItem[]
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, eventDate])
+}
+
+model PartyOrderItem {
+  id                  String            @id @default(cuid())
+  partyOrderId        String
+  partyOrder          PartyOrderRequest @relation(fields: [partyOrderId], references: [id], onDelete: Cascade)
+  productId           String?
+  productName         String
+  productSlug         String
+  imageUrl            String
+  dietType            DietType          @default(VEG)
+  variantId           String?
+  variantLabel        String?
+  quantity            Int
+  indicativeUnitPrice Int
+  indicativeLineTotal Int
+
+  @@index([partyOrderId])
 }
