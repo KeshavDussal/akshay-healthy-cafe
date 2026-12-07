@@ -1,29 +1,46 @@
-import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Flame,
+  LayoutGrid,
+  List,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  Sparkles,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import SwiggyMenuItemRow from "../components/SwiggyMenuItemRow";
 import {
   Button,
   Container,
   EmptyState,
   ErrorState,
+  Modal,
   Pagination,
-  Select,
   SkeletonCard,
 } from "../components/ui";
-import { fetchCategories, fetchProducts } from "../lib/api";
+import { useCart } from "../hooks/useCart";
+import { fetchCategories, fetchHome, fetchProducts } from "../lib/api";
 import type {
   CategorySummary,
+  DeliveryConfig,
   DietType,
   PaginatedProductsResponse,
   Product,
   ProductSortOption,
 } from "../types/storefront";
 
-const PAGE_SIZE = 6;
+const SWIGGY_PAGE_LIMIT = 50;
 
 const SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
-  { value: "category", label: "Grouped by Category" },
+  { value: "category", label: "Recommended" },
   { value: "popular", label: "Most Popular" },
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
@@ -31,12 +48,14 @@ const SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
 
 export default function MenuPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { cart } = useCart();
+  const [kitchenConfig, setKitchenConfig] = useState<DeliveryConfig | null>(null);
 
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [pagination, setPagination] = useState<PaginatedProductsResponse["pagination"]>({
     page: 1,
-    limit: PAGE_SIZE,
+    limit: SWIGGY_PAGE_LIMIT,
     totalItems: 0,
     totalPages: 1,
   });
@@ -50,6 +69,9 @@ export default function MenuPage() {
     (searchParams.get("diet") as DietType) ?? ""
   );
   const [specialOnly, setSpecialOnly] = useState<boolean>(searchParams.get("special") === "true");
+  const [bestsellerOnly, setBestsellerOnly] = useState<boolean>(
+    searchParams.get("bestseller") === "true"
+  );
   const [sortOption, setSortOption] = useState<ProductSortOption>(
     (searchParams.get("sort") as ProductSortOption) ?? "category"
   );
@@ -58,12 +80,18 @@ export default function MenuPage() {
     Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
   );
 
+  // Collapsible category accordions + Swiggy Floating MENU drawer state
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
+  const [desktopViewMode, setDesktopViewMode] = useState<"GRID" | "LIST">("GRID");
+
   useEffect(() => {
     fetchCategories()
       .then(setCategories)
-      .catch(() => {
-        // handled cleanly by main catalogue fetch
-      });
+      .catch(() => undefined);
+    fetchHome()
+      .then((res) => setKitchenConfig(res.deliveryConfig))
+      .catch(() => undefined);
   }, []);
 
   const loadProducts = useCallback(() => {
@@ -75,9 +103,10 @@ export default function MenuPage() {
       diet: dietFilter,
       search: searchText,
       special: specialOnly,
+      bestseller: bestsellerOnly,
       sort: sortOption,
       page: currentPage,
-      limit: PAGE_SIZE,
+      limit: SWIGGY_PAGE_LIMIT,
     })
       .then((res) => {
         setProducts(res.items);
@@ -87,13 +116,22 @@ export default function MenuPage() {
         setError(err instanceof Error ? err.message : "Failed to load menu.");
       })
       .finally(() => setLoading(false));
-  }, [selectedCategory, dietFilter, searchText, specialOnly, sortOption, currentPage]);
+  }, [
+    selectedCategory,
+    dietFilter,
+    searchText,
+    specialOnly,
+    bestsellerOnly,
+    sortOption,
+    currentPage,
+  ]);
 
   useEffect(() => {
     const nextParams = new URLSearchParams();
     if (selectedCategory !== "all") nextParams.set("category", selectedCategory);
     if (dietFilter) nextParams.set("diet", dietFilter);
     if (specialOnly) nextParams.set("special", "true");
+    if (bestsellerOnly) nextParams.set("bestseller", "true");
     if (sortOption !== "category") nextParams.set("sort", sortOption);
     if (searchText.trim()) nextParams.set("search", searchText.trim());
     if (currentPage > 1) nextParams.set("page", String(currentPage));
@@ -110,6 +148,7 @@ export default function MenuPage() {
     selectedCategory,
     dietFilter,
     specialOnly,
+    bestsellerOnly,
     sortOption,
     searchText,
     currentPage,
@@ -121,12 +160,12 @@ export default function MenuPage() {
     setSelectedCategory("all");
     setDietFilter("");
     setSpecialOnly(false);
+    setBestsellerOnly(false);
     setSortOption("category");
     setSearchText("");
     setCurrentPage(1);
   };
 
-  // Group products under their respective category headings when browsing all categories in category order
   const shouldGroupByCategory = selectedCategory === "all" && sortOption === "category";
 
   const groupedSections = useMemo(() => {
@@ -156,160 +195,301 @@ export default function MenuPage() {
     return Array.from(groups.values());
   }, [products, shouldGroupByCategory]);
 
+  const toggleSection = (catId: string) => {
+    setCollapsedCategories((prev) => ({
+      ...prev,
+      [catId]: !prev[catId],
+    }));
+  };
+
+  const handleCategoryJump = (slug: string) => {
+    setMenuDrawerOpen(false);
+    if (selectedCategory !== "all" || sortOption !== "category") {
+      setSelectedCategory(slug);
+      setCurrentPage(1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const matchedGroup = groupedSections.find((g) => g.slug === slug);
+    if (matchedGroup) {
+      setCollapsedCategories((prev) => ({ ...prev, [matchedGroup.id]: false }));
+      window.setTimeout(() => {
+        const el = document.getElementById(`menu-section-${slug}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 60);
+    } else {
+      setSelectedCategory(slug);
+      setCurrentPage(1);
+    }
+  };
+
+  const hasActiveFilters = Boolean(
+    selectedCategory !== "all" ||
+    dietFilter ||
+    specialOnly ||
+    bestsellerOnly ||
+    searchText.trim() ||
+    sortOption !== "category"
+  );
+
   return (
-    <div className="py-10">
-      <Container size="xl">
-        <div className="flex flex-col justify-between gap-4 border-b border-forest/10 pb-8 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-              Akshav Healthy Cafe Catalogue
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-ink sm:text-4xl">
-              Fresh Home-Kitchen Menu
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-              Showing active and currently available dishes crafted fresh with zero maida and zero
-              refined sugar.
-            </p>
-          </div>
-          {!loading && !error && (
-            <p className="text-xs font-semibold text-ink-muted">
-              {pagination.totalItems} {pagination.totalItems === 1 ? "dish" : "dishes"} available
-            </p>
-          )}
-        </div>
+    <div className="min-h-screen bg-oat pb-28 md:pb-12">
+      {/* Compact Swiggy-Style Kitchen Header Card */}
+      <div className="border-b border-forest/10 bg-white py-5 sm:py-7">
+        <Container size="xl">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-terracotta">
+                  Home Cloud Kitchen
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    kitchenConfig?.isAcceptingOrders !== false
+                      ? "bg-emerald-50 text-emerald-800"
+                      : "bg-red-50 text-red-700"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      kitchenConfig?.isAcceptingOrders !== false ? "bg-emerald-600" : "bg-red-600"
+                    }`}
+                  />
+                  {kitchenConfig?.isAcceptingOrders !== false ? "Accepting Orders" : "Closed"}
+                </span>
+              </div>
+              <h1 className="mt-1 font-display text-2xl font-bold text-ink sm:text-4xl">
+                {kitchenConfig?.cafeName ?? "Akshav Healthy Cafe"} Menu
+              </h1>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted sm:text-sm">
+                <span className="inline-flex items-center gap-1 font-semibold text-forest">
+                  <Clock className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+                  {kitchenConfig?.estimatedDeliveryMins ?? "30–40 mins"}
+                </span>
+                <span>· {kitchenConfig?.operatingHours ?? "7:30 AM – 10:30 PM Daily"}</span>
+                <span>· Zero Maida &amp; Freshly Made</span>
+              </p>
+            </div>
 
-        {/* Filters & Sorting Toolbar */}
-        <div className="mt-6 space-y-4 rounded-2xl border border-forest/10 bg-white p-4 shadow-sm">
-          {/* Category Pills */}
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Food categories">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory("all");
-                setCurrentPage(1);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                selectedCategory === "all"
-                  ? "bg-forest text-oat"
-                  : "bg-oat text-ink-muted hover:text-forest"
-              }`}
-            >
-              All Categories
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setSelectedCategory(cat.slug);
-                  setCurrentPage(1);
-                }}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  selectedCategory === cat.slug
-                    ? "bg-forest text-oat"
-                    : "bg-oat text-ink-muted hover:text-forest"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+            {!loading && !error && (
+              <div className="hidden items-center gap-2 md:flex">
+                <span className="mr-2 text-xs font-semibold text-ink-muted">
+                  {pagination.totalItems} {pagination.totalItems === 1 ? "dish" : "dishes"}
+                </span>
+                <div className="inline-flex rounded-xl border border-forest/15 bg-oat p-1">
+                  <button
+                    type="button"
+                    onClick={() => setDesktopViewMode("GRID")}
+                    aria-label="Grid view"
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                      desktopViewMode === "GRID"
+                        ? "bg-white text-forest shadow-sm"
+                        : "text-ink-muted"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                    Grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesktopViewMode("LIST")}
+                    aria-label="Compact Swiggy list view"
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                      desktopViewMode === "LIST"
+                        ? "bg-white text-forest shadow-sm"
+                        : "text-ink-muted"
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" aria-hidden="true" />
+                    Menu List
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+        </Container>
+      </div>
 
-          {/* Search + Diet + Specials + Sort */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-center">
-            <div className="relative lg:col-span-5">
+      {/* Sticky Swiggy Search & Filter Chips Toolbar */}
+      <div className="sticky top-16 z-30 border-b border-forest/10 bg-oat/95 py-3 shadow-sm backdrop-blur">
+        <Container size="xl" className="space-y-2.5">
+          {/* Search Input */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
                 aria-hidden="true"
               />
               <input
                 type="search"
-                aria-label="Search dishes or ingredients"
+                aria-label="Search for dishes"
                 value={searchText}
                 onChange={(e) => {
                   setSearchText(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search dishes, ingredients..."
-                className="w-full rounded-xl border border-forest/15 bg-oat py-2.5 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-forest focus:outline-none"
+                placeholder='Search for "Avocado", "Pizza", "Shake"...'
+                className="w-full rounded-xl border border-forest/15 bg-white py-2.5 pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted focus:border-forest focus:outline-none"
               />
+              {searchText && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchText("");
+                    setCurrentPage(1);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 lg:col-span-4">
-              <div className="inline-flex items-center rounded-xl border border-forest/15 bg-oat p-1 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDietFilter("");
-                    setCurrentPage(1);
-                  }}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    dietFilter === "" ? "bg-white text-forest shadow-sm" : "text-ink-muted"
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDietFilter("VEG");
-                    setCurrentPage(1);
-                  }}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    dietFilter === "VEG" ? "bg-white text-emerald-800 shadow-sm" : "text-ink-muted"
-                  }`}
-                >
-                  Veg
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDietFilter("NON_VEG");
-                    setCurrentPage(1);
-                  }}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    dietFilter === "NON_VEG" ? "bg-white text-red-800 shadow-sm" : "text-ink-muted"
-                  }`}
-                >
-                  Non-Veg
-                </button>
-              </div>
+            <select
+              aria-label="Sort menu dishes"
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value as ProductSortOption);
+                setCurrentPage(1);
+              }}
+              className="hidden rounded-xl border border-forest/15 bg-white px-3 py-2.5 text-xs font-semibold text-ink focus:border-forest focus:outline-none sm:block"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
+          {/* Horizontal Scrollable Swiggy Quick-Filter Strip */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            {/* Pure Veg Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setDietFilter((prev) => (prev === "VEG" ? "" : "VEG"));
+                setCurrentPage(1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                dietFilter === "VEG"
+                  ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                  : "border-forest/15 bg-white text-ink"
+              }`}
+            >
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm border border-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" />
+              </span>
+              Pure Veg
+            </button>
+
+            {/* Non-Veg Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setDietFilter((prev) => (prev === "NON_VEG" ? "" : "NON_VEG"));
+                setCurrentPage(1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                dietFilter === "NON_VEG"
+                  ? "border-red-700 bg-red-50 text-red-900"
+                  : "border-forest/15 bg-white text-ink"
+              }`}
+            >
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm border border-red-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-700" />
+              </span>
+              Non-Veg
+            </button>
+
+            {/* Bestseller Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setBestsellerOnly((prev) => !prev);
+                setCurrentPage(1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                bestsellerOnly
+                  ? "border-terracotta bg-terracotta text-white"
+                  : "border-forest/15 bg-white text-ink"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+              Bestseller
+            </button>
+
+            {/* Specials Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setSpecialOnly((prev) => !prev);
+                setCurrentPage(1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                specialOnly
+                  ? "border-amber-600 bg-amber-500 text-white"
+                  : "border-forest/15 bg-white text-ink"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Today&apos;s Special
+            </button>
+
+            {/* Mobile inline sort selector */}
+            <select
+              aria-label="Mobile sort menu"
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value as ProductSortOption);
+                setCurrentPage(1);
+              }}
+              className="shrink-0 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-bold text-ink sm:hidden"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  Sort: {opt.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Category Jump Chips (Desktop + Mobile) */}
+            {categories.map((cat) => (
               <button
+                key={cat.id}
                 type="button"
-                onClick={() => {
-                  setSpecialOnly((prev) => !prev);
-                  setCurrentPage(1);
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                  specialOnly
-                    ? "border-terracotta bg-terracotta text-white"
-                    : "border-forest/15 bg-oat text-ink-muted hover:text-ink"
+                onClick={() => handleCategoryJump(cat.slug)}
+                className={`hidden shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:inline-flex ${
+                  selectedCategory === cat.slug
+                    ? "border-forest bg-forest text-oat"
+                    : "border-forest/15 bg-white text-ink-muted hover:text-forest"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Specials
+                {cat.name}
               </button>
-            </div>
+            ))}
 
-            <div className="lg:col-span-3">
-              <Select
-                aria-label="Sort products"
-                value={sortOption}
-                onChange={(e) => {
-                  setSortOption(e.target.value as ProductSortOption);
-                  setCurrentPage(1);
-                }}
-                options={SORT_OPTIONS}
-              />
-            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-bold text-terracotta underline"
+              >
+                Clear All
+              </button>
+            )}
           </div>
-        </div>
+        </Container>
+      </div>
 
-        {/* Error State */}
+      {/* Main Content Area */}
+      <Container size="xl" className="mt-4">
         {error && (
-          <div className="mt-8">
+          <div className="mt-6">
             <ErrorState
               title="Could not load product catalogue"
               message={error}
@@ -318,22 +498,22 @@ export default function MenuPage() {
           </div>
         )}
 
-        {/* Loading State */}
         {loading && !error && (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <SkeletonCard key={n} />
-            ))}
+          <div className="mt-6 space-y-4">
+            <div className="grid gap-4 md:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <SkeletonCard key={n} />
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Empty State */}
         {!loading && !error && products.length === 0 && (
           <div className="mt-10">
             <EmptyState
               icon={<SlidersHorizontal className="h-6 w-6" aria-hidden="true" />}
               title="No matching dishes found"
-              description="Try clearing your search or switching food categories and dietary filters."
+              description="Try clearing your search or switching Pure Veg, Bestsellers, and category filters."
               action={
                 <Button variant="primary" size="sm" onClick={resetFilters}>
                   Reset Filters
@@ -343,61 +523,225 @@ export default function MenuPage() {
           </div>
         )}
 
-        {/* Product Results: Grouped by Category or Sorted Grid */}
         {!loading && !error && products.length > 0 && (
           <>
             {shouldGroupByCategory ? (
-              <div className="mt-10 space-y-12">
-                {groupedSections.map((group) => (
-                  <section key={group.id} aria-labelledby={`cat-heading-${group.slug}`}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-forest/10 pb-3">
-                      <div>
-                        <h2
-                          id={`cat-heading-${group.slug}`}
-                          className="font-display text-2xl font-semibold text-ink"
-                        >
-                          {group.name}
-                        </h2>
-                        {group.description && (
-                          <p className="mt-1 text-xs text-ink-muted">{group.description}</p>
-                        )}
-                      </div>
-                      <span className="rounded-full bg-oat-warm px-3 py-1 text-xs font-semibold text-forest">
-                        {group.items.length} {group.items.length === 1 ? "item" : "items"}
-                      </span>
-                    </div>
+              <div className="space-y-3 md:space-y-8">
+                {groupedSections.map((group) => {
+                  const isCollapsed = Boolean(collapsedCategories[group.id]);
+                  return (
+                    <section
+                      key={group.id}
+                      id={`menu-section-${group.slug}`}
+                      aria-labelledby={`cat-heading-${group.slug}`}
+                      className="scroll-mt-44 overflow-hidden rounded-2xl border border-forest/10 bg-white px-4 py-3 shadow-sm sm:px-6 sm:py-5"
+                    >
+                      {/* Collapsible Category Accordion Header */}
+                      <button
+                        type="button"
+                        aria-expanded={!isCollapsed}
+                        onClick={() => toggleSection(group.id)}
+                        className="flex w-full items-center justify-between gap-3 py-1 text-left"
+                      >
+                        <div>
+                          <h2
+                            id={`cat-heading-${group.slug}`}
+                            className="font-display text-lg font-extrabold text-ink sm:text-2xl"
+                          >
+                            {group.name} ({group.items.length})
+                          </h2>
+                          {group.description && !isCollapsed && (
+                            <p className="mt-0.5 text-xs text-ink-muted">{group.description}</p>
+                          )}
+                        </div>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-oat text-forest">
+                          {isCollapsed ? (
+                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
 
-                    <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      {group.items.map((product) => (
+                      {!isCollapsed && (
+                        <>
+                          {/* Mobile Swiggy Horizontal List View (Always active on < md) */}
+                          <div className="mt-2 md:hidden">
+                            {group.items.map((product) => (
+                              <SwiggyMenuItemRow key={product.id} product={product} />
+                            ))}
+                          </div>
+
+                          {/* Desktop View (Grid or Swiggy Menu List toggleable) */}
+                          <div className="mt-5 hidden md:block">
+                            {desktopViewMode === "LIST" ? (
+                              <div className="divide-y divide-forest/10">
+                                {group.items.map((product) => (
+                                  <SwiggyMenuItemRow key={product.id} product={product} />
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                {group.items.map((product) => (
+                                  <ProductCard key={product.id} product={product} />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-forest/10 bg-white px-4 py-3 shadow-sm sm:p-6">
+                {selectedCategory !== "all" && (
+                  <div className="mb-3 flex items-center justify-between border-b border-forest/10 pb-3">
+                    <h2 className="font-display text-xl font-bold text-ink">
+                      {categories.find((c) => c.slug === selectedCategory)?.name ??
+                        "Filtered Dishes"}{" "}
+                      ({products.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory("all")}
+                      className="text-xs font-bold text-forest underline"
+                    >
+                      Show All Stations
+                    </button>
+                  </div>
+                )}
+
+                <div className="md:hidden">
+                  {products.map((product) => (
+                    <SwiggyMenuItemRow key={product.id} product={product} />
+                  ))}
+                </div>
+
+                <div className="hidden md:block">
+                  {desktopViewMode === "LIST" ? (
+                    <div>
+                      {products.map((product) => (
+                        <SwiggyMenuItemRow key={product.id} product={product} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {products.map((product) => (
                         <ProductCard key={product.id} product={product} />
                       ))}
                     </div>
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+                  )}
+                </div>
               </div>
             )}
 
-            <div className="mt-10 border-t border-forest/10 pt-6">
-              <Pagination
-                currentPage={pagination.page}
-                totalPages={pagination.totalPages}
-                totalItems={pagination.totalItems}
-                pageSize={pagination.limit}
-                onPageChange={(page) => {
-                  setCurrentPage(page);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-            </div>
+            {pagination.totalPages > 1 && (
+              <div className="mt-8 border-t border-forest/10 pt-6">
+                <Pagination
+                  currentPage={pagination.page}
+                  totalPages={pagination.totalPages}
+                  totalItems={pagination.totalItems}
+                  pageSize={pagination.limit}
+                  onPageChange={(page) => {
+                    setCurrentPage(page);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                />
+              </div>
+            )}
           </>
         )}
       </Container>
+
+      {/* Mobile Floating Swiggy "MENU" Category Jump Button */}
+      {categories.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setMenuDrawerOpen(true)}
+          aria-label="Open menu categories"
+          className={`fixed right-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-xs font-extrabold tracking-widest text-oat shadow-xl transition hover:bg-forest md:hidden ${
+            cart.totalQuantity > 0 ? "bottom-20" : "bottom-5"
+          }`}
+        >
+          <UtensilsCrossed className="h-4 w-4 text-terracotta-light" aria-hidden="true" />
+          MENU
+        </button>
+      )}
+
+      {/* Mobile Sticky Swiggy Bottom Cart Summary Bar */}
+      {cart.totalQuantity > 0 && (
+        <div className="fixed bottom-3 left-3 right-3 z-40 md:hidden">
+          <Link
+            to="/cart"
+            className="flex items-center justify-between rounded-2xl bg-forest px-4 py-3 text-oat shadow-2xl transition active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15">
+                <ShoppingBag className="h-4 w-4 text-white" aria-hidden="true" />
+              </span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-white">
+                  {cart.totalQuantity} {cart.totalQuantity === 1 ? "item" : "items"} · ₹
+                  {cart.subtotal}
+                </p>
+                {cart.totalSavings > 0 ? (
+                  <p className="text-[11px] font-medium text-emerald-200">
+                    Saving ₹{cart.totalSavings} on this order
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-oat/80">Extra charges may apply at checkout</p>
+                )}
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-forest">
+              View Cart
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+      )}
+
+      {/* Swiggy-Style Category Jump Sheet Modal */}
+      <Modal
+        open={menuDrawerOpen}
+        onClose={() => setMenuDrawerOpen(false)}
+        title="Jump to Kitchen Station"
+      >
+        <div className="divide-y divide-forest/10">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuDrawerOpen(false);
+              setSelectedCategory("all");
+              setCurrentPage(1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex w-full items-center justify-between py-3 text-left text-sm font-bold text-ink hover:text-forest"
+          >
+            <span>All Dishes</span>
+            <span className="rounded-full bg-oat px-2.5 py-0.5 text-xs font-bold text-forest">
+              {pagination.totalItems}
+            </span>
+          </button>
+
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => handleCategoryJump(cat.slug)}
+              className="flex w-full items-center justify-between py-3 text-left text-sm font-semibold text-ink hover:text-forest"
+            >
+              <span>{cat.name}</span>
+              <span className="rounded-full bg-oat px-2.5 py-0.5 text-xs font-bold text-forest">
+                {cat.productCount}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Modal>
     </div>
   );
 }
