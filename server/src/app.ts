@@ -32,11 +32,49 @@ export function createApp() {
 
   const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173";
 
-  app.use(helmet());
+  const allowedOrigins = new Set(
+    clientOrigin
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+
   app.use(
-    cors({
-      origin: clientOrigin.split(",").map((s) => s.trim()),
-      credentials: true,
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          "img-src": ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+          "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+          "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+        },
+      },
+    })
+  );
+  app.use(
+    cors((req, callback) => {
+      const origin = req.header("origin");
+      if (!origin) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+
+      if (allowedOrigins.has(origin)) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+
+      // Allow same-origin requests through reverse proxies / temporary public tunnels
+      const forwardedHost = req.header("x-forwarded-host") || req.header("host");
+      if (
+        forwardedHost &&
+        (origin === `https://${forwardedHost}` || origin === `http://${forwardedHost}`)
+      ) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+
+      callback(null, { origin: false, credentials: true });
     })
   );
   app.use(express.json({ limit: "8mb" }));
