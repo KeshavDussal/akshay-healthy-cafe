@@ -16,6 +16,7 @@ import checkoutRouter from "./routes/checkout.js";
 import customerRouter from "./routes/customer.js";
 import healthRouter from "./routes/health.js";
 import ordersRouter from "./routes/orders.js";
+import partyOrdersRouter from "./routes/partyOrders.js";
 import storefrontRouter from "./routes/storefront.js";
 import subscriptionsRouter from "./routes/subscriptions.js";
 
@@ -43,6 +44,7 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/cart", cartRouter);
   app.use("/api/subscriptions", subscriptionsRouter);
+  app.use("/api/party-orders", partyOrdersRouter);
   app.use(
     "/api/checkout",
     authenticate,

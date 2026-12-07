@@ -58,9 +58,9 @@ export default function Navbar() {
           <NavLink to="/subscriptions" className={linkClass}>
             Subscriptions
           </NavLink>
-          <span className="cursor-not-allowed text-sm text-ink-muted/60" title="Coming in V2">
+          <NavLink to="/party-orders" className={linkClass}>
             Party Orders
-          </span>
+          </NavLink>
           <a href="/#delivery" className="text-sm font-medium text-ink-muted hover:text-forest">
             Delivery Info
           </a>
@@ -165,6 +165,9 @@ export default function Navbar() {
             </NavLink>
             <NavLink to="/subscriptions" className={linkClass} onClick={() => setMobileOpen(false)}>
               Subscriptions
+            </NavLink>
+            <NavLink to="/party-orders" className={linkClass} onClick={() => setMobileOpen(false)}>
+              Party Orders
             </NavLink>
             <NavLink to="/cart" className={linkClass} onClick={() => setMobileOpen(false)}>
               Shopping Cart{cart.totalQuantity > 0 ? ` (${cart.totalQuantity})` : ""}
