@@ -8,6 +8,7 @@ import adminDashboardRouter from "./adminDashboard.js";
 import adminDeliverySettingsRouter from "./adminDeliverySettings.js";
 import adminExpensesRouter from "./adminExpenses.js";
 import adminInventoryRouter from "./adminInventory.js";
+import adminLoyaltyRouter from "./adminLoyalty.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminPartyOrdersRouter from "./adminPartyOrders.js";
 import adminProductsRouter from "./adminProducts.js";
@@ -37,6 +38,7 @@ router.use("/orders", requirePermission(PERMISSIONS.ORDERS_MANAGE), adminOrdersR
 router.use("/party-orders", adminPartyOrdersRouter);
 router.use("/subscriptions", adminSubscriptionsRouter);
 router.use("/customers", requirePermission(PERMISSIONS.USERS_MANAGE), adminCustomersRouter);
+router.use("/loyalty", adminLoyaltyRouter);
 router.use("/inventory", requirePermission(PERMISSIONS.INVENTORY_MANAGE), adminInventoryRouter);
 router.use("/coupons", requirePermission(PERMISSIONS.MENU_WRITE), adminCouponsRouter);
 router.use("/products", adminProductsRouter);

@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, Leaf, Lock, Mail, Phone, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Gift, Leaf, Lock, Mail, Phone, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Container, Input } from "../../components/ui";
@@ -34,12 +34,14 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams();
 
   const redirectTarget = getSafeRedirectPath(searchParams.get("redirect"));
+  const initialReferral = (searchParams.get("ref") ?? "").trim().toUpperCase();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [referralCode, setReferralCode] = useState(initialReferral);
   const [showPassword, setShowPassword] = useState(false);
 
   const [errors, setErrors] = useState<RegisterErrors>({});
@@ -83,6 +85,7 @@ export default function RegisterPage() {
         email: email.trim().toLowerCase(),
         phone: normalizePhoneInput(phone),
         password,
+        ...(referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
       });
       toast.success(`Welcome to Akshav Healthy Cafe, ${createdUser.fullName.split(" ")[0]}!`);
       navigate(redirectTarget, { replace: true });
@@ -211,6 +214,16 @@ export default function RegisterPage() {
               }}
               error={errors.confirmPassword}
               leftAddon={<Lock className="h-4 w-4" aria-hidden="true" />}
+            />
+
+            <Input
+              label="Referral Code (Optional)"
+              type="text"
+              placeholder="e.g. AKVPRIYA9"
+              hint="Have a friend's invite code? Bonus points unlock after your first delivered order."
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              leftAddon={<Gift className="h-4 w-4" aria-hidden="true" />}
             />
 
             <Button

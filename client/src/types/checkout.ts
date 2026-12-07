@@ -69,6 +69,8 @@ export interface CheckoutPricing {
   totalSavings: number;
   couponDiscount?: number;
   appliedCoupon?: AppliedCouponSummary | null;
+  loyaltyDiscount?: number;
+  loyaltyPointsRedeemed?: number;
   minOrderAmount: number;
   standardDeliveryFee: number;
   freeDeliveryThreshold: number;
@@ -91,10 +93,26 @@ export interface SavedCheckoutDraft {
   deliveryInstructions: string | null;
   couponCode?: string | null;
   couponDiscount?: number;
+  loyaltyPointsRedeemed?: number;
+  loyaltyDiscount?: number;
   subtotal: number;
   deliveryFee: number;
   payableTotal: number;
   validatedAt: string;
+}
+
+export interface CheckoutLoyaltySummary {
+  isLoyaltyEnabled: boolean;
+  pointsBalance: number;
+  pointValueInr: number;
+  minPointsToRedeem: number;
+  maxRedeemPointsPerOrder: number;
+  maxRedemptionPct: number;
+  maxPointsAllowed: number;
+  maxDiscountInr: number;
+  appliedPoints: number;
+  appliedDiscount: number;
+  notice: string | null;
 }
 
 export interface CheckoutSummaryResponse {
@@ -111,6 +129,7 @@ export interface CheckoutSummaryResponse {
   pricing: CheckoutPricing;
   availableCoupons?: CheckoutCouponOffer[];
   couponNotice?: string | null;
+  loyaltySummary?: CheckoutLoyaltySummary | null;
   deliveryDates: DeliveryDateOption[];
   deliverySlots: DeliverySlotOption[];
   savedDraft: SavedCheckoutDraft | null;
@@ -125,6 +144,15 @@ export interface SubmitCheckoutPayload {
   deliverySlot: string;
   deliveryInstructions: string | null;
   couponCode?: string | null;
+  redeemPoints?: number;
+}
+
+export interface LoyaltyRedemptionResponse {
+  message: string;
+  redeemPoints: number;
+  loyaltyDiscount: number;
+  pointsBalance: number;
+  pricing: CheckoutPricing;
 }
 
 export interface CouponValidationResponse {

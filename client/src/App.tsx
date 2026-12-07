@@ -15,6 +15,7 @@ import AdminDeliverySettingsPage from "./pages/admin/AdminDeliverySettingsPage";
 import AdminExpensesPage from "./pages/admin/AdminExpensesPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
+import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminPartyOrdersPage from "./pages/admin/AdminPartyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
@@ -29,6 +30,7 @@ import CategoriesPage from "./pages/CategoriesPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import HomePage from "./pages/HomePage";
+import LoyaltyPage from "./pages/LoyaltyPage";
 import MenuPage from "./pages/MenuPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
@@ -140,6 +142,22 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route
+                    path="/account/loyalty"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <LoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/loyalty"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <LoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route path="/admin/login" element={<AdminLoginPage />} />
                   <Route
                     path="/admin"
@@ -246,6 +264,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminCouponsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/loyalty"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "users:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminLoyaltyPage />
                       </ProtectedRoute>
                     }
                   />

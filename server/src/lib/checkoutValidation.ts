@@ -10,6 +10,7 @@ import {
   isAddressEligibleForDelivery,
   normalizeDeliveryConfig,
 } from "./deliverySettings.js";
+import { validateCheckoutPointsRedemption } from "./loyalty.js";
 import { prisma } from "./prisma.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { fetchReconciledCustomerCart } from "../routes/cart.js";
@@ -37,6 +38,7 @@ export const checkoutPayloadSchema = z
       ),
     couponCode: z.union([z.string(), z.null()]).optional(),
     couponCodes: z.array(z.string()).optional(),
+    redeemPoints: z.coerce.number().int().min(0).optional().default(0),
   })
   .superRefine((data, ctx) => {
     if (data.fulfillmentType === "DELIVERY" && !data.addressId) {
@@ -60,6 +62,8 @@ export function computeCheckoutPricing(params: {
   freeDeliveryThreshold: number;
   couponDiscount?: number;
   appliedCoupon?: AppliedCouponSummary | null;
+  loyaltyDiscount?: number;
+  loyaltyPointsRedeemed?: number;
 }) {
   const {
     fulfillmentType = "DELIVERY",
@@ -71,16 +75,21 @@ export function computeCheckoutPricing(params: {
     freeDeliveryThreshold,
     couponDiscount = 0,
     appliedCoupon = null,
+    loyaltyDiscount = 0,
+    loyaltyPointsRedeemed = 0,
   } = params;
 
   const clampedCouponDiscount = Math.max(0, Math.min(couponDiscount, subtotal));
+  const netSubtotalAfterCoupon = Math.max(0, subtotal - clampedCouponDiscount);
+  const clampedLoyaltyDiscount = Math.max(0, Math.min(loyaltyDiscount, netSubtotalAfterCoupon));
   const meetsMinOrder = subtotal >= minOrderAmount;
   const amountToMinOrder = Math.max(0, minOrderAmount - subtotal);
   const isPickup = fulfillmentType === "PICKUP";
   const isFreeDelivery = isPickup || subtotal >= freeDeliveryThreshold;
   const amountToFreeDelivery = isPickup ? 0 : Math.max(0, freeDeliveryThreshold - subtotal);
   const effectiveDeliveryFee = subtotal === 0 || isPickup || isFreeDelivery ? 0 : deliveryFee;
-  const payableTotal = Math.max(0, subtotal - clampedCouponDiscount) + effectiveDeliveryFee;
+  const payableTotal =
+    Math.max(0, netSubtotalAfterCoupon - clampedLoyaltyDiscount) + effectiveDeliveryFee;
 
   return {
     fulfillmentType,
@@ -89,6 +98,8 @@ export function computeCheckoutPricing(params: {
     totalSavings,
     couponDiscount: clampedCouponDiscount,
     appliedCoupon,
+    loyaltyDiscount: clampedLoyaltyDiscount,
+    loyaltyPointsRedeemed: clampedLoyaltyDiscount > 0 ? loyaltyPointsRedeemed : 0,
     minOrderAmount,
     standardDeliveryFee: deliveryFee,
     freeDeliveryThreshold,
@@ -205,6 +216,34 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     });
   }
 
+  const netSubtotalAfterCoupon = Math.max(
+    0,
+    cart.subtotal - (couponEvaluation?.discountAmount ?? 0)
+  );
+  const hasLoyaltyModel =
+    typeof (prisma as Partial<typeof prisma>).loyaltyAccount?.findUnique === "function";
+
+  let loyaltyRedemption: {
+    redeemPoints: number;
+    loyaltyDiscount: number;
+    pointsBalance: number;
+    accountId: string | null;
+  } = {
+    redeemPoints: 0,
+    loyaltyDiscount: 0,
+    pointsBalance: 0,
+    accountId: null,
+  };
+
+  if (parsed.redeemPoints > 0 && hasLoyaltyModel) {
+    loyaltyRedemption = await validateCheckoutPointsRedemption({
+      db: prisma,
+      userId,
+      requestedPoints: parsed.redeemPoints,
+      netSubtotalAfterCoupon,
+    });
+  }
+
   const pricing = computeCheckoutPricing({
     fulfillmentType: parsed.fulfillmentType,
     subtotal: cart.subtotal,
@@ -215,6 +254,8 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     freeDeliveryThreshold: deliveryConfig.freeDeliveryThreshold,
     couponDiscount: couponEvaluation?.discountAmount ?? 0,
     appliedCoupon: couponEvaluation?.summary ?? null,
+    loyaltyDiscount: loyaltyRedemption.loyaltyDiscount,
+    loyaltyPointsRedeemed: loyaltyRedemption.redeemPoints,
   });
 
   if (!pricing.meetsMinOrder) {
@@ -232,5 +273,6 @@ export async function validateCheckoutSubmission(userId: string, parsed: Validat
     validatedAddress,
     pricing,
     couponEvaluation,
+    loyaltyRedemption,
   };
 }

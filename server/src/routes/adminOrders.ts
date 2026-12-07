@@ -2,6 +2,10 @@ import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { getAllowedNextStatuses, validateStatusTransition } from "../lib/adminOrderManagement.js";
+import {
+  processLoyaltyAndReferralOnDelivery,
+  reverseRedeemedLoyaltyPointsOnCancel,
+} from "../lib/loyalty.js";
 import { recordOrderStatusTransition } from "../lib/orderNotifications.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
@@ -321,6 +325,24 @@ router.patch(
         note: effectiveNote,
       });
 
+      if (typeof (tx as Partial<typeof tx>).loyaltyAccount?.findUnique === "function") {
+        if (payload.status === OrderStatus.DELIVERED) {
+          await processLoyaltyAndReferralOnDelivery({
+            tx,
+            orderId: existing.id,
+          });
+        } else if (
+          payload.status === OrderStatus.CANCELLED ||
+          payload.status === OrderStatus.REJECTED
+        ) {
+          await reverseRedeemedLoyaltyPointsOnCancel({
+            tx,
+            orderId: existing.id,
+            reason: effectiveNote ?? payload.status,
+          });
+        }
+      }
+
       return tx.order.findUnique({
         where: { id: existing.id },
         include: buildAdminOrderInclude(),
@@ -404,6 +426,17 @@ router.patch(
             message: `Payment status for order ${existing.orderNumber} has been marked as REFUNDED.`,
             status: existing.status,
           },
+        });
+      }
+
+      if (
+        paymentStatus === PaymentStatus.PAID &&
+        existing.status === OrderStatus.DELIVERED &&
+        typeof (tx as Partial<typeof tx>).loyaltyAccount?.findUnique === "function"
+      ) {
+        await processLoyaltyAndReferralOnDelivery({
+          tx,
+          orderId: existing.id,
         });
       }
 

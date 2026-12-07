@@ -97,8 +97,12 @@ model User {
   subscriptions        CustomerSubscription[]
   subscriptionPayments SubscriptionPayment[]
   subscriptionReminders SubscriptionReminderLog[]
-  partyOrders          PartyOrderRequest[]
-  notifications        CustomerNotification[]
+  partyOrders           PartyOrderRequest[]
+  loyaltyAccount        LoyaltyAccount?
+  loyaltyTransactions   LoyaltyTransaction[]
+  referralsMade         Referral[]               @relation("ReferrerRelation")
+  referredBy            Referral?                @relation("RefereeRelation")
+  notifications         CustomerNotification[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -339,9 +343,11 @@ model CheckoutSession {
   deliveryDate         String
   deliverySlot         String
   deliveryInstructions String?
-  couponCode           String?
-  couponDiscount       Int      @default(0)
-  subtotal             Int
+  couponCode            String?
+  couponDiscount        Int      @default(0)
+  loyaltyPointsRedeemed Int      @default(0)
+  loyaltyDiscount       Int      @default(0)
+  subtotal              Int
   deliveryFee          Int
   payableTotal         Int
   validatedAt          DateTime @default(now())
@@ -376,6 +382,9 @@ model Order {
   coupon                  Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
   couponCode              String?
   couponDiscount          Int           @default(0)
+  loyaltyPointsRedeemed   Int           @default(0)
+  loyaltyDiscount         Int           @default(0)
+  loyaltyPointsEarned     Int           @default(0)
   deliveryFee             Int
   totalAmount             Int
   paymentMethod           PaymentMethod
@@ -809,6 +818,97 @@ model PartyOrderItem {
   indicativeLineTotal Int
 
   @@index([partyOrderId])
+}
+
+// ============================================================================
+// Feature: Customer Loyalty Points & Referral Rewards
+// ============================================================================
+
+enum LoyaltyTransactionType {
+  EARN_ORDER
+  REDEEM_CHECKOUT
+  REFERRAL_BONUS_REFERRER
+  REFERRAL_BONUS_REFEREE
+  REFUND_REVERSAL
+  ADMIN_ADJUSTMENT
+}
+
+enum ReferralStatus {
+  PENDING
+  QUALIFIED_REWARDED
+  BLOCKED_FRAUD
+}
+
+model LoyaltyConfig {
+  id                      String   @id @default("default")
+  isLoyaltyEnabled        Boolean  @default(true)
+  isReferralsEnabled      Boolean  @default(true)
+  pointsPerHundredInr     Int      @default(5)
+  pointValueInr           Float    @default(1)
+  minOrderForEarning      Int      @default(199)
+  minPointsToRedeem       Int      @default(25)
+  maxRedemptionPct        Int      @default(25)
+  maxRedeemPointsPerOrder Int      @default(500)
+  referrerBonusPoints     Int      @default(100)
+  refereeBonusPoints      Int      @default(50)
+  minRefereeOrderAmount   Int      @default(249)
+  maxReferralsPerUser     Int      @default(25)
+  updatedAt               DateTime @updatedAt
+}
+
+model LoyaltyAccount {
+  id               String               @id @default(cuid())
+  userId           String               @unique
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pointsBalance    Int                  @default(0)
+  lifetimeEarned   Int                  @default(0)
+  lifetimeRedeemed Int                  @default(0)
+  referralCode     String               @unique
+  transactions     LoyaltyTransaction[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+}
+
+model LoyaltyTransaction {
+  id               String                 @id @default(cuid())
+  accountId        String
+  account          LoyaltyAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type             LoyaltyTransactionType
+  pointsDelta      Int
+  balanceAfter     Int
+  orderId          String?
+  orderNumber      String?
+  referralId       String?
+  description      String
+  createdByAdminId String?
+  createdAt        DateTime               @default(now())
+
+  @@unique([orderId, type])
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
+}
+
+model Referral {
+  id                    String         @id @default(cuid())
+  referrerUserId        String
+  referrer              User           @relation("ReferrerRelation", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referredUserId        String         @unique
+  referred              User           @relation("RefereeRelation", fields: [referredUserId], references: [id], onDelete: Cascade)
+  referralCodeUsed      String
+  status                ReferralStatus @default(PENDING)
+  qualifyingOrderId     String?
+  qualifyingOrderNumber String?
+  referrerRewardPoints  Int            @default(0)
+  refereeRewardPoints   Int            @default(0)
+  fraudReason           String?
+  qualifiedAt           DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  @@index([referrerUserId, status])
+  @@index([referralCodeUsed])
 }
 
 // ============================================================================
