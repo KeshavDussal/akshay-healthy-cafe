@@ -16,6 +16,7 @@ import AdminExpensesPage from "./pages/admin/AdminExpensesPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
+import AdminPartyOrdersPage from "./pages/admin/AdminPartyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
 import AdminSubscriptionsPage from "./pages/admin/AdminSubscriptionsPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
@@ -31,6 +32,7 @@ import MenuPage from "./pages/MenuPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
 import OrdersPage from "./pages/OrdersPage";
+import PartyOrdersPage from "./pages/PartyOrdersPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
 
@@ -48,6 +50,7 @@ export default function App() {
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/menu" element={<MenuPage />} />
                   <Route path="/subscriptions" element={<SubscriptionsPage />} />
+                  <Route path="/party-orders" element={<PartyOrdersPage />} />
                   <Route path="/menu/:slug" element={<ProductDetailPage />} />
                   <Route path="/products/:slug" element={<ProductDetailPage />} />
                   <Route path="/cart" element={<CartPage />} />
@@ -170,6 +173,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminOrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/party-orders"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "orders:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminPartyOrdersPage />
                       </ProtectedRoute>
                     }
                   />

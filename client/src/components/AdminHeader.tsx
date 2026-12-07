@@ -3,6 +3,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  PartyPopper,
   Receipt,
   RefreshCw,
   ShieldCheck,
@@ -98,6 +99,10 @@ export default function AdminHeader() {
         <NavLink to="/admin/orders" className={tabClass}>
           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
           Orders
+        </NavLink>
+        <NavLink to="/admin/party-orders" className={tabClass}>
+          <PartyPopper className="h-4 w-4" aria-hidden="true" />
+          Party Orders
         </NavLink>
         <NavLink to="/admin/subscriptions" className={tabClass}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
