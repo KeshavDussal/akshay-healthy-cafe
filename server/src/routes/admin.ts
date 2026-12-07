@@ -11,6 +11,7 @@ import adminInventoryRouter from "./adminInventory.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminPartyOrdersRouter from "./adminPartyOrders.js";
 import adminProductsRouter from "./adminProducts.js";
+import adminReportsRouter from "./adminReports.js";
 import adminSubscriptionsRouter from "./adminSubscriptions.js";
 
 const router = Router();
@@ -30,6 +31,7 @@ router.get("/status", (req, res) => {
 });
 
 router.use("/dashboard", adminDashboardRouter);
+router.use("/reports", adminReportsRouter);
 router.use("/expenses", adminExpensesRouter);
 router.use("/orders", requirePermission(PERMISSIONS.ORDERS_MANAGE), adminOrdersRouter);
 router.use("/party-orders", adminPartyOrdersRouter);

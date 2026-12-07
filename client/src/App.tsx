@@ -18,6 +18,7 @@ import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminPartyOrdersPage from "./pages/admin/AdminPartyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
+import AdminReportsPage from "./pages/admin/AdminReportsPage";
 import AdminSubscriptionsPage from "./pages/admin/AdminSubscriptionsPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
@@ -161,6 +162,18 @@ export default function App() {
                         redirectTo="/admin/login"
                       >
                         <AdminExpensesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/reports"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "reports:view"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminReportsPage />
                       </ProtectedRoute>
                     }
                   />
