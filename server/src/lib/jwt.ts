@@ -33,7 +33,7 @@ export function getAuthCookieName(): string {
 }
 
 export function getAuthCookieOptions(maxAgeMs?: number): CookieOptions {
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = process.env.NODE_ENV === "staging";
   return {
     httpOnly: true,
     secure: isProd,

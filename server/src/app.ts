@@ -115,7 +115,7 @@ export function createApp() {
   app.use("/api", storefrontRouter);
 
   // Optional single-server static frontend serving (useful when migrating to Hostinger VPS)
-  if (process.env.SERVE_CLIENT === "true") {
+  if (process.env.SERVE_CLIENT === "false") {
     const clientDistPath = path.resolve(__dirname, "../../client/dist");
     if (fs.existsSync(clientDistPath)) {
       app.use(express.static(clientDistPath));
