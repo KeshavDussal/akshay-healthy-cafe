@@ -6,10 +6,12 @@ import {
   Boxes,
   Check,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FolderKanban,
   Globe,
+  KeyRound,
   LayoutDashboard,
   Leaf,
   LogOut,
@@ -198,10 +200,12 @@ export default function AdminLayout() {
     }
   });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadAlerts, setUnreadAlerts] = useState<AdminAlertItem[]>([]);
   const prevLatestIdRef = useRef<string | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const visibleGroups = useMemo(
     () =>
@@ -236,16 +240,33 @@ export default function AdminLayout() {
 
   useEffect(() => {
     setMobileOpen(false);
+    setProfileOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen && !profileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (
+        profileOpen &&
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
+    window.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [mobileOpen, profileOpen]);
 
   const loadUnreadAlerts = useCallback(
     async (notifyIfNew: boolean) => {
@@ -444,54 +465,15 @@ export default function AdminLayout() {
         ))}
       </nav>
 
-      {/* Admin Identity & Session Actions */}
-      <div className="shrink-0 border-t border-white/10 p-3">
-        {!isCompact ? (
-          <div className="rounded-xl bg-white/5 p-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-terracotta/20 text-terracotta">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-white">
-                  {user?.fullName ?? "Akshav Admin"}
-                </p>
-                <p className="truncate text-[11px] text-oat/65">{user?.email}</p>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-col gap-1.5">
-              <button
-                type="button"
-                disabled={signingOut}
-                onClick={() => void handleLogout()}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-terracotta disabled:opacity-60"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                {signingOut ? "Signing out..." : "Sign Out"}
-              </button>
-              <button
-                type="button"
-                disabled={signingOut}
-                onClick={() => void handleLogoutAll()}
-                className="w-full rounded-lg px-2 py-1 text-[11px] font-medium text-oat/65 transition hover:bg-white/5 hover:text-white disabled:opacity-60"
-              >
-                Sign Out All Devices
-              </button>
-            </div>
+      {/* Compact Sidebar Footer */}
+      {!isCompact && (
+        <div className="shrink-0 border-t border-white/10 px-4 py-3">
+          <div className="flex items-center gap-2 text-[11px] text-oat/60">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-terracotta" aria-hidden="true" />
+            <span className="truncate">Owner RBAC Session Active</span>
           </div>
-        ) : (
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={() => void handleLogout()}
-            title="Sign Out"
-            aria-label="Sign Out"
-            className="flex w-full items-center justify-center rounded-xl bg-white/10 p-2.5 text-oat transition hover:bg-terracotta hover:text-white disabled:opacity-60"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 
@@ -570,22 +552,144 @@ export default function AdminLayout() {
                 </span>
               </Link>
 
-              <span className="hidden items-center gap-1.5 rounded-xl border border-forest/10 bg-oat px-3 py-1.5 text-xs font-semibold text-forest md:inline-flex">
-                <ShieldCheck className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
-                {user?.fullName?.split(" ")[0] ?? "Admin"}
-              </span>
+              {/* Top-Right Admin Profile Dropdown */}
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  aria-expanded={profileOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open admin profile menu"
+                  className="inline-flex items-center gap-2.5 rounded-xl border border-forest/15 bg-oat/70 px-2.5 py-1.5 text-left transition hover:border-forest hover:bg-oat"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-forest text-xs font-bold text-oat">
+                    {(user?.fullName?.trim()?.[0] ?? "A").toUpperCase()}
+                  </span>
+                  <span className="hidden leading-tight sm:block">
+                    <span className="block text-xs font-bold text-ink">
+                      {user?.fullName ?? "Akshav Admin"}
+                    </span>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-terracotta">
+                      {user?.role ?? "ADMIN"}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-ink-muted transition-transform ${
+                      profileOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                loading={signingOut}
-                leftIcon={<LogOut className="h-3.5 w-3.5" />}
-                onClick={() => void handleLogout()}
-                className="hidden sm:inline-flex"
-              >
-                Sign Out
-              </Button>
+                {profileOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Admin profile and session controls"
+                    className="absolute right-0 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-forest/15 bg-white shadow-xl"
+                  >
+                    {/* Admin Identity Summary */}
+                    <div className="border-b border-forest/10 bg-oat/60 p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest text-sm font-bold text-oat">
+                          <ShieldCheck className="h-5 w-5 text-terracotta" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-bold text-ink">
+                              {user?.fullName ?? "Akshav Admin"}
+                            </p>
+                            <span className="rounded-full bg-terracotta/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-terracotta">
+                              {user?.role ?? "ADMIN"}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-ink-muted">{user?.email}</p>
+                          {user?.phone && (
+                            <p className="mt-0.5 text-[11px] text-ink-muted">+91 {user.phone}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-ink-muted">
+                        <span className="inline-flex items-center gap-1 font-medium text-forest">
+                          <KeyRound className="h-3 w-3 text-terracotta" aria-hidden="true" />
+                          {user?.permissions?.length ?? 0} Active Permissions
+                        </span>
+                        <span className="font-semibold text-emerald-700">Verified</span>
+                      </div>
+                    </div>
+
+                    {/* Related Admin Shortcuts */}
+                    <div className="border-b border-forest/10 p-2">
+                      <Link
+                        to="/admin"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                        <span>Overview &amp; Session Status</span>
+                      </Link>
+                      <Link
+                        to="/admin/notifications"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Bell className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                          <span>Notification Center</span>
+                        </span>
+                        {unreadCount > 0 && (
+                          <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                            {unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
+                        to="/admin/delivery-settings"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                      >
+                        <Truck className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                        <span>Delivery &amp; Kitchen Controls</span>
+                      </Link>
+                      <Link
+                        to="/admin/website-settings"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                      >
+                        <Globe className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                        <span>Website &amp; Brand Settings</span>
+                      </Link>
+                    </div>
+
+                    {/* Session Sign-Out Actions */}
+                    <div className="space-y-1 p-2">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={signingOut}
+                        onClick={() => void handleLogout()}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                      >
+                        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={signingOut}
+                        onClick={() => void handleLogoutAll()}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-[11px] font-medium text-ink-muted transition hover:bg-oat hover:text-ink disabled:opacity-60"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Sign Out All Devices</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </header>
