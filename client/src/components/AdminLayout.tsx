@@ -617,53 +617,6 @@ export default function AdminLayout() {
                       </div>
                     </div>
 
-                    {/* Related Admin Shortcuts */}
-                    <div className="border-b border-forest/10 p-2">
-                      <Link
-                        to="/admin"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
-                      >
-                        <LayoutDashboard className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                        <span>Overview &amp; Session Status</span>
-                      </Link>
-                      <Link
-                        to="/admin/notifications"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Bell className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                          <span>Notification Center</span>
-                        </span>
-                        {unreadCount > 0 && (
-                          <span className="rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                            {unreadCount}
-                          </span>
-                        )}
-                      </Link>
-                      <Link
-                        to="/admin/delivery-settings"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
-                      >
-                        <Truck className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                        <span>Delivery &amp; Kitchen Controls</span>
-                      </Link>
-                      <Link
-                        to="/admin/website-settings"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
-                      >
-                        <Globe className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-                        <span>Website &amp; Brand Settings</span>
-                      </Link>
-                    </div>
-
                     {/* Session Sign-Out Actions */}
                     <div className="space-y-1 p-2">
                       <button
