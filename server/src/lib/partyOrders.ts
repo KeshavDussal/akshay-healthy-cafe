@@ -115,7 +115,10 @@ export interface ResolvedPartyItem {
   indicativeLineTotal: number;
 }
 
-export const PARTY_PIZZA_RATE_BY_SLUG: Record<string, { regularPrice: number; partyPrice: number }> = {
+export const PARTY_PIZZA_RATE_BY_SLUG: Record<
+  string,
+  { regularPrice: number; partyPrice: number }
+> = {
   "farmhouse-healthy-pizza": { regularPrice: 219, partyPrice: 199 },
   "paneer-onion-healthy-pizza": { regularPrice: 259, partyPrice: 239 },
 };

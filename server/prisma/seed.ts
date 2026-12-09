@@ -412,13 +412,7 @@ async function main() {
       name: "Banana Smoothie",
       description:
         "Freshly prepared homemade banana smoothie made with fresh banana, creamy peanut butter, almonds & cashews, dates, and fresh milk.",
-      ingredients: [
-        "Fresh Banana",
-        "Peanut Butter",
-        "Almonds & Cashews",
-        "Dates",
-        "Fresh Milk",
-      ],
+      ingredients: ["Fresh Banana", "Peanut Butter", "Almonds & Cashews", "Dates", "Fresh Milk"],
       dietType: DietType.VEG,
       imageUrl: "/images/banana-smoothie.jpg",
       basePrice: 69,
@@ -435,7 +429,13 @@ async function main() {
       calories: 320,
       proteinGrams: 14,
       variants: [
-        { label: "Half Glass (150 ml)", price: 69, discountedPrice: null, isDefault: true, sortOrder: 1 },
+        {
+          label: "Half Glass (150 ml)",
+          price: 69,
+          discountedPrice: null,
+          isDefault: true,
+          sortOrder: 1,
+        },
         {
           label: "Full Glass (300 ml)",
           price: 119,
@@ -454,8 +454,7 @@ async function main() {
       slug: "cheese-chilly-toast-brown-bread",
       categorySlug: "healthy-breakfast",
       name: "Cheese Chilly Toast with Brown Bread",
-      description:
-        "Spicy, gooey cheese, and chopped chilies on toasted brown bread.",
+      description: "Spicy, gooey cheese, and chopped chilies on toasted brown bread.",
       ingredients: [
         "Brown Bread",
         "Gooey Cheese",

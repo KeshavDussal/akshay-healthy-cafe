@@ -217,9 +217,8 @@ export default function AdminLayout() {
       return ALL_NAV_ITEMS[0];
     }
     return (
-      ALL_NAV_ITEMS.find(
-        (item) => !item.end && location.pathname.startsWith(item.to)
-      ) ?? ALL_NAV_ITEMS[0]
+      ALL_NAV_ITEMS.find((item) => !item.end && location.pathname.startsWith(item.to)) ??
+      ALL_NAV_ITEMS[0]
     );
   }, [location.pathname]);
 
@@ -345,11 +344,7 @@ export default function AdminLayout() {
           isCompact ? "justify-center" : "justify-between"
         }`}
       >
-        <Link
-          to="/admin"
-          className="flex min-w-0 items-center gap-2.5"
-          title={settings.cafeName}
-        >
+        <Link to="/admin" className="flex min-w-0 items-center gap-2.5" title={settings.cafeName}>
           {settings.logoUrl ? (
             <img
               src={settings.logoUrl}

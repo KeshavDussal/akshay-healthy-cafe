@@ -87,8 +87,8 @@ export default function AdminLoginPage() {
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
             You are currently signed in as <strong className="text-ink">{user.fullName}</strong> (
-            {user.role}). Only provisioned administrator accounts can enter the{" "}
-            {settings.cafeName} Admin Console.
+            {user.role}). Only provisioned administrator accounts can enter the {settings.cafeName}{" "}
+            Admin Console.
           </p>
           <div className="mt-6">
             <Button
