@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import AdminLayout from "./components/AdminLayout";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
@@ -44,6 +45,19 @@ import PartyOrdersPage from "./pages/PartyOrdersPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
 
+function StorefrontLayout() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <StorefrontBanners />
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -51,321 +65,280 @@ export default function App() {
         <WebsiteSettingsProvider>
           <CartProvider>
             <BrowserRouter>
-              <div className="flex min-h-screen flex-col">
-                <Navbar />
-                <StorefrontBanners />
-                <main className="flex-1">
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/categories" element={<CategoriesPage />} />
-                    <Route path="/menu" element={<MenuPage />} />
-                    <Route path="/subscriptions" element={<SubscriptionsPage />} />
-                    <Route path="/party-orders" element={<PartyOrdersPage />} />
-                    <Route path="/menu/:slug" element={<ProductDetailPage />} />
-                    <Route path="/products/:slug" element={<ProductDetailPage />} />
-                    <Route path="/cart" element={<CartPage />} />
-                    <Route
-                      path="/checkout"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <CheckoutPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/orders/:orderNumber/confirmation"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <OrderConfirmationPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/order-confirmation/:orderNumber"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <OrderConfirmationPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/orders"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <OrdersPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/account/orders"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <OrdersPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/orders/:orderNumber"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <OrderDetailPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route path="/dev/components" element={<ComponentsPreviewPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                    <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route
-                      path="/account"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <AccountPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/profile"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <AccountPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/account/addresses"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <AddressesPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/addresses"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <AddressesPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/account/loyalty"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <LoyaltyPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/loyalty"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <LoyaltyPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/account/notifications"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <NotificationsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/notifications"
-                      element={
-                        <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
-                          <NotificationsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route path="/admin/login" element={<AdminLoginPage />} />
-                    <Route
-                      path="/admin"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminDashboardPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/expenses"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "reports:view"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminExpensesPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/reports"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "reports:view"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminReportsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/orders"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "orders:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminOrdersPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/party-orders"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "orders:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminPartyOrdersPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/subscriptions"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "orders:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminSubscriptionsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/customers"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "users:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminCustomersPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/inventory"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "inventory:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminInventoryPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/coupons"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "menu:write"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminCouponsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/loyalty"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "users:manage"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminLoyaltyPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/notifications"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminNotificationsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/products"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access", "menu:write"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminProductsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/categories"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminCategoriesPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/delivery-settings"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminDeliverySettingsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/website-settings"
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={["ADMIN"]}
-                          requiredPermissions={["admin:access"]}
-                          redirectTo="/admin/login"
-                        >
-                          <AdminWebsiteSettingsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                  </Routes>
-                </main>
-                <Footer />
-              </div>
+              <Routes>
+                {/* Standalone Admin Login Window (no customer storefront UI) */}
+                <Route path="/admin/login" element={<AdminLoginPage />} />
+
+                {/* Isolated Admin Portal Shell with Sidebar Navigation */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={["ADMIN"]}
+                      requiredPermissions={["admin:access"]}
+                      redirectTo="/admin/login"
+                    >
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route
+                    path="expenses"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "reports:view"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminExpensesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="reports"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "reports:view"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminReportsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="orders"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "orders:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminOrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="party-orders"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "orders:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminPartyOrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="subscriptions"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "orders:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminSubscriptionsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="customers"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "users:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminCustomersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="inventory"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "inventory:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminInventoryPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="coupons"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "menu:write"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminCouponsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="loyalty"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "users:manage"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminLoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="notifications" element={<AdminNotificationsPage />} />
+                  <Route
+                    path="products"
+                    element={
+                      <ProtectedRoute
+                        allowedRoles={["ADMIN"]}
+                        requiredPermissions={["admin:access", "menu:write"]}
+                        redirectTo="/admin/login"
+                      >
+                        <AdminProductsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="categories" element={<AdminCategoriesPage />} />
+                  <Route path="delivery-settings" element={<AdminDeliverySettingsPage />} />
+                  <Route path="website-settings" element={<AdminWebsiteSettingsPage />} />
+                  <Route path="*" element={<Navigate to="/admin" replace />} />
+                </Route>
+
+                {/* Customer Storefront & Account Routes */}
+                <Route element={<StorefrontLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/categories" element={<CategoriesPage />} />
+                  <Route path="/menu" element={<MenuPage />} />
+                  <Route path="/subscriptions" element={<SubscriptionsPage />} />
+                  <Route path="/party-orders" element={<PartyOrdersPage />} />
+                  <Route path="/menu/:slug" element={<ProductDetailPage />} />
+                  <Route path="/products/:slug" element={<ProductDetailPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route
+                    path="/checkout"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <CheckoutPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders/:orderNumber/confirmation"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrderConfirmationPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/order-confirmation/:orderNumber"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrderConfirmationPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/orders"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrdersPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders/:orderNumber"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <OrderDetailPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/dev/components" element={<ComponentsPreviewPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route
+                    path="/account"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AccountPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AccountPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/addresses"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AddressesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/addresses"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <AddressesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/loyalty"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <LoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/loyalty"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <LoyaltyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/notifications"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/notifications"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Route>
+              </Routes>
             </BrowserRouter>
           </CartProvider>
         </WebsiteSettingsProvider>

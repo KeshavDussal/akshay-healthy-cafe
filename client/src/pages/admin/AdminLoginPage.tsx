@@ -1,9 +1,22 @@
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Boxes,
+  Eye,
+  EyeOff,
+  Leaf,
+  Lock,
+  Mail,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, Container, Input, LoadingState } from "../../components/ui";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Button, Input, LoadingState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
+import { useWebsiteSettings } from "../../hooks/useWebsiteSettings";
 
 function getSafeAdminRedirect(raw: string | null): string {
   if (!raw || !raw.startsWith("/admin") || raw.startsWith("/admin/login")) {
@@ -14,6 +27,7 @@ function getSafeAdminRedirect(raw: string | null): string {
 
 export default function AdminLoginPage() {
   const { user, isAuthenticated, loading, hasRole, hasPermission, adminLogin, logout } = useAuth();
+  const { settings } = useWebsiteSettings();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -36,9 +50,9 @@ export default function AdminLoginPage() {
 
   if (loading) {
     return (
-      <Container size="sm" className="py-16">
+      <div className="flex min-h-screen items-center justify-center bg-oat px-4">
         <LoadingState message="Checking administrator session..." />
-      </Container>
+      </div>
     );
   }
 
@@ -60,39 +74,34 @@ export default function AdminLoginPage() {
     };
 
     return (
-      <div className="bg-oat py-14 sm:py-20">
-        <Container size="sm">
-          <div
-            role="alert"
-            className="mx-auto max-w-md rounded-3xl border border-red-200 bg-white p-6 text-center shadow-sm sm:p-8"
-          >
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
-              <ShieldAlert className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-              Administrator Access Only
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              You are currently signed in as <strong className="text-ink">{user.fullName}</strong> (
-              {user.role}). Customer accounts cannot access the Akshav Healthy Cafe owner portal.
-            </p>
-            <div className="mt-6 flex flex-col gap-3">
-              <Button
-                type="button"
-                variant="primary"
-                loading={switchingAccount}
-                onClick={() => void handleSwitchAccount()}
-              >
-                Sign Out &amp; Sign In as Admin
-              </Button>
-              <Link to="/">
-                <Button type="button" variant="outline" fullWidth>
-                  Return to Storefront
-                </Button>
-              </Link>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-forest-dark px-4 py-12">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-3xl border border-red-200 bg-white p-7 text-center shadow-2xl sm:p-8"
+        >
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-bold text-ink">
+            Administrator Access Only
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            You are currently signed in as <strong className="text-ink">{user.fullName}</strong> (
+            {user.role}). Only provisioned administrator accounts can enter the {settings.cafeName}{" "}
+            Admin Console.
+          </p>
+          <div className="mt-6">
+            <Button
+              type="button"
+              variant="primary"
+              fullWidth
+              loading={switchingAccount}
+              onClick={() => void handleSwitchAccount()}
+            >
+              Sign Out &amp; Sign In as Admin
+            </Button>
           </div>
-        </Container>
+        </div>
       </div>
     );
   }
@@ -132,29 +141,96 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="bg-oat py-12 sm:py-16">
-      <Container size="sm">
-        <div className="mx-auto max-w-md rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex items-center gap-2.5 text-forest">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest text-oat shadow-sm">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-terracotta">
-                Akshav Healthy Cafe
+    <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-12">
+      {/* Left Executive Console Panel */}
+      <div className="flex flex-col justify-between bg-forest-dark px-6 py-10 text-oat sm:px-10 lg:col-span-5 lg:px-12 lg:py-14">
+        <div>
+          <div className="flex items-center gap-3">
+            {settings.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt={settings.cafeName}
+                className="h-11 w-11 rounded-xl border border-white/20 bg-white object-cover"
+              />
+            ) : (
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-terracotta text-white shadow-sm">
+                <Leaf className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="block text-xs font-semibold text-forest">
-                Owner &amp; Admin Portal
+            )}
+            <div>
+              <span className="block font-display text-xl font-semibold tracking-tight text-white">
+                {settings.cafeName}
+              </span>
+              <span className="block text-[11px] font-bold uppercase tracking-widest text-terracotta">
+                Owner &amp; Admin Console
               </span>
             </div>
           </div>
 
-          <h1 className="mt-5 font-display text-3xl font-bold tracking-tight text-ink">
+          <h2 className="mt-10 font-display text-3xl font-semibold leading-tight text-white sm:text-4xl">
+            Dedicated kitchen &amp; operations workspace.
+          </h2>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-oat/75">
+            Sign in to an isolated management console for live order fulfillment, menu curation,
+            pantry stock, subscriptions, and financial reporting.
+          </p>
+
+          <ul className="mt-8 space-y-4 text-sm text-oat/85">
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-terracotta">
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-semibold text-white">Orders, Party Catering &amp; Alerts</p>
+                <p className="text-xs text-oat/65">
+                  Real-time order dispatch, status updates, and subscription delivery schedules.
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-terracotta">
+                <Boxes className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-semibold text-white">Menu, Categories &amp; Inventory</p>
+                <p className="text-xs text-oat/65">
+                  Control dishes, variants, daily stock limits, and pantry ingredients.
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-terracotta">
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-semibold text-white">Expenses, Margins &amp; Analytics</p>
+                <p className="text-xs text-oat/65">
+                  Track daily P&amp;L, customer growth, coupons, and delivery configuration.
+                </p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div className="mt-10 flex items-center gap-2 border-t border-white/10 pt-6 text-xs text-oat/60">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
+          <span>Protected by role-based access control &amp; HTTP-only session tokens.</span>
+        </div>
+      </div>
+
+      {/* Right Sign-In Form Window */}
+      <div className="flex flex-1 items-center justify-center bg-oat px-4 py-12 sm:px-8 lg:col-span-7">
+        <div className="w-full max-w-md rounded-3xl border border-forest/15 bg-white p-7 shadow-sm sm:p-9">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-terracotta">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Authorized Personnel Only
+          </div>
+
+          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
             Admin Sign In
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Sign in with your provisioned owner credentials to manage menu categories and kitchen
-            delivery settings.
+            Enter your provisioned owner or administrator credentials to open the dashboard.
           </p>
 
           {serverError && (
@@ -218,24 +294,16 @@ export default function AdminLoginPage() {
               loading={submitting}
               rightIcon={<ArrowRight className="h-4 w-4" />}
             >
-              Sign In to Admin Dashboard
+              Sign In to Admin Console
             </Button>
           </form>
 
-          <div className="mt-6 space-y-2 border-t border-forest/10 pt-5 text-center text-xs text-ink-muted">
-            <p>
-              Administrator accounts are provisioned securely by the system owner and cannot be
-              created via public registration.
-            </p>
-            <p className="pt-1">
-              Looking to order food?{" "}
-              <Link to="/login" className="font-semibold text-forest hover:text-terracotta">
-                Customer Sign In
-              </Link>
-            </p>
-          </div>
+          <p className="mt-6 border-t border-forest/10 pt-5 text-center text-xs text-ink-muted">
+            Administrator accounts are provisioned securely by the system owner and cannot be
+            created via public registration.
+          </p>
         </div>
-      </Container>
+      </div>
     </div>
   );
 }

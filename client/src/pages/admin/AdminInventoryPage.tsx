@@ -15,7 +15,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import AdminHeader from "../../components/AdminHeader";
 import {
   Button,
   Container,
@@ -387,12 +386,10 @@ export default function AdminInventoryPage() {
   };
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
+    <div className="bg-oat py-6 sm:py-8">
       <Container size="xl">
-        <AdminHeader />
-
         {/* Title & Summary Bar */}
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
               Cloud Kitchen Pantry &amp; Recipe Stock
