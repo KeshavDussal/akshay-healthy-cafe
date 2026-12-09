@@ -272,47 +272,39 @@ async function main() {
     {
       slug: "farmhouse-healthy-pizza",
       categorySlug: "healthy-pizza",
-      name: "Farmhouse Whole-Wheat Pizza",
+      name: "Farmhouse Pizza",
       description:
-        "Zero-maida whole-wheat & ragi crust topped with slow-simmered San Marzano tomato passata, roasted bell peppers, zucchini, sweet corn, and light mozzarella.",
+        "Zero-maida whole-wheat & ragi crust topped with slow-simmered tomato passata, fresh tomatoes, crisp capsicum, red onions, button mushrooms, and light mozzarella. Party order price: ₹199/pizza.",
       ingredients: [
         "Whole-Wheat & Ragi Crust",
         "House Tomato Passata",
-        "Bell Peppers",
-        "Broccoli & Corn",
+        "Fresh Tomatoes",
+        "Capsicum & Red Onions",
+        "Button Mushrooms",
         "Low-Fat Mozzarella",
-        "Fresh Basil",
       ],
       dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
-      basePrice: 329,
-      discountedPrice: 289,
+      imageUrl: "/images/farmhouse-pizza.jpg",
+      basePrice: 219,
+      discountedPrice: null,
       isActive: true,
       isAvailable: true,
-      isTodaysSpecial: false,
+      isTodaysSpecial: true,
       isBestseller: true,
       popularityScore: 92,
       dailyStockLimit: 20,
       prepTimeMins: 22,
       preparationNote:
-        "Stone-baked to order on fermented whole-wheat & ragi dough (zero maida, zero refined oil).",
+        "Stone-baked to order on fermented whole-wheat & ragi dough (zero maida, zero refined oil). Regular price: ₹219 | Party price: ₹199.",
       calories: 460,
       proteinGrams: 19,
       variants: [
         {
-          label: "2 pieces (6-inch Personal)",
+          label: "Regular Pizza",
           price: 219,
-          discountedPrice: 189,
-          isDefault: false,
-          sortOrder: 1,
-        },
-        {
-          label: "4 pieces (9-inch Regular)",
-          price: 329,
-          discountedPrice: 289,
+          discountedPrice: null,
           isDefault: true,
-          sortOrder: 2,
+          sortOrder: 1,
         },
       ],
       addons: [
@@ -324,9 +316,9 @@ async function main() {
     {
       slug: "paneer-onion-healthy-pizza",
       categorySlug: "healthy-pizza",
-      name: "Paneer & Caramelized Onion Pizza",
+      name: "Paneer Onion Pizza",
       description:
-        "High-protein malai paneer cubes tossed in roasted cumin & oregano over our multigrain millet crust with crisp red onions and fresh coriander.",
+        "High-protein malai paneer cubes tossed in roasted spices over our multigrain millet crust with crisp red onions, signature tomato sauce, and mozzarella. Party order price: ₹239/pizza.",
       ingredients: [
         "Multigrain Millet Crust",
         "Fresh Malai Paneer",
@@ -335,10 +327,9 @@ async function main() {
         "Oregano & Chili Flakes",
       ],
       dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619130/akshav-cafe/products/bowl-fresh.jpg",
-      basePrice: 349,
-      discountedPrice: 299,
+      imageUrl: "/images/paneer-onion-pizza.jpg",
+      basePrice: 259,
+      discountedPrice: null,
       isActive: true,
       isAvailable: true,
       isTodaysSpecial: true,
@@ -347,23 +338,16 @@ async function main() {
       dailyStockLimit: 18,
       prepTimeMins: 22,
       preparationNote:
-        "High-protein malai paneer is pan-seared fresh with cold-pressed mustard oil before baking.",
+        "High-protein malai paneer is pan-seared fresh before baking. Regular price: ₹259 | Party price: ₹239.",
       calories: 510,
       proteinGrams: 26,
       variants: [
         {
-          label: "2 pieces (6-inch Personal)",
-          price: 239,
-          discountedPrice: 199,
-          isDefault: false,
-          sortOrder: 1,
-        },
-        {
-          label: "4 pieces (9-inch Regular)",
-          price: 349,
-          discountedPrice: 299,
+          label: "Regular Pizza",
+          price: 259,
+          discountedPrice: null,
           isDefault: true,
-          sortOrder: 2,
+          sortOrder: 1,
         },
       ],
       addons: [
@@ -425,39 +409,37 @@ async function main() {
     {
       slug: "banana-peanut-butter-dryfruit-shake",
       categorySlug: "healthy-shakes",
-      name: "Banana Peanut Butter Dryfruit Shake",
+      name: "Banana Smoothie",
       description:
-        "Velvety pre/post-workout shake blended with ripe Elaichi bananas, house-ground unsweetened peanut butter, soaked almonds, walnuts, and Medjool dates.",
+        "Freshly prepared homemade banana smoothie made with fresh banana, creamy peanut butter, almonds & cashews, dates, and fresh milk.",
       ingredients: [
-        "Ripe Banana",
-        "Unsweetened Peanut Butter",
-        "Soaked Almonds & Walnuts",
-        "Medjool Dates",
-        "A2 Milk / Almond Milk",
-        "Roasted Chia Seeds",
+        "Fresh Banana",
+        "Peanut Butter",
+        "Almonds & Cashews",
+        "Dates",
+        "Fresh Milk",
       ],
       dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619133/akshav-cafe/products/shake-banana.jpg",
-      basePrice: 199,
-      discountedPrice: 179,
+      imageUrl: "/images/banana-smoothie.jpg",
+      basePrice: 69,
+      discountedPrice: null,
       isActive: true,
       isAvailable: true,
-      isTodaysSpecial: true,
+      isTodaysSpecial: false,
       isBestseller: true,
       popularityScore: 95,
       dailyStockLimit: 30,
       prepTimeMins: 8,
       preparationNote:
-        "Blended chilled without ice dilution, refined sugar, or thickeners — naturally sweetened with Medjool dates.",
-      calories: 380,
-      proteinGrams: 18,
+        "Freshly prepared | Homemade goodness — naturally sweetened with dates, no refined sugar. Monthly daily subscriptions also available (₹59/day Half Glass, ₹99/day Full Glass).",
+      calories: 320,
+      proteinGrams: 14,
       variants: [
-        { label: "300ml Regular", price: 199, discountedPrice: 179, isDefault: true, sortOrder: 1 },
+        { label: "Half Glass (150 ml)", price: 69, discountedPrice: null, isDefault: true, sortOrder: 1 },
         {
-          label: "450ml Protein Large",
-          price: 269,
-          discountedPrice: 239,
+          label: "Full Glass (300 ml)",
+          price: 119,
+          discountedPrice: null,
           isDefault: false,
           sortOrder: 2,
         },
@@ -466,6 +448,97 @@ async function main() {
         { name: "Switch to Almond Milk (Dairy-Free)", price: 40, dietType: DietType.VEG },
         { name: "1 Scoop Unflavored Whey Protein", price: 75, dietType: DietType.VEG },
         { name: "Extra Roasted Dryfruit Garnish", price: 45, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "cheese-chilly-toast-brown-bread",
+      categorySlug: "healthy-breakfast",
+      name: "Cheese Chilly Toast with Brown Bread",
+      description:
+        "Spicy, gooey cheese, and chopped chilies on toasted brown bread.",
+      ingredients: [
+        "Brown Bread",
+        "Gooey Cheese",
+        "Chopped Green Chilies",
+        "Fresh Coriander",
+        "Herbs & Spices",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/cheese-chilly-toast.jpg",
+      basePrice: 80,
+      discountedPrice: null,
+      isActive: true,
+      isAvailable: true,
+      isTodaysSpecial: true,
+      isBestseller: true,
+      popularityScore: 91,
+      dailyStockLimit: 25,
+      prepTimeMins: 12,
+      preparationNote:
+        "Toasted brown bread topped fresh to order with melted cheese, chopped chilies, and fresh coriander.",
+      calories: 290,
+      proteinGrams: 12,
+      variants: [
+        {
+          label: "2pc Single Serving",
+          price: 80,
+          discountedPrice: null,
+          isDefault: true,
+          sortOrder: 1,
+        },
+        {
+          label: "4pc Serving",
+          price: 160,
+          discountedPrice: null,
+          isDefault: false,
+          sortOrder: 2,
+        },
+      ],
+      addons: [
+        { name: "Extra Melted Cheese", price: 30, dietType: DietType.VEG },
+        { name: "Extra Chopped Chilies & Coriander", price: 15, dietType: DietType.VEG },
+      ],
+    },
+    {
+      slug: "classic-masala-sweet-corn",
+      categorySlug: "healthy-snacks",
+      name: "Classic Masala Sweet Corn",
+      description:
+        "A perfect blend of sweet corn, spiced to perfection with our signature masala mix, onions, fresh coriander, and a hint of lime.",
+      ingredients: [
+        "Sweet Corn",
+        "Signature Masala Mix",
+        "Onions",
+        "Fresh Coriander",
+        "Fresh Lime",
+      ],
+      dietType: DietType.VEG,
+      imageUrl: "/images/masala-sweet-corn.jpg",
+      basePrice: 60,
+      discountedPrice: null,
+      isActive: true,
+      isAvailable: true,
+      isTodaysSpecial: false,
+      isBestseller: true,
+      popularityScore: 88,
+      dailyStockLimit: 35,
+      prepTimeMins: 10,
+      preparationNote:
+        "Steamed sweet corn kernels tossed warm to order with signature masala, onions, fresh coriander, and lime.",
+      calories: 190,
+      proteinGrams: 5,
+      variants: [
+        {
+          label: "Full Serving",
+          price: 60,
+          discountedPrice: null,
+          isDefault: true,
+          sortOrder: 1,
+        },
+      ],
+      addons: [
+        { name: "Extra Fresh Lime & Coriander", price: 10, dietType: DietType.VEG },
+        { name: "Extra Butter / A2 Ghee Toss", price: 15, dietType: DietType.VEG },
       ],
     },
     {
@@ -584,11 +657,41 @@ async function main() {
         },
       });
 
+      const desiredLabels = new Set(item.variants.map((v) => v.label));
+      const existingVariants = await prisma.productVariant.findMany({
+        where: { productId: existing.id },
+        include: { _count: { select: { cartItems: true } } },
+      });
+
+      for (const oldVariant of existingVariants) {
+        if (!desiredLabels.has(oldVariant.label)) {
+          if (oldVariant._count.cartItems === 0) {
+            await prisma.productVariant.delete({ where: { id: oldVariant.id } });
+          } else {
+            await prisma.productVariant.update({
+              where: { id: oldVariant.id },
+              data: { isAvailable: false, isDefault: false },
+            });
+          }
+        }
+      }
+
       for (const variant of item.variants) {
         const existingVariant = await prisma.productVariant.findFirst({
           where: { productId: existing.id, label: variant.label },
         });
-        if (!existingVariant) {
+        if (existingVariant) {
+          await prisma.productVariant.update({
+            where: { id: existingVariant.id },
+            data: {
+              price: variant.price,
+              discountedPrice: variant.discountedPrice,
+              isDefault: variant.isDefault,
+              isAvailable: true,
+              sortOrder: variant.sortOrder,
+            },
+          });
+        } else {
           await prisma.productVariant.create({
             data: {
               productId: existing.id,
@@ -942,16 +1045,76 @@ async function main() {
       sortOrder: 3,
       isActive: true,
     },
+    {
+      name: "Banana Smoothie Monthly Plan — Half Glass (150 ml)",
+      slug: "banana-smoothie-monthly-half-glass",
+      type: SubscriptionType.WEEKLY_BREAKFAST,
+      badgeText: "₹59 / Day · Save ₹300",
+      description:
+        "Daily 150 ml Half Glass of freshly prepared Banana Smoothie made with fresh banana, peanut butter, almonds & cashews, dates, and fresh milk (₹59/day × 30 days).",
+      price: 1770,
+      compareAtPrice: 2070,
+      durationDays: 30,
+      deliveriesPerCycle: 30,
+      includedItems: [
+        "150 ml Half Glass Banana Smoothie daily (30 servings/month)",
+        "Fresh Banana, Peanut Butter & Fresh Milk",
+        "Almonds, Cashews & Medjool Dates",
+        "Freshly Prepared | Homemade Goodness",
+      ],
+      defaultDeliveryDays: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+      defaultDeliverySlot: "MORNING_08_10",
+      imageUrl: "/images/banana-smoothie.jpg",
+      sortOrder: 4,
+      isActive: true,
+    },
+    {
+      name: "Banana Smoothie Monthly Plan — Full Glass (300 ml)",
+      slug: "banana-smoothie-monthly-full-glass",
+      type: SubscriptionType.WEEKLY_BREAKFAST,
+      badgeText: "₹99 / Day · Save ₹600",
+      description:
+        "Daily 300 ml Full Glass of freshly prepared Banana Smoothie made with fresh banana, peanut butter, almonds & cashews, dates, and fresh milk (₹99/day × 30 days).",
+      price: 2970,
+      compareAtPrice: 3570,
+      durationDays: 30,
+      deliveriesPerCycle: 30,
+      includedItems: [
+        "300 ml Full Glass Banana Smoothie daily (30 servings/month)",
+        "Fresh Banana, Peanut Butter & Fresh Milk",
+        "Almonds, Cashews & Medjool Dates",
+        "Freshly Prepared | Homemade Goodness",
+      ],
+      defaultDeliveryDays: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+      defaultDeliverySlot: "MORNING_08_10",
+      imageUrl: "/images/banana-smoothie.jpg",
+      sortOrder: 5,
+      isActive: true,
+    },
   ];
 
   for (const pkg of initialSubscriptionPackages) {
     const existingPkg = await prisma.subscriptionPackage.findUnique({ where: { slug: pkg.slug } });
     if (!existingPkg) {
       await prisma.subscriptionPackage.create({ data: pkg });
-    } else if (existingPkg.defaultDeliverySlot === "EVENING_04_06") {
+    } else {
       await prisma.subscriptionPackage.update({
         where: { id: existingPkg.id },
-        data: { defaultDeliverySlot: pkg.defaultDeliverySlot },
+        data: {
+          name: pkg.name,
+          badgeText: pkg.badgeText,
+          description: pkg.description,
+          price: pkg.price,
+          compareAtPrice: pkg.compareAtPrice,
+          durationDays: pkg.durationDays,
+          deliveriesPerCycle: pkg.deliveriesPerCycle,
+          includedItems: pkg.includedItems,
+          defaultDeliveryDays: pkg.defaultDeliveryDays,
+          defaultDeliverySlot: pkg.defaultDeliverySlot,
+          imageUrl: pkg.imageUrl,
+          sortOrder: pkg.sortOrder,
+          isActive: pkg.isActive,
+        },
       });
     }
   }
@@ -1079,6 +1242,22 @@ async function main() {
       deliveryAllocation: 10,
       otherCost: 4,
       notes: "50g pouch slow-toasted coconut mix",
+    },
+    "cheese-chilly-toast-brown-bread": {
+      ingredientCost: 34,
+      packagingCost: 10,
+      preparationCost: 8,
+      deliveryAllocation: 10,
+      otherCost: 4,
+      notes: "2pc single serving brown bread cheese chilly toast",
+    },
+    "classic-masala-sweet-corn": {
+      ingredientCost: 22,
+      packagingCost: 8,
+      preparationCost: 6,
+      deliveryAllocation: 8,
+      otherCost: 3,
+      notes: "Full serving spiced masala sweet corn bowl",
     },
   };
 

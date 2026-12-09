@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { isAddressEligibleForDelivery, normalizeDeliveryConfig } from "../lib/deliverySettings.js";
 import {
+  applyPartyCatalogPricing,
   calculateIndicativePartyPricing,
   generatePartyRequestNumber,
   MAX_PARTY_ADVANCE_DAYS,
@@ -103,7 +104,7 @@ router.get(
     const deliveryConfig = normalizeDeliveryConfig(configRecord);
 
     res.json({
-      products,
+      products: applyPartyCatalogPricing(products),
       deliveryConfig: {
         isDeliveryEnabled: deliveryConfig.isDeliveryEnabled,
         isPickupEnabled: deliveryConfig.isPickupEnabled,

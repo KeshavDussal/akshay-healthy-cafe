@@ -115,6 +115,30 @@ export interface ResolvedPartyItem {
   indicativeLineTotal: number;
 }
 
+export const PARTY_PIZZA_RATE_BY_SLUG: Record<string, { regularPrice: number; partyPrice: number }> = {
+  "farmhouse-healthy-pizza": { regularPrice: 219, partyPrice: 199 },
+  "paneer-onion-healthy-pizza": { regularPrice: 259, partyPrice: 239 },
+};
+
+export function applyPartyCatalogPricing<T extends CatalogProductForParty>(products: T[]): T[] {
+  return products.map((product) => {
+    const rule = PARTY_PIZZA_RATE_BY_SLUG[product.slug];
+    if (!rule || product.basePrice !== rule.regularPrice || product.discountedPrice !== null) {
+      return product;
+    }
+
+    return {
+      ...product,
+      discountedPrice: rule.partyPrice,
+      variants: product.variants.map((variant) =>
+        variant.price === rule.regularPrice && variant.discountedPrice === null
+          ? { ...variant, discountedPrice: rule.partyPrice }
+          : variant
+      ),
+    };
+  });
+}
+
 export function calculateIndicativePartyPricing(params: {
   requestedItems: RequestedPartyItemInput[];
   products: CatalogProductForParty[];
@@ -125,7 +149,8 @@ export function calculateIndicativePartyPricing(params: {
   indicativeTotal: number;
   perGuestEstimate: number;
 } {
-  const { requestedItems, products, guestCount } = params;
+  const { requestedItems, guestCount } = params;
+  const products = applyPartyCatalogPricing(params.products);
   const productMap = new Map(products.map((p) => [p.id, p]));
 
   const resolved: ResolvedPartyItem[] = [];
