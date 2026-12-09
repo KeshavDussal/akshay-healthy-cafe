@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import AdminHeader from "../../components/AdminHeader";
 import AdminProductPreview from "../../components/AdminProductPreview";
 import DietBadge from "../../components/DietBadge";
 import {
@@ -545,12 +544,10 @@ export default function AdminProductsPage() {
     categories.find((c) => c.id === form.categoryId)?.name ?? "Healthy Dish";
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
+    <div className="bg-oat py-6 sm:py-8">
       <Container size="xl">
-        <AdminHeader />
-
         {/* Page Title & Create Button */}
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-forest/10 pb-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
               Menu &amp; Catalogue Operations

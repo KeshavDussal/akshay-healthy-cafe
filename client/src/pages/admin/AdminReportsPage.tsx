@@ -15,7 +15,6 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AdminHeader from "../../components/AdminHeader";
 import { Container, EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { buildAdminReportExportUrl, fetchAdminReports } from "../../lib/adminReportsApi";
 import type {
@@ -118,12 +117,10 @@ export default function AdminReportsPage() {
   );
 
   return (
-    <div className="bg-oat py-8 sm:py-10">
-      <Container size="lg">
-        <AdminHeader />
-
+    <div className="bg-oat py-6 sm:py-8">
+      <Container size="xl">
         {/* Title Row */}
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">
               Business Reports &amp; Analytics

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import AdminHeader from "../../components/AdminHeader";
 import DietBadge from "../../components/DietBadge";
 import {
   Button,
@@ -182,11 +181,9 @@ export default function AdminPartyOrdersPage() {
   };
 
   return (
-    <div className="bg-oat py-8 sm:py-10">
-      <Container size="lg">
-        <AdminHeader />
-
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+    <div className="bg-oat py-6 sm:py-8">
+      <Container size="xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">
               Party &amp; Bulk Order Inquiries

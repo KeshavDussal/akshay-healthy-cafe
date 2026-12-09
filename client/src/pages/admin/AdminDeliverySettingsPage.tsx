@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import AdminHeader from "../../components/AdminHeader";
 import { Button, Container, ErrorState, Input, LoadingState, Textarea } from "../../components/ui";
 import { useToast } from "../../hooks/useToast";
 import {
@@ -271,12 +270,10 @@ export default function AdminDeliverySettingsPage() {
   }
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
-      <Container size="lg">
-        <AdminHeader />
-
+    <div className="bg-oat py-6 sm:py-8">
+      <Container size="xl">
         {/* Header */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-6">
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">
               Delivery &amp; Kitchen Settings

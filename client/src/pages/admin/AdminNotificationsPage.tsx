@@ -11,8 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ADMIN_NOTIFICATIONS_EVENT } from "../../components/AdminHeader";
-import AdminHeader from "../../components/AdminHeader";
+import { ADMIN_NOTIFICATIONS_EVENT } from "../../components/AdminLayout";
 import { Button, Container, EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { useToast } from "../../hooks/useToast";
 import {
@@ -107,11 +106,9 @@ export default function AdminNotificationsPage() {
   };
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
+    <div className="bg-oat py-6 sm:py-8">
       <Container size="xl">
-        <AdminHeader />
-
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
               <Bell className="h-6 w-6 text-terracotta" aria-hidden="true" />

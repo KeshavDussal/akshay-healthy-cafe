@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import AdminHeader from "../../components/AdminHeader";
 import AdminSalesCharts from "../../components/AdminSalesCharts";
 import DietBadge from "../../components/DietBadge";
 import { Button, Container, ErrorState, Input, Skeleton } from "../../components/ui";
@@ -159,12 +158,10 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
+    <div className="bg-oat py-6 sm:py-8">
       <Container size="xl">
-        <AdminHeader />
-
         {/* Date Filter Toolbar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-forest/15 bg-white p-4 shadow-sm sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-forest/15 bg-white p-4 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Date range">
             {PRESET_TABS.map((tab) => {
               const active = preset === tab.value;

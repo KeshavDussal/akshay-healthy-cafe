@@ -87,10 +87,16 @@ export function ProtectedRoute({
             Your current role ({user.role}) does not have permission to access this area.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/">
-              <Button variant="outline">Return Home</Button>
-            </Link>
-            {allowedRoles?.includes("ADMIN") && (
+            {hasRole("ADMIN") ? (
+              <Link to="/admin">
+                <Button variant="outline">Back to Admin Dashboard</Button>
+              </Link>
+            ) : (
+              <Link to="/">
+                <Button variant="outline">Return Home</Button>
+              </Link>
+            )}
+            {allowedRoles?.includes("ADMIN") && !hasRole("ADMIN") && (
               <Link to="/admin/login">
                 <Button variant="primary">Admin Sign In</Button>
               </Link>

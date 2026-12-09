@@ -12,7 +12,6 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import AdminHeader from "../../components/AdminHeader";
 import {
   Button,
   Container,
@@ -151,11 +150,9 @@ export default function AdminLoyaltyPage() {
     data?.referrals.filter((r) => referralFilter === "ALL" || r.status === referralFilter) ?? [];
 
   return (
-    <div className="bg-oat py-10 sm:py-14">
+    <div className="bg-oat py-6 sm:py-8">
       <Container size="xl">
-        <AdminHeader />
-
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
               <Award className="h-6 w-6 text-terracotta" aria-hidden="true" />
