@@ -103,6 +103,21 @@ export default function Footer() {
                 Meal Subscriptions
               </Link>
             </li>
+            <li>
+              <Link to="/party-orders" className="hover:text-white">
+                Party &amp; Bulk Orders
+              </Link>
+            </li>
+            <li>
+              <Link to="/about" className="hover:text-white">
+                About Us
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="hover:text-white">
+                Contact Us
+              </Link>
+            </li>
           </ul>
         </div>
 

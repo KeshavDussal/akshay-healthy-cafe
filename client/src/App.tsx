@@ -8,6 +8,7 @@ import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
 import { CartProvider } from "./contexts/CartProvider";
 import { WebsiteSettingsProvider } from "./contexts/WebsiteSettingsProvider";
+import AboutPage from "./pages/AboutPage";
 import AccountPage from "./pages/AccountPage";
 import AddressesPage from "./pages/AddressesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
@@ -34,6 +35,7 @@ import CartPage from "./pages/CartPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
+import ContactPage from "./pages/ContactPage";
 import HomePage from "./pages/HomePage";
 import LoyaltyPage from "./pages/LoyaltyPage";
 import MenuPage from "./pages/MenuPage";
@@ -213,6 +215,8 @@ export default function App() {
                 {/* Customer Storefront & Account Routes */}
                 <Route element={<StorefrontLayout />}>
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/menu" element={<MenuPage />} />
                   <Route path="/subscriptions" element={<SubscriptionsPage />} />
