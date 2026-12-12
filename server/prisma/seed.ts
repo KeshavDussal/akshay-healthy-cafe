@@ -185,9 +185,8 @@ async function main() {
     {
       name: "Healthy Breakfast",
       slug: "healthy-breakfast",
-      description: "Cold-pressed olive oil sourdough toasts and morning protein bowls.",
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
+      description: "Toasted brown-bread specialties, avocado sourdough, and morning bowls.",
+      imageUrl: "/images/cheese-chilly-toast.jpg",
       sortOrder: 1,
     },
     {
@@ -195,24 +194,21 @@ async function main() {
       slug: "healthy-pizza",
       description:
         "Stone-baked multigrain & millet sourdough crusts topped with fresh farm produce.",
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
+      imageUrl: "/images/farmhouse-pizza.jpg",
       sortOrder: 2,
     },
     {
       name: "Healthy Shakes",
       slug: "healthy-shakes",
-      description: "Thick, naturally sweetened smoothies blended with roasted nuts and seeds.",
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619134/akshav-cafe/products/shake-berry.jpg",
+      description: "Thick, naturally sweetened smoothies blended with roasted nuts and dates.",
+      imageUrl: "/images/banana-smoothie.jpg",
       sortOrder: 3,
     },
     {
       name: "Healthy Snacks",
       slug: "healthy-snacks",
-      description: "Small-batch A2 ghee-roasted makhana and crunchy chana-coconut bites.",
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
+      description: "Classic masala sweet corn, A2 ghee-roasted makhana, and chana-coconut bites.",
+      imageUrl: "/images/masala-sweet-corn.jpg",
       sortOrder: 4,
     },
   ];
@@ -994,7 +990,7 @@ async function main() {
       ],
       defaultDeliveryDays: ["MON", "WED", "FRI"],
       defaultDeliverySlot: "EVENING_16_18",
-      imageUrl: "/images/cat-healthy-snacks.jpg",
+      imageUrl: "/images/masala-sweet-corn.jpg",
       sortOrder: 1,
       isActive: true,
     },
@@ -1017,7 +1013,7 @@ async function main() {
       ],
       defaultDeliveryDays: ["MON", "WED", "FRI"],
       defaultDeliverySlot: "EVENING_16_18",
-      imageUrl: "/images/cat-healthy-snacks.jpg",
+      imageUrl: "/images/masala-sweet-corn.jpg",
       sortOrder: 2,
       isActive: true,
     },
@@ -1040,7 +1036,7 @@ async function main() {
       ],
       defaultDeliveryDays: ["MON", "TUE", "WED", "THU", "FRI"],
       defaultDeliverySlot: "MORNING_08_10",
-      imageUrl: "/images/cat-healthy-breakfast.jpg",
+      imageUrl: "/images/cheese-chilly-toast.jpg",
       sortOrder: 3,
       isActive: true,
     },
