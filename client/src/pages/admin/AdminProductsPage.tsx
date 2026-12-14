@@ -53,6 +53,10 @@ import type { AdminCategory, DietType } from "../../types/storefront";
 
 const PRESET_IMAGES = [
   {
+    label: "Avocado Toast",
+    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
+  },
+  {
     label: "Breakfast",
     url: "/images/cheese-chilly-toast.jpg",
   },

@@ -70,6 +70,24 @@ export default function HomePage() {
     "MG Road",
   ];
 
+  const avocadoProduct =
+    data?.todaysSpecials.find((p) => p.slug === "avocado-toast") ??
+    data?.bestsellers.find((p) => p.slug === "avocado-toast") ??
+    null;
+  const heroImageUrl =
+    avocadoProduct?.imageUrl ||
+    "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg";
+  const heroDefaultVariant =
+    avocadoProduct?.variants.find((v) => v.isDefault && v.isAvailable) ??
+    avocadoProduct?.variants[0] ??
+    null;
+  const heroPrice =
+    heroDefaultVariant?.discountedPrice ??
+    heroDefaultVariant?.price ??
+    avocadoProduct?.discountedPrice ??
+    avocadoProduct?.basePrice ??
+    219;
+
   return (
     <div>
       {/* Hero Section */}
@@ -122,22 +140,27 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-oat/15 shadow-2xl">
+            <Link
+              to="/products/avocado-toast"
+              className="group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-oat/15 shadow-2xl"
+            >
               <img
-                src="https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg"
-                alt="Freshly smashed avocado toast prepared at Akshav Healthy Cafe"
-                className="h-full w-full object-cover"
+                src={heroImageUrl}
+                alt={avocadoProduct?.name ?? "Freshly smashed avocado toast prepared at Akshav Healthy Cafe"}
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
               <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-oat/95 p-4 text-ink shadow-lg backdrop-blur sm:max-w-xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-terracotta">
-                  Morning Kitchen Highlight
+                  Signature Special Recipe
                 </span>
                 <p className="mt-0.5 font-display text-lg font-semibold">
-                  Smashed Avocado Multigrain Toast
+                  {avocadoProduct?.name ?? "Smashed Avocado Multigrain Toast"}
                 </p>
-                <p className="text-xs text-ink-muted">Starting at ₹219 · 2 pieces</p>
+                <p className="text-xs text-ink-muted">
+                  Starting at ₹{heroPrice} · {heroDefaultVariant?.label ?? "2 pieces"}
+                </p>
               </div>
-            </div>
+            </Link>
           </div>
         </Container>
       </section>
