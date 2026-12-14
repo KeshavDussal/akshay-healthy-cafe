@@ -198,9 +198,7 @@ export default function ContactPage() {
                 <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
                   Quick Message
                 </span>
-                <h2 className="mt-1 font-display text-2xl font-bold text-ink">
-                  Send us a note
-                </h2>
+                <h2 className="mt-1 font-display text-2xl font-bold text-ink">Send us a note</h2>
                 <p className="mt-1 text-sm text-ink-muted">
                   Share what you need—your message prepares an instant WhatsApp &amp; email-ready
                   summary for our kitchen team.

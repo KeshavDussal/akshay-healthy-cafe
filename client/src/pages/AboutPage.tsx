@@ -59,12 +59,15 @@ export default function AboutPage() {
             </h1>
             <p className="mt-4 text-base leading-relaxed text-oat/85 sm:text-lg">
               {settings.cafeName} started with a simple mission: clean, nutritious eating should
-              never require compromise on hygiene, taste, or your monthly budget.{" "}
-              {settings.tagline}
+              never require compromise on hygiene, taste, or your monthly budget. {settings.tagline}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/menu">
-                <Button variant="secondary" size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
                   Explore Fresh Menu
                 </Button>
               </Link>
@@ -184,7 +187,8 @@ export default function AboutPage() {
                 Party &amp; Team Catering
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Special bulk rates for 10–50 guests—wholesome spreads for offices &amp; celebrations.
+                Special bulk rates for 10–50 guests—wholesome spreads for offices &amp;
+                celebrations.
               </p>
             </Link>
 
