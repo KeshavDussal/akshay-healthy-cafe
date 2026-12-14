@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  CloudUpload,
   Edit3,
   Eye,
   EyeOff,
@@ -8,7 +9,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import {
   Button,
   ConfirmDialog,
@@ -22,6 +23,7 @@ import {
 } from "../../components/ui";
 import { useFormValidation, validators } from "../../hooks/useFormValidation";
 import { useToast } from "../../hooks/useToast";
+import { uploadProductImageToCloudinary } from "../../lib/adminProductsApi";
 import {
   createCategory,
   deleteCategory,
@@ -35,23 +37,31 @@ import type { AdminCategory } from "../../types/storefront";
 const PRESET_IMAGES = [
   {
     label: "Breakfast",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
+    url: "/images/cheese-chilly-toast.jpg",
   },
   {
     label: "Pizza",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
+    url: "/images/farmhouse-pizza.jpg",
   },
   {
     label: "Shakes",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619134/akshav-cafe/products/shake-berry.jpg",
+    url: "/images/banana-smoothie.jpg",
   },
   {
     label: "Snacks",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
+    url: "/images/masala-sweet-corn.jpg",
   },
   {
-    label: "Bowl",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619130/akshav-cafe/products/bowl-fresh.jpg",
+    label: "Fruit Salad",
+    url: "/images/cat-fruit-salad.jpg",
+  },
+  {
+    label: "Salad",
+    url: "/images/cat-salad.jpg",
+  },
+  {
+    label: "Chips",
+    url: "/images/cat-chips.jpg",
   },
 ];
 
@@ -83,6 +93,7 @@ export default function AdminCategoriesPage() {
   const [editingCategory, setEditingCategory] = useState<AdminCategory | null>(null);
   const [isActiveField, setIsActiveField] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminCategory | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -228,6 +239,40 @@ export default function AdminCategoriesPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not reorder categories.");
       loadCategories();
+    }
+  };
+
+  const handleImageFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Please select a JPEG, PNG, or WebP image file.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image file must be 5 MB or smaller.");
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const dataUri = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(new Error("Could not read selected image file."));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await uploadProductImageToCloudinary(dataUri);
+      form.setFieldValue("imageUrl", res.imageUrl);
+      toast.success("Category image uploaded.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -484,18 +529,32 @@ export default function AdminCategoriesPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-ink-muted">Quick studio image:</span>
-            {PRESET_IMAGES.map((img) => (
-              <button
-                key={img.url}
-                type="button"
-                onClick={() => form.setFieldValue("imageUrl", img.url)}
-                className="rounded-lg border border-forest/15 bg-white px-2.5 py-1 text-xs font-medium text-forest hover:border-forest"
-              >
-                {img.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-ink-muted">Quick category image:</span>
+              {PRESET_IMAGES.map((img) => (
+                <button
+                  key={img.url}
+                  type="button"
+                  onClick={() => form.setFieldValue("imageUrl", img.url)}
+                  className="rounded-lg border border-forest/15 bg-white px-2.5 py-1 text-xs font-medium text-forest hover:border-forest"
+                >
+                  {img.label}
+                </button>
+              ))}
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-forest bg-forest px-3 py-1.5 text-xs font-semibold text-oat transition hover:bg-forest-dark">
+              <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
+              {uploadingImage ? "Uploading..." : "Upload Image"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploadingImage}
+                onChange={(e) => void handleImageFileSelect(e)}
+                className="sr-only"
+              />
+            </label>
           </div>
 
           {form.values.imageUrl.trim() && (

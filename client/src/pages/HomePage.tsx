@@ -323,7 +323,7 @@ export default function HomePage() {
                     Browse by Category
                   </p>
                   <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
-                    Crafted across four kitchen stations
+                    Crafted across our kitchen stations
                   </h2>
                 </div>
                 <Link

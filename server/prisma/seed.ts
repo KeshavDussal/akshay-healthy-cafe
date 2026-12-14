@@ -211,6 +211,27 @@ async function main() {
       imageUrl: "/images/masala-sweet-corn.jpg",
       sortOrder: 4,
     },
+    {
+      name: "Fruit Salad",
+      slug: "fruit-salad",
+      description: "Fresh seasonal cut fruits tossed with mint, lime, and roasted seeds.",
+      imageUrl: "/images/cat-fruit-salad.jpg",
+      sortOrder: 5,
+    },
+    {
+      name: "Salad",
+      slug: "salad",
+      description: "Crisp farm-fresh greens, protein-rich toppings, and cold-pressed dressings.",
+      imageUrl: "/images/cat-salad.jpg",
+      sortOrder: 6,
+    },
+    {
+      name: "Chips",
+      slug: "chips",
+      description: "Small-batch baked & air-fried wholesome chips made with zero palm oil.",
+      imageUrl: "/images/cat-chips.jpg",
+      sortOrder: 7,
+    },
   ];
 
   const categoryMap = new Map<string, string>();

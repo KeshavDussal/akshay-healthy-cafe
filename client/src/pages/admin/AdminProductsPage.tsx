@@ -54,23 +54,35 @@ import type { AdminCategory, DietType } from "../../types/storefront";
 const PRESET_IMAGES = [
   {
     label: "Breakfast",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
+    url: "/images/cheese-chilly-toast.jpg",
   },
   {
     label: "Pizza",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619132/akshav-cafe/products/pizza-classic.jpg",
+    url: "/images/farmhouse-pizza.jpg",
   },
   {
-    label: "Shakes",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619134/akshav-cafe/products/shake-berry.jpg",
+    label: "Paneer Pizza",
+    url: "/images/paneer-onion-pizza.jpg",
+  },
+  {
+    label: "Smoothie",
+    url: "/images/banana-smoothie.jpg",
   },
   {
     label: "Snacks",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
+    url: "/images/masala-sweet-corn.jpg",
   },
   {
-    label: "Bowl",
-    url: "https://res.cloudinary.com/ieexmllk/image/upload/v1796619130/akshav-cafe/products/bowl-fresh.jpg",
+    label: "Fruit Salad",
+    url: "/images/cat-fruit-salad.jpg",
+  },
+  {
+    label: "Salad",
+    url: "/images/cat-salad.jpg",
+  },
+  {
+    label: "Chips",
+    url: "/images/cat-chips.jpg",
   },
 ];
 
