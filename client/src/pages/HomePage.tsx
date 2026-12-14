@@ -71,8 +71,12 @@ export default function HomePage() {
   ];
 
   const avocadoProduct =
-    data?.todaysSpecials.find((p) => p.slug === "avocado-toast") ??
-    data?.bestsellers.find((p) => p.slug === "avocado-toast") ??
+    data?.todaysSpecials.find(
+      (p) => p.slug === "avocado-toast" || p.name.toLowerCase().includes("avocado")
+    ) ??
+    data?.bestsellers.find(
+      (p) => p.slug === "avocado-toast" || p.name.toLowerCase().includes("avocado")
+    ) ??
     null;
   const heroImageUrl =
     avocadoProduct?.imageUrl ||
@@ -141,7 +145,7 @@ export default function HomePage() {
 
           <div className="lg:col-span-6">
             <Link
-              to="/products/avocado-toast"
+              to={avocadoProduct ? `/products/${avocadoProduct.slug}` : "/menu"}
               className="group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-oat/15 shadow-2xl"
             >
               <img

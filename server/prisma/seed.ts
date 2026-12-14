@@ -247,46 +247,6 @@ async function main() {
   // 5. Products, Variants & Add-ons
   const productsData = [
     {
-      slug: "avocado-toast",
-      categorySlug: "healthy-breakfast",
-      name: "Smashed Avocado Multigrain Toast",
-      description:
-        "Creamy Hass avocado whipped with cold-pressed lemon juice, toasted pumpkin seeds, and house chili oil over artisan multigrain sourdough.",
-      ingredients: [
-        "Hass Avocado",
-        "Multigrain Sourdough",
-        "Extra Virgin Olive Oil",
-        "Pumpkin Seeds",
-        "Microgreens",
-        "Himalayan Pink Salt",
-      ],
-      dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg",
-      basePrice: 249,
-      discountedPrice: 219,
-      isActive: true,
-      isAvailable: true,
-      isTodaysSpecial: true,
-      isBestseller: true,
-      popularityScore: 98,
-      dailyStockLimit: 25,
-      prepTimeMins: 12,
-      preparationNote:
-        "Sourdough is hearth-toasted fresh to order; avocado mash is hand-whipped per batch with cold-pressed lemon.",
-      calories: 320,
-      proteinGrams: 11,
-      variants: [
-        { label: "2 pieces", price: 249, discountedPrice: 219, isDefault: true, sortOrder: 1 },
-        { label: "4 pieces", price: 449, discountedPrice: 399, isDefault: false, sortOrder: 2 },
-      ],
-      addons: [
-        { name: "Organic Poached Egg", price: 45, dietType: DietType.NON_VEG },
-        { name: "Extra Feta & Cherry Tomatoes", price: 55, dietType: DietType.VEG },
-        { name: "Roasted Chia & Flax Topping", price: 25, dietType: DietType.VEG },
-      ],
-    },
-    {
       slug: "farmhouse-healthy-pizza",
       categorySlug: "healthy-pizza",
       name: "Farmhouse Pizza",
@@ -555,90 +515,6 @@ async function main() {
       addons: [
         { name: "Extra Fresh Lime & Coriander", price: 10, dietType: DietType.VEG },
         { name: "Extra Butter / A2 Ghee Toss", price: 15, dietType: DietType.VEG },
-      ],
-    },
-    {
-      slug: "ghee-roasted-makhana",
-      categorySlug: "healthy-snacks",
-      name: "A2 Ghee Roasted Makhana",
-      description:
-        "Hand-picked Mithila fox nuts slow-roasted in pure Bilona A2 cow ghee with cracked Tellicherry black pepper and Himalayan pink salt. Light, crisp, and zero palm oil.",
-      ingredients: [
-        "Organic Phool Makhana",
-        "Bilona A2 Cow Ghee",
-        "Himalayan Pink Salt",
-        "Cracked Black Pepper",
-        "Roasted Cumin",
-      ],
-      dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619136/akshav-cafe/products/snack-makhana.jpg",
-      basePrice: 149,
-      discountedPrice: 129,
-      isActive: true,
-      isAvailable: true,
-      isTodaysSpecial: false,
-      isBestseller: true,
-      popularityScore: 89,
-      dailyStockLimit: 40,
-      prepTimeMins: 10,
-      preparationNote:
-        "Small-batch slow-roasted in pure Bilona A2 cow ghee in iron kadhai and packed airtight for crispness.",
-      calories: 180,
-      proteinGrams: 6,
-      variants: [
-        { label: "50g", price: 149, discountedPrice: 129, isDefault: true, sortOrder: 1 },
-        { label: "100g", price: 279, discountedPrice: 239, isDefault: false, sortOrder: 2 },
-        {
-          label: "250g Family Jar",
-          price: 629,
-          discountedPrice: 549,
-          isDefault: false,
-          isAvailable: false,
-          sortOrder: 3,
-        },
-      ],
-      addons: [
-        { name: "Peri-Peri Herb Dusting", price: 15, dietType: DietType.VEG },
-        { name: "Glass Jar Gift Packaging", price: 40, dietType: DietType.VEG },
-      ],
-    },
-    {
-      slug: "chana-coconut-snacks",
-      categorySlug: "healthy-snacks",
-      name: "Roasted Chana & Toasted Coconut Mix",
-      description:
-        "Crunchy dry-roasted Bengal gram tossed with crisp cold-pressed coconut chips, curry leaves, roasted sesame, and mild jaggery-spice glaze.",
-      ingredients: [
-        "Dry-Roasted Chana",
-        "Toasted Coconut Chips",
-        "Fresh Curry Leaves",
-        "White Sesame Seeds",
-        "Rock Salt & Turmeric",
-      ],
-      dietType: DietType.VEG,
-      imageUrl:
-        "https://res.cloudinary.com/ieexmllk/image/upload/v1796619137/akshav-cafe/products/snack-popped.jpg",
-      basePrice: 139,
-      discountedPrice: 119,
-      isActive: true,
-      isAvailable: true,
-      isTodaysSpecial: false,
-      isBestseller: false,
-      popularityScore: 76,
-      dailyStockLimit: 35,
-      prepTimeMins: 10,
-      preparationNote:
-        "Dry-roasted daily with fresh curry leaves and sesame; sealed warm-free to stay crunchy.",
-      calories: 210,
-      proteinGrams: 11,
-      variants: [
-        { label: "50g", price: 139, discountedPrice: 119, isDefault: true, sortOrder: 1 },
-        { label: "100g", price: 259, discountedPrice: 219, isDefault: false, sortOrder: 2 },
-      ],
-      addons: [
-        { name: "Extra Roasted Peanuts (25g)", price: 25, dietType: DietType.VEG },
-        { name: "Resealable Kraft Travel Pouch", price: 20, dietType: DietType.VEG },
       ],
     },
   ];
@@ -910,7 +786,7 @@ async function main() {
   // 9. Promotional Coupons (idempotent upsert, aligned with OfferBanners)
   const snackProducts = await prisma.product.findMany({
     where: {
-      slug: { in: ["ghee-roasted-makhana", "chana-coconut-snacks"] },
+      slug: { in: ["classic-masala-sweet-corn"] },
     },
     select: { id: true, slug: true },
   });
@@ -1203,14 +1079,6 @@ async function main() {
       notes: string;
     }
   > = {
-    "avocado-toast": {
-      ingredientCost: 78,
-      packagingCost: 14,
-      preparationCost: 16,
-      deliveryAllocation: 18,
-      otherCost: 6,
-      notes: "2-piece sourdough portion baseline",
-    },
     "farmhouse-healthy-pizza": {
       ingredientCost: 98,
       packagingCost: 18,
@@ -1242,22 +1110,6 @@ async function main() {
       deliveryAllocation: 15,
       otherCost: 5,
       notes: "Glass/PLA sealed bottle + dry fruits",
-    },
-    "ghee-roasted-makhana": {
-      ingredientCost: 46,
-      packagingCost: 12,
-      preparationCost: 9,
-      deliveryAllocation: 10,
-      otherCost: 4,
-      notes: "50g jar roasted in A2 bilona ghee",
-    },
-    "chana-coconut-snacks": {
-      ingredientCost: 38,
-      packagingCost: 12,
-      preparationCost: 8,
-      deliveryAllocation: 10,
-      otherCost: 4,
-      notes: "50g pouch slow-toasted coconut mix",
     },
     "cheese-chilly-toast-brown-bread": {
       ingredientCost: 34,
