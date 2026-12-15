@@ -24,8 +24,7 @@ export default function MobileBottomNav() {
     pathname.startsWith("/categories") ||
     pathname.startsWith("/products");
   const isCartActive = pathname.startsWith("/cart") || pathname.startsWith("/checkout");
-  const isOrdersActive =
-    pathname.startsWith("/orders") || pathname.startsWith("/account/orders");
+  const isOrdersActive = pathname.startsWith("/orders") || pathname.startsWith("/account/orders");
   const isAccountActive =
     !isOrdersActive &&
     (pathname.startsWith("/account") ||

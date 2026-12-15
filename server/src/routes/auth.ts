@@ -7,7 +7,12 @@ import { applyReferralCodeForUser, ensureLoyaltyAccount } from "../lib/loyalty.j
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
-import { authenticate, optionalAuthenticate, requirePermission, requireRole } from "../middleware/auth.js";
+import {
+  authenticate,
+  optionalAuthenticate,
+  requirePermission,
+  requireRole,
+} from "../middleware/auth.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 
 const router = Router();
