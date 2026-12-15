@@ -138,7 +138,52 @@ async function main() {
     });
   }
 
-  // 4. Website & Business Settings (idempotent upsert)
+  // 4. Smoke-test storefront data (idempotent upsert)
+  const breakfastCategory = await prisma.category.upsert({
+    where: { slug: "breakfast" },
+    update: {
+      name: "Breakfast",
+      description: "Fresh breakfast bowls and sourdough.",
+      isActive: true,
+      sortOrder: 1,
+    },
+    create: {
+      name: "Breakfast",
+      slug: "breakfast",
+      description: "Fresh breakfast bowls and sourdough.",
+      isActive: true,
+      sortOrder: 1,
+    },
+  });
+
+  await prisma.product.upsert({
+    where: { slug: "avocado-toast" },
+    update: {
+      categoryId: breakfastCategory.id,
+      name: "Smashed Avocado Sourdough",
+      description: "Smashed avocado on toasted sourdough.",
+      ingredients: ["avocado", "sourdough", "lemon"],
+      imageUrl: "/images/avocado-toast.jpg",
+      basePrice: 249,
+      isActive: true,
+      isAvailable: true,
+      isBestseller: true,
+    },
+    create: {
+      categoryId: breakfastCategory.id,
+      name: "Smashed Avocado Sourdough",
+      slug: "avocado-toast",
+      description: "Smashed avocado on toasted sourdough.",
+      ingredients: ["avocado", "sourdough", "lemon"],
+      imageUrl: "/images/avocado-toast.jpg",
+      basePrice: 249,
+      isActive: true,
+      isAvailable: true,
+      isBestseller: true,
+    },
+  });
+
+  // 5. Website & Business Settings (idempotent upsert)
   await prisma.websiteSettings.upsert({
     where: { id: "default" },
     update: {},
