@@ -151,7 +151,10 @@ export default function HomePage() {
             >
               <img
                 src={heroImageUrl}
-                alt={avocadoProduct?.name ?? "Freshly smashed avocado toast prepared at Akshav Healthy Cafe"}
+                alt={
+                  avocadoProduct?.name ??
+                  "Freshly smashed avocado toast prepared at Akshav Healthy Cafe"
+                }
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
               <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-oat/95 p-4 text-ink shadow-lg backdrop-blur sm:max-w-xs">
@@ -331,8 +334,9 @@ export default function HomePage() {
                               )}
                             </button>
 
-                            {offer.ctaLabel && offer.ctaUrl && (
-                              offer.ctaUrl.startsWith("/") ? (
+                            {offer.ctaLabel &&
+                              offer.ctaUrl &&
+                              (offer.ctaUrl.startsWith("/") ? (
                                 <Link
                                   to={offer.ctaUrl}
                                   className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-2.5 text-xs font-bold text-white transition hover:bg-terracotta-dark"
@@ -350,8 +354,7 @@ export default function HomePage() {
                                   {offer.ctaLabel}
                                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                 </a>
-                              )
-                            )}
+                              ))}
                           </div>
                         </div>
                       </div>

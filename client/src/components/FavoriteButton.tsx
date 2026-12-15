@@ -48,7 +48,11 @@ export default function FavoriteButton({
         disabled={busy}
         onClick={(e) => void handleClick(e)}
         aria-pressed={saved}
-        aria-label={saved ? `Remove ${productName ?? "dish"} from favourites` : `Save ${productName ?? "dish"} to favourites`}
+        aria-label={
+          saved
+            ? `Remove ${productName ?? "dish"} from favourites`
+            : `Save ${productName ?? "dish"} to favourites`
+        }
         className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition disabled:opacity-60 ${
           saved
             ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
@@ -70,7 +74,11 @@ export default function FavoriteButton({
       disabled={busy}
       onClick={(e) => void handleClick(e)}
       aria-pressed={saved}
-      aria-label={saved ? `Remove ${productName ?? "dish"} from favourites` : `Save ${productName ?? "dish"} to favourites`}
+      aria-label={
+        saved
+          ? `Remove ${productName ?? "dish"} from favourites`
+          : `Save ${productName ?? "dish"} to favourites`
+      }
       title={saved ? "Remove from favourites" : "Save to favourites"}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition disabled:opacity-60 ${
         saved

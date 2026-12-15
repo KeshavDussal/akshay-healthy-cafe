@@ -199,7 +199,9 @@ export default function FavoritesPage() {
                         {product.name}
                       </Link>
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{product.description}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
+                      {product.description}
+                    </p>
 
                     <div className="mt-auto flex items-center justify-between border-t border-forest/10 pt-4">
                       <div className="flex items-baseline gap-2">
