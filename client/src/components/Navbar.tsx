@@ -2,6 +2,7 @@ import {
   Award,
   Bell,
   ChevronDown,
+  Heart,
   Leaf,
   LogOut,
   MapPin,
@@ -15,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
+import { useFavorites } from "../hooks/useFavorites";
 import { useToast } from "../hooks/useToast";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchCustomerNotifications } from "../lib/notificationApi";
@@ -24,6 +26,7 @@ export default function Navbar() {
   const [accountOpen, setAccountOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
   const { cart } = useCart();
+  const { totalCount: favoritesCount } = useFavorites();
   const { toast } = useToast();
   const { settings } = useWebsiteSettings();
   const navigate = useNavigate();
@@ -232,6 +235,21 @@ export default function Navbar() {
                         <span>My Orders</span>
                       </Link>
                       <Link
+                        to="/account/favorites"
+                        role="menuitem"
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Heart className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                          <span>My Favourites</span>
+                        </span>
+                        {favoritesCount > 0 && (
+                          <span className="rounded-full bg-terracotta/15 px-1.5 py-0.5 text-[10px] font-bold text-terracotta">
+                            {favoritesCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
                         to="/account/addresses"
                         role="menuitem"
                         className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
@@ -356,6 +374,13 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                 >
                   My Orders
+                </NavLink>
+                <NavLink
+                  to="/account/favorites"
+                  className={mobileLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  My Favourites{favoritesCount > 0 ? ` (${favoritesCount})` : ""}
                 </NavLink>
                 <NavLink
                   to="/account"

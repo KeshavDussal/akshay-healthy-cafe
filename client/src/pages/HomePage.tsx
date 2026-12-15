@@ -79,8 +79,9 @@ export default function HomePage() {
     ) ??
     null;
   const heroImageUrl =
-    avocadoProduct?.imageUrl ||
-    "https://res.cloudinary.com/ieexmllk/image/upload/v1796619131/akshav-cafe/products/hero-cafe.jpg";
+    avocadoProduct?.imageUrl && !avocadoProduct.imageUrl.includes("hero-cafe.jpg")
+      ? avocadoProduct.imageUrl
+      : "/images/hero-avocado-toast.jpg";
   const heroDefaultVariant =
     avocadoProduct?.variants.find((v) => v.isDefault && v.isAvailable) ??
     avocadoProduct?.variants[0] ??
@@ -269,74 +270,161 @@ export default function HomePage() {
           {data.offers.length > 0 && (
             <section aria-label="Promotional offers">
               <Container size="xl" className="pt-12">
-                <div className="grid gap-4 md:grid-cols-3">
-                  {data.offers.map((offer) => {
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                      Seasonal &amp; Everyday Offers
+                    </p>
+                    <h2 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+                      Festive savings &amp; kitchen deals
+                    </h2>
+                  </div>
+                </div>
+
+                {/* Featured Image Offer Banners (e.g. Christmas Offer) */}
+                {data.offers
+                  .filter((o) => Boolean(o.imageUrl))
+                  .map((offer) => {
                     const isCopied = copiedCode === offer.code;
                     return (
                       <div
                         key={offer.id}
-                        className="flex flex-col justify-between gap-3 rounded-2xl border border-terracotta/25 bg-white p-4 shadow-sm"
+                        className="mb-5 grid overflow-hidden rounded-3xl border border-terracotta/30 bg-forest text-oat shadow-md md:grid-cols-12"
                       >
-                        {offer.imageUrl && (
-                          <div className="aspect-[16/7] overflow-hidden rounded-xl bg-oat-warm">
-                            <img
-                              src={offer.imageUrl}
-                              alt={offer.title}
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="aspect-[16/9] overflow-hidden bg-forest-dark md:col-span-5 md:aspect-auto md:h-full">
+                          <img
+                            src={offer.imageUrl!}
+                            alt={offer.title}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-between gap-5 p-6 sm:p-8 md:col-span-7">
                           <div>
-                            <span className="inline-block rounded-md bg-terracotta/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-terracotta">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-terracotta px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
                               {offer.discountLabel}
                             </span>
-                            <h2 className="mt-1.5 text-sm font-bold text-ink">{offer.title}</h2>
-                            <p className="mt-0.5 text-xs text-ink-muted">{offer.subtitle}</p>
+                            <h3 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                              {offer.title}
+                            </h3>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-oat/85">
+                              {offer.subtitle}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(offer.code)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-dashed border-oat/40 bg-white/10 px-4 py-2.5 text-xs font-bold tracking-wider text-white transition hover:bg-white hover:text-forest"
+                            >
+                              {isCopied ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Copied {offer.code}
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Use Code: {offer.code}
+                                </>
+                              )}
+                            </button>
+
                             {offer.ctaLabel && offer.ctaUrl && (
-                              <div className="mt-2">
-                                {offer.ctaUrl.startsWith("/") ? (
-                                  <Link
-                                    to={offer.ctaUrl}
-                                    className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
-                                  >
-                                    {offer.ctaLabel}
-                                  </Link>
-                                ) : (
-                                  <a
-                                    href={offer.ctaUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
-                                  >
-                                    {offer.ctaLabel}
-                                  </a>
-                                )}
-                              </div>
+                              offer.ctaUrl.startsWith("/") ? (
+                                <Link
+                                  to={offer.ctaUrl}
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-2.5 text-xs font-bold text-white transition hover:bg-terracotta-dark"
+                                >
+                                  {offer.ctaLabel}
+                                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Link>
+                              ) : (
+                                <a
+                                  href={offer.ctaUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-2.5 text-xs font-bold text-white transition hover:bg-terracotta-dark"
+                                >
+                                  {offer.ctaLabel}
+                                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                </a>
+                              )
                             )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCode(offer.code)}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-forest/40 bg-oat px-3 py-2 text-xs font-bold text-forest transition hover:bg-forest hover:text-oat"
-                          >
-                            {isCopied ? (
-                              <>
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                {offer.code}
-                              </>
-                            )}
-                          </button>
                         </div>
                       </div>
                     );
                   })}
-                </div>
+
+                {/* Crisp Text-Only Offer Cards */}
+                {data.offers.some((o) => !o.imageUrl) && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {data.offers
+                      .filter((o) => !o.imageUrl)
+                      .map((offer) => {
+                        const isCopied = copiedCode === offer.code;
+                        return (
+                          <div
+                            key={offer.id}
+                            className="flex items-center justify-between gap-4 rounded-2xl border border-forest/15 bg-white p-5 shadow-sm"
+                          >
+                            <div className="min-w-0">
+                              <span className="inline-block rounded-md bg-terracotta/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-terracotta">
+                                {offer.discountLabel}
+                              </span>
+                              <h3 className="mt-2 font-display text-lg font-semibold text-ink">
+                                {offer.title}
+                              </h3>
+                              <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                                {offer.subtitle}
+                              </p>
+                              {offer.ctaLabel && offer.ctaUrl && (
+                                <div className="mt-2.5">
+                                  {offer.ctaUrl.startsWith("/") ? (
+                                    <Link
+                                      to={offer.ctaUrl}
+                                      className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
+                                    >
+                                      {offer.ctaLabel}
+                                    </Link>
+                                  ) : (
+                                    <a
+                                      href={offer.ctaUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-xs font-bold text-forest underline hover:text-terracotta"
+                                    >
+                                      {offer.ctaLabel}
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(offer.code)}
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-forest/40 bg-oat px-3.5 py-2.5 text-xs font-bold text-forest transition hover:bg-forest hover:text-oat"
+                            >
+                              {isCopied ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {offer.code}
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
               </Container>
             </section>
           )}

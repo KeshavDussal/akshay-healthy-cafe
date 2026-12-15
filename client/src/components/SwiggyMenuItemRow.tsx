@@ -5,6 +5,7 @@ import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import type { Product } from "../types/storefront";
 import DietBadge from "./DietBadge";
+import FavoriteButton from "./FavoriteButton";
 
 interface SwiggyMenuItemRowProps {
   product: Product;
@@ -102,20 +103,23 @@ export default function SwiggyMenuItemRow({ product }: SwiggyMenuItemRowProps) {
     <article className="flex items-start justify-between gap-4 border-b border-forest/10 py-5 last:border-b-0">
       {/* Left Side: Dish Details */}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <DietBadge dietType={product.dietType} />
-          {product.isBestseller && (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-terracotta">
-              <Flame className="h-3.5 w-3.5 fill-terracotta text-terracotta" aria-hidden="true" />
-              Bestseller
-            </span>
-          )}
-          {product.isTodaysSpecial && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-              Special
-            </span>
-          )}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DietBadge dietType={product.dietType} />
+            {product.isBestseller && (
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-terracotta">
+                <Flame className="h-3.5 w-3.5 fill-terracotta text-terracotta" aria-hidden="true" />
+                Bestseller
+              </span>
+            )}
+            {product.isTodaysSpecial && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                Special
+              </span>
+            )}
+          </div>
+          <FavoriteButton productId={product.id} productName={product.name} />
         </div>
 
         <h3 className="mt-1.5 text-base font-bold leading-snug text-ink sm:text-lg">

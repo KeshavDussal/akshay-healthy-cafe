@@ -1,6 +1,7 @@
-import { Award, Bell, LogOut, MapPin, Package, ShieldCheck, User } from "lucide-react";
+import { Award, Bell, Heart, LogOut, MapPin, Package, ShieldCheck, User } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useFavorites } from "../hooks/useFavorites";
 import { useToast } from "../hooks/useToast";
 import { Button } from "./ui";
 
@@ -10,6 +11,7 @@ interface CustomerAccountHeaderProps {
 
 export default function CustomerAccountHeader({ addressCount }: CustomerAccountHeaderProps) {
   const { user, logout, logoutAll } = useAuth();
+  const { totalCount: favoritesCount } = useFavorites();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -81,6 +83,15 @@ export default function CustomerAccountHeader({ addressCount }: CustomerAccountH
         <NavLink to="/account/orders" className={tabClass}>
           <Package className="h-4 w-4" aria-hidden="true" />
           My Orders
+        </NavLink>
+        <NavLink to="/account/favorites" className={tabClass}>
+          <Heart className="h-4 w-4" aria-hidden="true" />
+          Favourites
+          {favoritesCount > 0 && (
+            <span className="rounded-full bg-terracotta/15 px-2 py-0.5 text-[11px] font-bold text-terracotta">
+              {favoritesCount}
+            </span>
+          )}
         </NavLink>
         <NavLink to="/account/loyalty" className={tabClass}>
           <Award className="h-4 w-4" aria-hidden="true" />

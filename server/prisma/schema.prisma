@@ -103,6 +103,7 @@ model User {
   referralsMade         Referral[]               @relation("ReferrerRelation")
   referredBy            Referral?                @relation("RefereeRelation")
   notifications         CustomerNotification[]
+  favorites             CustomerFavorite[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -141,6 +142,19 @@ model Address {
 
   @@index([userId, isDefault])
   @@index([userId, updatedAt])
+}
+
+model CustomerFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+  @@index([productId])
 }
 
 model RevokedToken {
@@ -213,6 +227,7 @@ model Product {
   recipeItems     ProductIngredient[]
   couponProducts  CouponProduct[]
   costProfile     ProductCostProfile?
+  favoritedBy     CustomerFavorite[]
   createdAt       DateTime            @default(now())
   updatedAt       DateTime         @updatedAt
 

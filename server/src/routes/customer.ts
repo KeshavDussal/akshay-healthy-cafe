@@ -494,4 +494,121 @@ router.delete(
   })
 );
 
+// ============================================================================
+// Customer Favourites Management
+// ============================================================================
+
+// GET /api/customer/favorites — lists customer's saved favourite dishes
+router.get(
+  "/favorites",
+  asyncHandler(async (req, res) => {
+    const favorites = await prisma.customerFavorite.findMany({
+      where: {
+        userId: req.auth!.userId,
+        product: {
+          isActive: true,
+          category: { isActive: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        product: {
+          include: {
+            category: {
+              select: { id: true, name: true, slug: true, description: true, sortOrder: true },
+            },
+            variants: {
+              where: { isAvailable: true },
+              orderBy: { sortOrder: "asc" },
+            },
+            addons: {
+              where: { isAvailable: true },
+              orderBy: { price: "asc" },
+            },
+          },
+        },
+      },
+    });
+
+    res.json({
+      items: favorites.map((fav) => ({
+        id: fav.id,
+        productId: fav.productId,
+        createdAt: fav.createdAt,
+        product: fav.product,
+      })),
+      favoriteProductIds: favorites.map((fav) => fav.productId),
+      totalCount: favorites.length,
+    });
+  })
+);
+
+// POST /api/customer/favorites/:productId — adds a dish to customer favourites (idempotent)
+router.post(
+  "/favorites/:productId",
+  asyncHandler(async (req, res) => {
+    const productId = String(req.params.productId ?? "").trim();
+    if (!productId) {
+      throw new AppError("Product ID is required.", 400);
+    }
+
+    const product = await prisma.product.findFirst({
+      where: {
+        id: productId,
+        isActive: true,
+        category: { isActive: true },
+      },
+      select: { id: true, name: true },
+    });
+
+    if (!product) {
+      throw new AppError("Dish not found or no longer active on menu.", 404);
+    }
+
+    const favorite = await prisma.customerFavorite.upsert({
+      where: {
+        userId_productId: {
+          userId: req.auth!.userId,
+          productId,
+        },
+      },
+      update: {},
+      create: {
+        userId: req.auth!.userId,
+        productId,
+      },
+    });
+
+    res.status(201).json({
+      message: `${product.name} saved to your favourites.`,
+      favorited: true,
+      favorite,
+    });
+  })
+);
+
+// DELETE /api/customer/favorites/:productId — removes a dish from customer favourites
+router.delete(
+  "/favorites/:productId",
+  asyncHandler(async (req, res) => {
+    const productId = String(req.params.productId ?? "").trim();
+    if (!productId) {
+      throw new AppError("Product ID is required.", 400);
+    }
+
+    await prisma.customerFavorite.deleteMany({
+      where: {
+        userId: req.auth!.userId,
+        productId,
+      },
+    });
+
+    res.json({
+      message: "Removed from your favourites.",
+      favorited: false,
+      productId,
+    });
+  })
+);
+
 export default router;

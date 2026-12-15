@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
+import FavoriteButton from "../components/FavoriteButton";
 import ProductCard from "../components/ProductCard";
 import { Button, Container, ErrorState, Skeleton } from "../components/ui";
 import { useCart } from "../hooks/useCart";
@@ -459,9 +460,16 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-                {product.name}
-              </h1>
+              <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+                <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+                  {product.name}
+                </h1>
+                <FavoriteButton
+                  productId={product.id}
+                  productName={product.name}
+                  variant="button"
+                />
+              </div>
 
               {/* Price Display */}
               <div className="mt-4 flex flex-wrap items-baseline gap-3">

@@ -7,6 +7,7 @@ import StorefrontBanners from "./components/StorefrontBanners";
 import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
 import { CartProvider } from "./contexts/CartProvider";
+import { FavoritesProvider } from "./contexts/FavoritesProvider";
 import { WebsiteSettingsProvider } from "./contexts/WebsiteSettingsProvider";
 import AboutPage from "./pages/AboutPage";
 import AccountPage from "./pages/AccountPage";
@@ -36,6 +37,7 @@ import CategoriesPage from "./pages/CategoriesPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ComponentsPreviewPage from "./pages/ComponentsPreviewPage";
 import ContactPage from "./pages/ContactPage";
+import FavoritesPage from "./pages/FavoritesPage";
 import HomePage from "./pages/HomePage";
 import LoyaltyPage from "./pages/LoyaltyPage";
 import MenuPage from "./pages/MenuPage";
@@ -66,7 +68,8 @@ export default function App() {
       <AuthProvider>
         <WebsiteSettingsProvider>
           <CartProvider>
-            <BrowserRouter>
+            <FavoritesProvider>
+              <BrowserRouter>
               <Routes>
                 {/* Standalone Admin Login Window (no customer storefront UI) */}
                 <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -341,9 +344,26 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route
+                    path="/account/favorites"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <FavoritesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/favorites"
+                    element={
+                      <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                        <FavoritesPage />
+                      </ProtectedRoute>
+                    }
+                  />
                 </Route>
               </Routes>
             </BrowserRouter>
+            </FavoritesProvider>
           </CartProvider>
         </WebsiteSettingsProvider>
       </AuthProvider>

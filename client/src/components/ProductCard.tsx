@@ -5,6 +5,7 @@ import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import type { Product } from "../types/storefront";
 import DietBadge from "./DietBadge";
+import FavoriteButton from "./FavoriteButton";
 
 interface ProductCardProps {
   product: Product;
@@ -102,10 +103,13 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             <DietBadge dietType={product.dietType} showLabel />
             <span className="text-xs font-medium text-ink-muted">· {product.category.name}</span>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-            <Clock className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
-            {product.prepTimeMins}m
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+              <Clock className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+              {product.prepTimeMins}m
+            </span>
+            <FavoriteButton productId={product.id} productName={product.name} />
+          </div>
         </div>
 
         <h3 className="mt-2.5 font-display text-xl font-semibold leading-snug text-ink">
