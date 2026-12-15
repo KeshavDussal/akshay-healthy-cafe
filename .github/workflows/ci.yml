@@ -79,21 +79,31 @@ jobs:
 
       - name: Smoke test compiled Express API
         run: |
+          set -euo pipefail
+
           node dist/index.js &
           SERVER_PID=$!
           trap "kill $SERVER_PID 2>/dev/null || true" EXIT
 
+          # Wait for the database-backed health endpoint to become available.
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:4000/api/health; then
+            HEALTH_RESPONSE=$(curl -fsS http://127.0.0.1:4000/api/health 2>/dev/null || true)
+            if echo "$HEALTH_RESPONSE" | grep -q '"database":"connected"'; then
               break
+            fi
+            if [ "$i" -eq 20 ]; then
+              echo "API did not become healthy:"
+              echo "$HEALTH_RESPONSE"
+              exit 1
             fi
             sleep 1
           done
 
-          echo ""
-          curl -fsS http://127.0.0.1:4000/api/health | grep -q '"database":"connected"'
-          curl -fsS http://127.0.0.1:4000/api/home | grep -q '"categories"'
-          curl -fsS http://127.0.0.1:4000/api/products | grep -q '"avocado-toast"'
+          HOME_RESPONSE=$(curl -fsS http://127.0.0.1:4000/api/home)
+          echo "$HOME_RESPONSE" | grep -q '"categories"'
+
+          PRODUCTS_RESPONSE=$(curl -fsS http://127.0.0.1:4000/api/products)
+          echo "$PRODUCTS_RESPONSE" | grep -q '"avocado-toast"'
           echo "API smoke test passed."
 
   client-ci:
