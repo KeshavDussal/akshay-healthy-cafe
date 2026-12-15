@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Flame, Plus, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Flame, Leaf, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../hooks/useCart";
@@ -125,6 +125,17 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
               Available
+            </span>
+          )}
+          {(product.calories !== null || product.proteinGrams !== null) && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-forest/10 px-2 py-0.5 text-[11px] font-semibold text-forest">
+              <Leaf className="h-3 w-3" aria-hidden="true" />
+              {[
+                product.calories !== null ? `${product.calories} kcal` : null,
+                product.proteinGrams !== null ? `${product.proteinGrams}g protein` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           )}
           {product.ingredients.slice(0, 2).map((ing) => (

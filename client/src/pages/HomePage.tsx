@@ -3,10 +3,13 @@ import {
   Check,
   Clock,
   Copy,
+  Droplets,
+  Leaf,
   MapPin,
   MessageCircle,
   ShieldCheck,
   Sparkles,
+  Sprout,
   Star,
   Truck,
 } from "lucide-react";
@@ -99,7 +102,20 @@ export default function HomePage() {
     <div>
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-forest text-oat">
-        <Container size="xl" className="grid items-center gap-10 py-14 lg:grid-cols-12 lg:py-20">
+        {/* Subtle organic botanical glow & watermark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(200,109,59,0.16),transparent_48%),radial-gradient(circle_at_bottom_left,rgba(250,247,242,0.08),transparent_45%)]"
+        />
+        <Leaf
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 h-64 w-64 rotate-12 text-oat/[0.04]"
+        />
+
+        <Container
+          size="xl"
+          className="relative grid items-center gap-10 py-14 lg:grid-cols-12 lg:py-20"
+        >
           <div className="lg:col-span-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-oat/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-oat">
               <Sparkles className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
@@ -132,8 +148,12 @@ export default function HomePage() {
 
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-oat/15 pt-6 text-xs text-oat/85 sm:text-sm">
               <span className="inline-flex items-center gap-2">
+                <Leaf className="h-4 w-4 text-terracotta" aria-hidden="true" />
+                Zero Maida &amp; Refined Sugar
+              </span>
+              <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-terracotta" aria-hidden="true" />
-                100% Cold-Pressed Oils &amp; A2 Ghee
+                Cold-Pressed Oils &amp; A2 Ghee
               </span>
               <span className="inline-flex items-center gap-2">
                 <Clock className="h-4 w-4 text-terracotta" aria-hidden="true" />
@@ -159,6 +179,10 @@ export default function HomePage() {
                 }
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
+              <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-oat/95 px-3 py-1 text-[11px] font-bold text-forest shadow-md backdrop-blur">
+                <Sprout className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+                Fresh Morning Batch · Hygienic
+              </span>
               <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-oat/95 p-4 text-ink shadow-lg backdrop-blur sm:max-w-xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-terracotta">
                   Signature Special Recipe
@@ -434,166 +458,240 @@ export default function HomePage() {
             </section>
           )}
 
-          {/* Food Category Sections */}
-          <section aria-label="Food categories">
-            <Container size="xl" className="py-14">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                    Browse by Category
-                  </p>
-                  <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
-                    Crafted across our kitchen stations
-                  </h2>
-                </div>
-                <Link
-                  to="/categories"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
-                >
-                  All Categories
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {data.categories.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`/menu?category=${cat.slug}`}
-                    className="group overflow-hidden rounded-2xl border border-forest/10 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <div className="aspect-[16/10] overflow-hidden bg-oat-warm">
-                      {cat.imageUrl && (
-                        <img
-                          src={cat.imageUrl}
-                          alt={cat.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                      )}
-                    </div>
-                    <div className="p-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-display text-lg font-semibold text-ink group-hover:text-forest">
-                          {cat.name}
-                        </h3>
-                        <span className="rounded-full bg-oat-warm px-2.5 py-0.5 text-xs font-semibold text-forest">
-                          {cat.productCount} items
-                        </span>
-                      </div>
-                      {cat.description && (
-                        <p className="mt-1.5 line-clamp-2 text-xs text-ink-muted">
-                          {cat.description}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Container>
-          </section>
-
-          {/* Today's Special Products */}
-          <section className="bg-oat-warm/60 py-14" aria-label="Today's specials">
-            <Container size="xl">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                    Chef&apos;s Daily Highlights
-                  </p>
-                  <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
-                    Today&apos;s Specials
-                  </h2>
-                </div>
-                <Link
-                  to="/menu?special=true"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
-                >
-                  See all specials <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {data.todaysSpecials.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            </Container>
-          </section>
-
-          {/* Bestselling Products */}
-          <section aria-label="Bestselling products">
-            <Container size="xl" className="py-14">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                    Customer Favorites
-                  </p>
-                  <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
-                    Bestselling Nourishment
-                  </h2>
-                </div>
-                <Link
-                  to="/menu"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
-                >
-                  Explore all dishes <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {data.bestsellers.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            </Container>
-          </section>
-
-          {/* Customer Reviews Section */}
+          {/* The Akshav Clean Kitchen Standard */}
           <section
-            className="border-t border-forest/10 bg-white py-14"
-            aria-label="Customer reviews"
+            className="border-b border-forest/10 bg-white/70 py-10"
+            aria-label="Our clean kitchen standards"
           >
             <Container size="xl">
-              <div className="text-center">
-                <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                  Neighborhood Voices
-                </p>
-                <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
-                  Loved by regular home-kitchen patrons
-                </h2>
-              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex items-start gap-3.5 rounded-2xl border border-forest/10 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest/10 text-forest">
+                    <Sprout className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-sm font-semibold text-ink">
+                      Zero Maida &amp; Zero Sugar
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                      Whole-wheat, ragi, and millet bases sweetened naturally with dates.
+                    </p>
+                  </div>
+                </div>
 
-              <div className="mt-8 grid gap-6 md:grid-cols-3">
-                {data.reviews.map((review) => (
-                  <article
-                    key={review.id}
-                    className="flex flex-col justify-between rounded-2xl border border-forest/10 bg-oat p-6"
-                  >
-                    <div>
-                      <div
-                        className="flex gap-1 text-terracotta"
-                        aria-label={`${review.rating} stars`}
-                      >
-                        {Array.from({ length: review.rating }).map((_, idx) => (
-                          <Star key={idx} className="h-4 w-4 fill-current" aria-hidden="true" />
-                        ))}
-                      </div>
-                      <p className="mt-3 text-sm leading-relaxed text-ink">
-                        &ldquo;{review.comment}&rdquo;
-                      </p>
-                    </div>
-                    <div className="mt-5 border-t border-forest/10 pt-3 text-xs">
-                      <strong className="block text-ink">{review.customerName}</strong>
-                      <span className="text-ink-muted">
-                        {review.location} · Ordered {review.productOrdered}
-                      </span>
-                    </div>
-                  </article>
-                ))}
+                <div className="flex items-start gap-3.5 rounded-2xl border border-forest/10 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
+                    <Droplets className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-sm font-semibold text-ink">
+                      Cold-Pressed &amp; A2 Ghee
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                      Zero palm oil or refined seed oils, and never any reused cooking oil.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 rounded-2xl border border-forest/10 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest/10 text-forest">
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-sm font-semibold text-ink">
+                      Hygienic Home Kitchen
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                      Sanitized prep counters, stainless cookware, and tamper-evident eco packs.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 rounded-2xl border border-forest/10 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
+                    <Leaf className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-sm font-semibold text-ink">
+                      Honest Macros &amp; Freshness
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                      Prepared fresh per order with transparent calories, protein, and ingredients.
+                    </p>
+                  </div>
+                </div>
               </div>
             </Container>
           </section>
+
+          {/* Food Category Sections */}
+          {data.categories.length > 0 && (
+            <section aria-label="Food categories">
+              <Container size="xl" className="py-14">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                      Browse by Category
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
+                      Crafted across our kitchen stations
+                    </h2>
+                  </div>
+                  <Link
+                    to="/categories"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
+                  >
+                    All Categories
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  {data.categories.map((cat) => (
+                    <Link
+                      key={cat.id}
+                      to={`/menu?category=${cat.slug}`}
+                      className="group overflow-hidden rounded-2xl border border-forest/10 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="aspect-[16/10] overflow-hidden bg-oat-warm">
+                        {cat.imageUrl && (
+                          <img
+                            src={cat.imageUrl}
+                            alt={cat.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="font-display text-lg font-semibold text-ink group-hover:text-forest">
+                            {cat.name}
+                          </h3>
+                          <span className="rounded-full bg-oat-warm px-2.5 py-0.5 text-xs font-semibold text-forest">
+                            {cat.productCount} items
+                          </span>
+                        </div>
+                        {cat.description && (
+                          <p className="mt-1.5 line-clamp-2 text-xs text-ink-muted">
+                            {cat.description}
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </Container>
+            </section>
+          )}
+
+          {/* Today's Special Products */}
+          {data.todaysSpecials.length > 0 && (
+            <section className="bg-oat-warm/60 py-14" aria-label="Today's specials">
+              <Container size="xl">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                      Chef&apos;s Daily Highlights
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
+                      Today&apos;s Specials
+                    </h2>
+                  </div>
+                  <Link
+                    to="/menu?special=true"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
+                  >
+                    See all specials <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.todaysSpecials.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </Container>
+            </section>
+          )}
+
+          {/* Bestselling Products */}
+          {data.bestsellers.length > 0 && (
+            <section aria-label="Bestselling products">
+              <Container size="xl" className="py-14">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                      Customer Favorites
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
+                      Bestselling Nourishment
+                    </h2>
+                  </div>
+                  <Link
+                    to="/menu"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:text-terracotta"
+                  >
+                    Explore all dishes <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.bestsellers.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </Container>
+            </section>
+          )}
+
+          {/* Customer Reviews Section */}
+          {data.reviews.length > 0 && (
+            <section
+              className="border-t border-forest/10 bg-white py-14"
+              aria-label="Customer reviews"
+            >
+              <Container size="xl">
+                <div className="text-center">
+                  <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                    Neighborhood Voices
+                  </p>
+                  <h2 className="mt-1 font-display text-3xl font-semibold text-ink">
+                    Loved by regular home-kitchen patrons
+                  </h2>
+                </div>
+
+                <div className="mt-8 grid gap-6 md:grid-cols-3">
+                  {data.reviews.map((review) => (
+                    <article
+                      key={review.id}
+                      className="flex flex-col justify-between rounded-2xl border border-forest/10 bg-oat p-6"
+                    >
+                      <div>
+                        <div
+                          className="flex gap-1 text-terracotta"
+                          aria-label={`${review.rating} stars`}
+                        >
+                          {Array.from({ length: review.rating }).map((_, idx) => (
+                            <Star key={idx} className="h-4 w-4 fill-current" aria-hidden="true" />
+                          ))}
+                        </div>
+                        <p className="mt-3 text-sm leading-relaxed text-ink">
+                          &ldquo;{review.comment}&rdquo;
+                        </p>
+                      </div>
+                      <div className="mt-5 border-t border-forest/10 pt-3 text-xs">
+                        <strong className="block text-ink">{review.customerName}</strong>
+                        <span className="text-ink-muted">
+                          {review.location} · Ordered {review.productOrdered}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </Container>
+            </section>
+          )}
 
           {/* Conversion CTA Banner */}
           <section className="bg-oat-warm py-14" aria-label="Order call to action">
