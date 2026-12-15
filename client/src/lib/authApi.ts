@@ -15,8 +15,8 @@ import type {
 
 export async function fetchCurrentSession(): Promise<AuthUser | null> {
   try {
-    const res = await api.get<{ user: AuthUser }>("/auth/me");
-    return res.user;
+    const res = await api.get<{ authenticated?: boolean; user: AuthUser | null }>("/auth/session");
+    return res.user ?? null;
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       return null;

@@ -439,4 +439,30 @@ describe("Customer Registration & Authentication", () => {
       expect(res.body.error).toMatch(/invalid or has expired/i);
     });
   });
+
+  describe("GET /api/auth/session", () => {
+    it("returns 200 with authenticated=false and user=null when unauthenticated", async () => {
+      const res = await request(app).get("/api/auth/session");
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ authenticated: false, user: null });
+    });
+
+    it("returns 200 with authenticated=true and user details when valid cookie is present", async () => {
+      const { token } = signAuthToken({
+        userId: "cust_100",
+        role: RoleCode.CUSTOMER,
+        tokenVersion: 0,
+      });
+      mockPrisma.user.findUnique.mockResolvedValueOnce(makeUserRecord());
+
+      const res = await request(app)
+        .get("/api/auth/session")
+        .set("Cookie", [`${COOKIE_NAME}=${token}`]);
+
+      expect(res.status).toBe(200);
+      expect(res.body.authenticated).toBe(true);
+      expect(res.body.user.email).toBe("priya@example.com");
+    });
+  });
 });

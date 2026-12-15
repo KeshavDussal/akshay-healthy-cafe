@@ -301,10 +301,24 @@ export default function Navbar() {
 
         {/* Mobile Menu Trigger */}
         <div className="flex items-center gap-2 lg:hidden">
+          {isAuthenticated && (
+            <Link
+              to="/account/notifications"
+              aria-label="Notifications"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-forest/15 bg-white text-forest md:hidden"
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
+          )}
           <Link
             to="/cart"
             aria-label="Shopping Cart"
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-forest/15 bg-white text-forest"
+            className="relative hidden h-10 w-10 items-center justify-center rounded-lg border border-forest/15 bg-white text-forest md:inline-flex"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             {cart.totalQuantity > 0 && (

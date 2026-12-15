@@ -79,7 +79,9 @@ export default function HomePage() {
     ) ??
     null;
   const heroImageUrl =
-    avocadoProduct?.imageUrl && !avocadoProduct.imageUrl.includes("hero-cafe.jpg")
+    avocadoProduct?.imageUrl &&
+    !avocadoProduct.imageUrl.includes("hero-cafe.jpg") &&
+    !avocadoProduct.imageUrl.endsWith("/avocado-toast.jpg")
       ? avocadoProduct.imageUrl
       : "/images/hero-avocado-toast.jpg";
   const heroDefaultVariant =

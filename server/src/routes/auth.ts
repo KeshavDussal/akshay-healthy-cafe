@@ -7,7 +7,7 @@ import { applyReferralCodeForUser, ensureLoyaltyAccount } from "../lib/loyalty.j
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
-import { authenticate, requirePermission, requireRole } from "../middleware/auth.js";
+import { authenticate, optionalAuthenticate, requirePermission, requireRole } from "../middleware/auth.js";
 import { AppError, asyncHandler } from "../middleware/errorHandler.js";
 
 const router = Router();
@@ -399,6 +399,30 @@ router.post(
 
     clearAuthCookie(res);
     res.json({ message: "All active admin sessions have been invalidated." });
+  })
+);
+
+// GET /api/auth/session — non-throwing session check so guest loads avoid 401 console errors
+router.get(
+  "/session",
+  optionalAuthenticate,
+  asyncHandler(async (req, res) => {
+    if (!req.auth) {
+      res.json({ authenticated: false, user: null });
+      return;
+    }
+
+    res.json({
+      authenticated: true,
+      user: {
+        id: req.auth.userId,
+        email: req.auth.email,
+        fullName: req.auth.fullName,
+        phone: req.auth.phone,
+        role: req.auth.role,
+        permissions: req.auth.permissions,
+      },
+    });
   })
 );
 

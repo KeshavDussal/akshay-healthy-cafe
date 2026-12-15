@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom
 import AdminLayout from "./components/AdminLayout";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
+import MobileBottomNav from "./components/MobileBottomNav";
 import Navbar from "./components/Navbar";
 import StorefrontBanners from "./components/StorefrontBanners";
 import { ToastProvider } from "./components/ui";
@@ -51,13 +52,14 @@ import SubscriptionsPage from "./pages/SubscriptionsPage";
 
 function StorefrontLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-16 md:pb-0">
       <Navbar />
       <StorefrontBanners />
       <main className="flex-1">
         <Outlet />
       </main>
       <Footer />
+      <MobileBottomNav />
     </div>
   );
 }

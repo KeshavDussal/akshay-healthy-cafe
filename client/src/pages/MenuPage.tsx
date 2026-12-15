@@ -662,7 +662,7 @@ export default function MenuPage() {
           onClick={() => setMenuDrawerOpen(true)}
           aria-label="Open menu categories"
           className={`fixed right-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-xs font-extrabold tracking-widest text-oat shadow-xl transition hover:bg-forest md:hidden ${
-            cart.totalQuantity > 0 ? "bottom-20" : "bottom-5"
+            cart.totalQuantity > 0 ? "bottom-[142px]" : "bottom-20"
           }`}
         >
           <UtensilsCrossed className="h-4 w-4 text-terracotta-light" aria-hidden="true" />
@@ -672,7 +672,7 @@ export default function MenuPage() {
 
       {/* Mobile Sticky Swiggy Bottom Cart Summary Bar */}
       {cart.totalQuantity > 0 && (
-        <div className="fixed bottom-3 left-3 right-3 z-40 md:hidden">
+        <div className="fixed bottom-[72px] left-3 right-3 z-40 md:hidden">
           <Link
             to="/cart"
             className="flex items-center justify-between rounded-2xl bg-forest px-4 py-3 text-oat shadow-2xl transition active:scale-[0.99]"
