@@ -161,7 +161,7 @@ async function main() {
     update: {
       categoryId: breakfastCategory.id,
       name: "Smashed Avocado Sourdough",
-      description: "Smashed avocado on toasted sourdough.",
+      description: "Avocado toast",
       ingredients: ["avocado", "sourdough", "lemon"],
       imageUrl: "/images/avocado-toast.jpg",
       basePrice: 249,
@@ -173,7 +173,7 @@ async function main() {
       categoryId: breakfastCategory.id,
       name: "Smashed Avocado Sourdough",
       slug: "avocado-toast",
-      description: "Smashed avocado on toasted sourdough.",
+      description: "Avocado toast",
       ingredients: ["avocado", "sourdough", "lemon"],
       imageUrl: "/images/avocado-toast.jpg",
       basePrice: 249,
