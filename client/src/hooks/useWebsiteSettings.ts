@@ -10,7 +10,7 @@ export const DEFAULT_PUBLIC_WEBSITE_SETTINGS: PublicWebsiteSettings = {
   heroBadgeText: "Small-Batch Home Cloud Kitchen",
   heroHeadline: "Honest, wholesome food crafted fresh every morning.",
   heroSubheadline:
-    "Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
+    "Zero maida, zero refined sugar, and zero shortcuts. From Avocado Toast and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
   contactPhone: "+91 79724 13759",
   contactEmail: "hello@akshavhealthycafe.com",
   contactAddress: "Akshav Home Kitchen, Pune, Maharashtra 411038",

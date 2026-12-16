@@ -15,7 +15,7 @@ CREATE TABLE "WebsiteSettings" (
   "faviconUrl" TEXT,
   "heroBadgeText" TEXT NOT NULL DEFAULT 'Small-Batch Home Cloud Kitchen',
   "heroHeadline" TEXT NOT NULL DEFAULT 'Honest, wholesome food crafted fresh every morning.',
-  "heroSubheadline" TEXT NOT NULL DEFAULT 'Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.',
+  "heroSubheadline" TEXT NOT NULL DEFAULT 'Zero maida, zero refined sugar, and zero shortcuts. From avacodo toast and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.',
   "contactPhone" TEXT NOT NULL DEFAULT '+91 79724 13759',
   "contactEmail" TEXT NOT NULL DEFAULT 'hello@akshavhealthycafe.com',
   "contactAddress" TEXT NOT NULL DEFAULT '12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038',

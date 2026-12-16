@@ -160,7 +160,7 @@ async function main() {
     where: { slug: "avocado-toast" },
     update: {
       categoryId: breakfastCategory.id,
-      name: "Smashed Avocado Sourdough",
+      name: "Avacodo Toast",
       description: "Avocado toast",
       ingredients: ["avocado", "sourdough", "lemon"],
       imageUrl: "/images/avocado-toast.jpg",
@@ -171,7 +171,7 @@ async function main() {
     },
     create: {
       categoryId: breakfastCategory.id,
-      name: "Smashed Avocado Sourdough",
+      name: "Avacodo Toast",
       slug: "avocado-toast",
       description: "Avocado toast",
       ingredients: ["avocado", "sourdough", "lemon"],
@@ -195,7 +195,7 @@ async function main() {
       heroBadgeText: "Small-Batch Home Cloud Kitchen",
       heroHeadline: "Honest, wholesome food crafted fresh every morning.",
       heroSubheadline:
-        "Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
+        "Zero maida, zero refined sugar, and zero shortcuts. From avacodo toast and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
       contactPhone: "+91 79724 13759",
       contactEmail: "hello@akshavhealthycafe.com",
       contactAddress: "Akshav Home Kitchen, Pune, Maharashtra 411038",
