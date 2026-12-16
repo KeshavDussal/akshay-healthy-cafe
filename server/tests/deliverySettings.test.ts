@@ -168,7 +168,7 @@ describe("Owner Delivery Settings & Checkout Eligibility", () => {
         .get("/api/admin/delivery-settings")
         .set("Cookie", [cookieFor("admin_1", RoleCode.ADMIN)]);
       expect(getRes.status).toBe(200);
-      expect(getRes.body.settings.servicePincodes).toContain("560038");
+      expect(getRes.body.settings.servicePincodes).toContain("411038");
 
       const updatedPayload = {
         ...baseConfig,
