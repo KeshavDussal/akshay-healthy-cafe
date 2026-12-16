@@ -329,7 +329,7 @@ model WebsiteSettings {
   faviconUrl            String?
   heroBadgeText         String   @default("Small-Batch Home Cloud Kitchen")
   heroHeadline          String   @default("Honest, wholesome food crafted fresh every morning.")
-  heroSubheadline       String   @default("Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.")
+  heroSubheadline       String   @default("Zero maida, zero refined sugar, and zero shortcuts. From Avacodo Toast and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.")
   contactPhone          String   @default("+91 79724 13759")
   contactEmail          String   @default("hello@akshavhealthycafe.com")
   contactAddress        String   @default("12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038")
