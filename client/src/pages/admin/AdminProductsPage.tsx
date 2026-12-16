@@ -1,11 +1,13 @@
 import {
   Check,
+  CheckCircle2,
   CloudUpload,
   Edit3,
   Eye,
   EyeOff,
   Image as ImageIcon,
   Layers,
+  MoreVertical,
   Package,
   Plus,
   RefreshCw,
@@ -237,6 +239,30 @@ export default function AdminProductsPage() {
   // Delete / Deactivate Confirm Dialog
   const [deleteTarget, setDeleteTarget] = useState<AdminProductRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Row 3-dots actions dropdown
+  const [openMenuProductId, setOpenMenuProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuProductId) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest("[data-product-actions-menu]")) {
+        setOpenMenuProductId(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenMenuProductId(null);
+      }
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenuProductId]);
 
   const loadMetadata = useCallback(async () => {
     try {
@@ -736,12 +762,13 @@ export default function AdminProductsPage() {
           <div className="mt-6 space-y-3">
             {products.map((product) => {
               const effectivePrice = product.discountedPrice ?? product.basePrice;
+              const isMenuOpen = openMenuProductId === product.id;
               return (
                 <div
                   key={product.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-forest/15 bg-white p-4 shadow-sm lg:flex-row lg:items-center"
+                  className="flex items-start justify-between gap-4 rounded-2xl border border-forest/15 bg-white p-4 shadow-sm sm:items-center"
                 >
-                  <div className="flex items-start gap-4">
+                  <div className="flex min-w-0 items-start gap-4">
                     <img
                       src={product.imageUrl}
                       alt={product.name}
@@ -796,63 +823,103 @@ export default function AdminProductsPage() {
                     </div>
                   </div>
 
-                  {/* Row Actions */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
+                  {/* Row 3-Dots Actions Menu */}
+                  <div className="relative shrink-0" data-product-actions-menu>
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
-                      leftIcon={<Eye className="h-3.5 w-3.5" />}
-                      onClick={() => setPreviewTarget(product)}
-                    >
-                      Preview
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
+                      aria-haspopup="menu"
+                      aria-expanded={isMenuOpen}
+                      aria-label={`Actions for ${product.name}`}
                       onClick={() =>
-                        void handleQuickToggle(product, { isAvailable: !product.isAvailable })
+                        setOpenMenuProductId((prev) => (prev === product.id ? null : product.id))
                       }
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                        isMenuOpen
+                          ? "border-forest bg-forest text-oat shadow-sm"
+                          : "border-forest/15 bg-white text-ink-muted hover:border-forest hover:bg-oat hover:text-forest"
+                      }`}
                     >
-                      {product.isAvailable ? "Mark Sold Out" : "Mark Available"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      leftIcon={
-                        product.isActive ? (
-                          <EyeOff className="h-3.5 w-3.5" />
-                        ) : (
-                          <Check className="h-3.5 w-3.5" />
-                        )
-                      }
-                      onClick={() =>
-                        void handleQuickToggle(product, { isActive: !product.isActive })
-                      }
-                    >
-                      {product.isActive ? "Deactivate" : "Activate"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      leftIcon={<Edit3 className="h-3.5 w-3.5" />}
-                      onClick={() => openEditModal(product)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Delete ${product.name}`}
-                      className="text-red-700 hover:bg-red-50 hover:text-red-800"
-                      onClick={() => setDeleteTarget(product)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
+
+                    {isMenuOpen && (
+                      <div
+                        role="menu"
+                        aria-label={`Actions for ${product.name}`}
+                        className="absolute right-0 top-full z-30 mt-1.5 w-48 origin-top-right overflow-hidden rounded-2xl border border-forest/15 bg-white p-1.5 shadow-xl"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuProductId(null);
+                            openEditModal(product);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-ink transition hover:bg-oat hover:text-forest"
+                        >
+                          <Edit3 className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                          <span>Edit Product</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuProductId(null);
+                            setPreviewTarget(product);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                          <span>Preview</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuProductId(null);
+                            void handleQuickToggle(product, { isAvailable: !product.isAvailable });
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+                          <span>{product.isAvailable ? "Mark Sold Out" : "Mark Available"}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuProductId(null);
+                            void handleQuickToggle(product, { isActive: !product.isActive });
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-ink transition hover:bg-oat hover:text-forest"
+                        >
+                          {product.isActive ? (
+                            <EyeOff className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                          ) : (
+                            <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                          )}
+                          <span>{product.isActive ? "Deactivate" : "Activate"}</span>
+                        </button>
+
+                        <div className="my-1 border-t border-forest/10" />
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuProductId(null);
+                            setDeleteTarget(product);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-700 transition hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
