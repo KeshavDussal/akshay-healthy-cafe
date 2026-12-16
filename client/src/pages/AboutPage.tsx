@@ -10,8 +10,14 @@ import {
   Utensils,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import SeoHead from "../components/SeoHead";
 import { Button, Container } from "../components/ui";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
+import {
+  buildBreadcrumbSchema,
+  buildLocalAreaSummary,
+  buildLocalRestaurantSchema,
+} from "../lib/seo";
 
 const PILLARS = [
   {
@@ -46,6 +52,19 @@ export default function AboutPage() {
 
   return (
     <div className="bg-oat">
+      <SeoHead
+        title={`About ${settings.cafeName} — Hygienic Home Cloud Kitchen in Pune`}
+        description={`Learn how ${settings.cafeName} crafts healthy, hygienic, zero-maida & cost-effective meals fresh to order in ${buildLocalAreaSummary(settings.serviceAreas)}.`}
+        canonicalPath="/about"
+        keywords="about Akshav Healthy Cafe, hygienic cloud kitchen Pune, healthy startup Pune"
+        structuredData={[
+          buildLocalRestaurantSchema(settings),
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "About Us", path: "/about" },
+          ]),
+        ]}
+      />
       {/* Hero Banner */}
       <section className="bg-forest text-oat">
         <Container size="xl" className="py-14 sm:py-20">

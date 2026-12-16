@@ -17,10 +17,13 @@ import { Link, useParams } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
 import FavoriteButton from "../components/FavoriteButton";
 import ProductCard from "../components/ProductCard";
+import SeoHead from "../components/SeoHead";
 import { Button, Container, ErrorState, Skeleton } from "../components/ui";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { ApiError, fetchProductBySlug, fetchProducts, validateProductSelection } from "../lib/api";
+import { buildBreadcrumbSchema, buildProductSchema } from "../lib/seo";
 import type { Product, ValidatedSelectionResponse } from "../types/storefront";
 
 const MAX_QUANTITY = 20;
@@ -29,6 +32,7 @@ export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const { addItem } = useCart();
+  const { settings } = useWebsiteSettings();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -303,6 +307,23 @@ export default function ProductDetailPage() {
 
   return (
     <div className="bg-oat py-8 sm:py-12">
+      <SeoHead
+        title={`${product.name} — ${product.category.name} | ${settings.cafeName} Pune`}
+        description={`${product.description} Order fresh in Pune from ${settings.cafeName}.`}
+        canonicalPath={`/products/${product.slug}`}
+        ogType="product"
+        image={product.imageUrl}
+        keywords={`${product.name} Pune, ${product.category.name} Pune, ${product.ingredients.slice(0, 4).join(", ")}, healthy food Pune`}
+        structuredData={[
+          buildProductSchema(product, settings),
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Menu", path: "/menu" },
+            { name: product.category.name, path: `/menu?category=${product.category.slug}` },
+            { name: product.name, path: `/products/${product.slug}` },
+          ]),
+        ]}
+      />
       <Container>
         {/* Breadcrumb Navigation */}
         <nav

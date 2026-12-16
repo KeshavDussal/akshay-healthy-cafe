@@ -33,6 +33,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
+import SeoHead from "./SeoHead";
 import {
   fetchAdminNotifications,
   markAdminNotificationRead,
@@ -479,6 +480,12 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-oat text-ink">
+      <SeoHead
+        noIndex
+        title={`Admin Portal | ${settings.cafeName}`}
+        description="Restricted owner and administration console."
+        canonicalPath="/admin"
+      />
       {/* Desktop Fixed Sidebar */}
       <aside
         className={`hidden shrink-0 border-r border-forest/15 transition-[width] duration-200 lg:block ${

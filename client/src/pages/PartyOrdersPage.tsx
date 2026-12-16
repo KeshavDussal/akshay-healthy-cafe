@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
+import SeoHead from "../components/SeoHead";
 import {
   Button,
   Container,
@@ -28,6 +29,8 @@ import {
 } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
+import { buildBreadcrumbSchema, buildLocalAreaSummary } from "../lib/seo";
 import {
   cancelMyPartyOrderRequest,
   createPartyOrderRequest,
@@ -90,6 +93,7 @@ interface SelectedPartyItem {
 
 export default function PartyOrdersPage() {
   const { user, isAuthenticated } = useAuth();
+  const { settings } = useWebsiteSettings();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -126,8 +130,8 @@ export default function PartyOrdersPage() {
     addressLine1: "",
     addressLine2: "",
     landmark: "",
-    city: "Bengaluru",
-    state: "Karnataka",
+    city: "Pune",
+    state: "Maharashtra",
     pincode: "",
   });
   const [customerPhone, setCustomerPhone] = useState("");
@@ -339,8 +343,8 @@ export default function PartyOrdersPage() {
                 addressLine1: customAddr.addressLine1.trim(),
                 addressLine2: customAddr.addressLine2.trim() || null,
                 landmark: customAddr.landmark.trim() || null,
-                city: customAddr.city.trim() || "Bengaluru",
-                state: customAddr.state.trim() || "Karnataka",
+                city: customAddr.city.trim() || "Pune",
+                state: customAddr.state.trim() || "Maharashtra",
                 pincode: customAddr.pincode.trim(),
               }
             : null,
@@ -383,6 +387,16 @@ export default function PartyOrdersPage() {
 
   return (
     <div className="bg-oat py-10 sm:py-14">
+      <SeoHead
+        title={`Healthy Party & Corporate Catering in Pune | ${settings.cafeName}`}
+        description={`Order bulk zero-maida pizzas, fruit salads, avocado sourdough platters & protein smoothies for office lunches and birthdays across ${buildLocalAreaSummary(settings.serviceAreas)}.`}
+        canonicalPath="/party-orders"
+        keywords="healthy party catering Pune, corporate healthy lunch Pune, bulk healthy food Pune"
+        structuredData={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Party Orders", path: "/party-orders" },
+        ])}
+      />
       <Container size="lg">
         {/* Hero */}
         <div className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
@@ -982,7 +996,7 @@ export default function PartyOrdersPage() {
                           <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
                             <MapPin className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
                             {req.fulfillmentType === "PICKUP"
-                              ? `Self-Pickup · ${req.pickupAddressSnapshot ?? "Indiranagar Kitchen"}`
+                              ? `Self-Pickup · ${req.pickupAddressSnapshot ?? "Pune Kitchen"}`
                               : req.deliveryAddressJson
                                 ? `${req.deliveryAddressJson.addressLine1}, ${req.deliveryAddressJson.city} (${req.deliveryAddressJson.pincode})`
                                 : "Delivery"}

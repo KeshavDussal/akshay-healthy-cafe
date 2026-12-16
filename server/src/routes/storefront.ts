@@ -475,4 +475,84 @@ router.post(
   })
 );
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+// GET /api/sitemap.xml — dynamic XML sitemap for all active storefront pages, categories & dishes
+router.get(
+  "/sitemap.xml",
+  asyncHandler(async (_req, res) => {
+    const rawOrigin = (
+      process.env.SITE_URL ||
+      process.env.CLIENT_ORIGIN ||
+      "https://akshavhealthycafe.com"
+    )
+      .split(",")[0]
+      .trim()
+      .replace(/\/+$/, "");
+    const baseUrl =
+      rawOrigin.includes("localhost") || rawOrigin.includes("127.0.0.1")
+        ? "https://akshavhealthycafe.com"
+        : rawOrigin;
+
+    const [categories, products] = await Promise.all([
+      prisma.category.findMany({
+        where: { isActive: true },
+        select: { slug: true, updatedAt: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      }),
+      prisma.product.findMany({
+        where: { isActive: true, category: { isActive: true } },
+        select: { slug: true, updatedAt: true },
+        orderBy: { popularityScore: "desc" },
+      }),
+    ]);
+
+    const staticEntries = [
+      { loc: `${baseUrl}/`, changefreq: "daily", priority: "1.0", lastmod: null as string | null },
+      { loc: `${baseUrl}/menu`, changefreq: "daily", priority: "0.9", lastmod: null },
+      { loc: `${baseUrl}/categories`, changefreq: "weekly", priority: "0.8", lastmod: null },
+      { loc: `${baseUrl}/subscriptions`, changefreq: "weekly", priority: "0.8", lastmod: null },
+      { loc: `${baseUrl}/party-orders`, changefreq: "weekly", priority: "0.7", lastmod: null },
+      { loc: `${baseUrl}/about`, changefreq: "monthly", priority: "0.6", lastmod: null },
+      { loc: `${baseUrl}/contact`, changefreq: "monthly", priority: "0.6", lastmod: null },
+    ];
+
+    const categoryEntries = categories.map((cat) => ({
+      loc: `${baseUrl}/menu?category=${encodeURIComponent(cat.slug)}`,
+      changefreq: "weekly",
+      priority: "0.8",
+      lastmod: cat.updatedAt ? new Date(cat.updatedAt).toISOString().slice(0, 10) : null,
+    }));
+
+    const productEntries = products.map((prod) => ({
+      loc: `${baseUrl}/products/${encodeURIComponent(prod.slug)}`,
+      changefreq: "weekly",
+      priority: "0.8",
+      lastmod: prod.updatedAt ? new Date(prod.updatedAt).toISOString().slice(0, 10) : null,
+    }));
+
+    const urlNodes = [...staticEntries, ...categoryEntries, ...productEntries]
+      .map(
+        (entry) =>
+          `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>\n${
+            entry.lastmod ? `    <lastmod>${escapeXml(entry.lastmod)}</lastmod>\n` : ""
+          }    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+      )
+      .join("\n");
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
+
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(xml);
+  })
+);
+
 export default router;

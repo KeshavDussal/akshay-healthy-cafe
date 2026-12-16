@@ -125,10 +125,9 @@ export function normalizeDeliveryConfig(
       tagline: "Home-based cloud kitchen crafting zero-maida, zero-refined-sugar nourishment.",
       isDeliveryEnabled: true,
       isPickupEnabled: true,
-      pickupAddress:
-        "Akshav Home Kitchen, 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
-      serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
-      servicePincodes: ["560038", "560034", "560102", "560041", "560001"],
+      pickupAddress: "Akshav Home Kitchen, Pune, Maharashtra 411038",
+      serviceAreas: ["Kothrud", "Baner", "Wakad", "Viman Nagar", "Koregaon Park"],
+      servicePincodes: ["411038", "411045", "411057", "411014", "411001"],
       minOrderAmount: 199,
       deliveryFee: 35,
       freeDeliveryThreshold: 499,

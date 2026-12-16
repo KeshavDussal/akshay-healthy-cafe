@@ -13,7 +13,7 @@ export const DEFAULT_PUBLIC_WEBSITE_SETTINGS: PublicWebsiteSettings = {
     "Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
   contactPhone: "+91 79724 13759",
   contactEmail: "hello@akshavhealthycafe.com",
-  contactAddress: "12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+  contactAddress: "Akshav Home Kitchen, Pune, Maharashtra 411038",
   whatsappNumber: "+91 79724 13759",
   socialLinks: {
     instagramUrl: "https://instagram.com",
@@ -24,10 +24,9 @@ export const DEFAULT_PUBLIC_WEBSITE_SETTINGS: PublicWebsiteSettings = {
   operatingHours: "7:30 AM – 10:30 PM Daily",
   isDeliveryEnabled: true,
   isPickupEnabled: true,
-  pickupAddress:
-    "Akshav Home Kitchen, 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+  pickupAddress: "Akshav Home Kitchen, Pune, Maharashtra 411038",
   estimatedDeliveryMins: "30–40 mins",
-  serviceAreas: ["Indiranagar", "Koramangala", "HSR Layout", "Jayanagar", "MG Road"],
+  serviceAreas: ["Kothrud", "Baner", "Wakad", "Viman Nagar", "Koregaon Park"],
   isAcceptingOrders: true,
   closureReason: null,
   announcement: {

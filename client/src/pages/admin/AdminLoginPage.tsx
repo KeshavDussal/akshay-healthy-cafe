@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import SeoHead from "../../components/SeoHead";
 import { Button, Input, LoadingState } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
@@ -142,6 +143,12 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-12">
+      <SeoHead
+        noIndex
+        title={`Admin Sign In | ${settings.cafeName}`}
+        description="Administrator sign-in portal."
+        canonicalPath="/admin/login"
+      />
       {/* Left Executive Console Panel */}
       <div className="flex flex-col justify-between bg-forest-dark px-6 py-10 text-oat sm:px-10 lg:col-span-5 lg:px-12 lg:py-14">
         <div>

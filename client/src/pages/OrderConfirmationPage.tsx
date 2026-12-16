@@ -336,7 +336,7 @@ export default function OrderConfirmationPage() {
                       Kitchen Pickup Location
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-ink">
-                      {order.pickupAddressSnapshot ?? "Akshav Home Kitchen, Indiranagar, Bengaluru"}
+                      {order.pickupAddressSnapshot ?? "Akshav Home Kitchen, Pune"}
                     </p>
                   </div>
                 )}

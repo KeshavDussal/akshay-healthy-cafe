@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import SeoHead from "../components/SeoHead";
 import {
   Button,
   Container,
@@ -28,6 +29,8 @@ import {
 } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
+import { buildBreadcrumbSchema, buildLocalAreaSummary } from "../lib/seo";
 import {
   cancelCustomerSubscription,
   createCustomerSubscription,
@@ -89,6 +92,7 @@ function getTomorrowIsoDate(): string {
 
 export default function SubscriptionsPage() {
   const { isAuthenticated } = useAuth();
+  const { settings } = useWebsiteSettings();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -359,6 +363,16 @@ export default function SubscriptionsPage() {
 
   return (
     <div className="bg-oat py-10 sm:py-14">
+      <SeoHead
+        title={`Daily Smoothie & Healthy Meal Subscriptions in Pune | ${settings.cafeName}`}
+        description={`Subscribe to daily banana smoothies, weekly healthy breakfast boxes & roasted snack plans across ${buildLocalAreaSummary(settings.serviceAreas)}.`}
+        canonicalPath="/subscriptions"
+        keywords="healthy meal subscription Pune, daily smoothie delivery Pune, healthy breakfast subscription Pune"
+        structuredData={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Subscriptions", path: "/subscriptions" },
+        ])}
+      />
       <Container size="lg">
         {/* Hero Banner */}
         <div className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
@@ -590,7 +604,7 @@ export default function SubscriptionsPage() {
                           </h2>
                           <p className="mt-1 text-xs text-ink-muted">
                             {sub.fulfillmentType === "PICKUP"
-                              ? `Kitchen Self-Pickup · ${sub.pickupAddressSnapshot ?? "Indiranagar Kitchen"}`
+                              ? `Kitchen Self-Pickup · ${sub.pickupAddressSnapshot ?? "Pune Kitchen"}`
                               : sub.addressSnapshot
                                 ? `Delivering to ${sub.addressSnapshot.label} (${sub.addressSnapshot.addressLine1}, ${sub.addressSnapshot.pincode})`
                                 : "Home Delivery"}

@@ -8,7 +8,6 @@ import type { PublicWebsiteSettings } from "../types/websiteSettings";
 
 function applyDocumentBranding(settings: PublicWebsiteSettings) {
   if (typeof document === "undefined") return;
-  document.title = `${settings.cafeName} — ${settings.brandSubtitle}`;
 
   if (settings.faviconUrl) {
     let iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

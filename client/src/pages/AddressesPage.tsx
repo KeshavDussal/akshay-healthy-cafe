@@ -73,8 +73,8 @@ export default function AddressesPage() {
     addressLine1: "",
     addressLine2: "",
     landmark: "",
-    city: "Bengaluru",
-    state: "Karnataka",
+    city: "Pune",
+    state: "Maharashtra",
     pincode: "",
     deliveryNotes: "",
     isDefault: false,
@@ -111,8 +111,8 @@ export default function AddressesPage() {
       addressLine1: "",
       addressLine2: "",
       landmark: "",
-      city: "Bengaluru",
-      state: "Karnataka",
+      city: "Pune",
+      state: "Maharashtra",
       pincode: "",
       deliveryNotes: "",
       isDefault: addresses.length === 0,
@@ -442,7 +442,7 @@ export default function AddressesPage() {
           <Input
             label="Flat / House No., Building & Street"
             required
-            placeholder="Flat 302, Greenleaf Residency, 12th Main Road"
+            placeholder="Flat 302, Greenleaf Residency, Lane 4"
             value={form.addressLine1}
             onChange={(e) => {
               setForm((prev) => ({ ...prev, addressLine1: e.target.value }));
@@ -456,13 +456,13 @@ export default function AddressesPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label="Area / Sector / Colony (Optional)"
-              placeholder="HAL 2nd Stage, Indiranagar"
+              placeholder="Kothrud, Paud Road"
               value={form.addressLine2}
               onChange={(e) => setForm((prev) => ({ ...prev, addressLine2: e.target.value }))}
             />
             <Input
               label="Landmark (Optional)"
-              placeholder="Opposite BDA Complex"
+              placeholder="Near Karve Statue"
               value={form.landmark}
               onChange={(e) => setForm((prev) => ({ ...prev, landmark: e.target.value }))}
             />

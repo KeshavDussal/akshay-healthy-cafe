@@ -1,9 +1,10 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import AdminLayout from "./components/AdminLayout";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import MobileBottomNav from "./components/MobileBottomNav";
 import Navbar from "./components/Navbar";
+import SeoHead from "./components/SeoHead";
 import StorefrontBanners from "./components/StorefrontBanners";
 import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
@@ -50,9 +51,37 @@ import PartyOrdersPage from "./pages/PartyOrdersPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
 
+const NO_INDEX_PREFIXES = [
+  "/cart",
+  "/checkout",
+  "/orders",
+  "/account",
+  "/profile",
+  "/addresses",
+  "/loyalty",
+  "/notifications",
+  "/favorites",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/dev",
+];
+
 function StorefrontLayout() {
+  const { pathname } = useLocation();
+  const isNoIndexRoute = NO_INDEX_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
   return (
     <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+      {isNoIndexRoute && (
+        <SeoHead
+          noIndex
+          title="Akshav Healthy Cafe — Customer Account & Ordering"
+          description="Manage your cart, checkout, orders, and account at Akshav Healthy Cafe."
+          canonicalPath={pathname}
+        />
+      )}
       <Navbar />
       <StorefrontBanners />
       <main className="flex-1">

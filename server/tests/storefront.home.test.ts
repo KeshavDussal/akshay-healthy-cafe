@@ -79,4 +79,22 @@ describe("GET /api/home storefront homepage payload", () => {
     expect(res.body.bestsellers).toHaveLength(1);
     expect(res.body.reviews).toHaveLength(1);
   });
+
+  it("serves dynamic XML sitemap with active categories and products", async () => {
+    mockPrisma.category.findMany.mockResolvedValueOnce([
+      { slug: "healthy-breakfast", updatedAt: new Date("2026-12-10T00:00:00.000Z") },
+    ]);
+    mockPrisma.product.findMany.mockResolvedValueOnce([
+      { slug: "smashed-avocado-toast", updatedAt: new Date("2026-12-12T00:00:00.000Z") },
+    ]);
+
+    const app = createApp();
+    const res = await request(app).get("/api/sitemap.xml");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/xml");
+    expect(res.text).toContain("<urlset");
+    expect(res.text).toContain("https://akshavhealthycafe.com/menu?category=healthy-breakfast");
+    expect(res.text).toContain("https://akshavhealthycafe.com/products/smashed-avocado-toast");
+  });
 });

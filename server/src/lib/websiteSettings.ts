@@ -118,7 +118,7 @@ export function buildPublicWebsiteSettings(params: {
       "Zero maida, zero refined sugar, and zero shortcuts. From smashed avocado sourdough and millet-crust pizzas to A2 ghee-roasted makhana—prepared in our home kitchen and delivered warm to your door.",
     contactPhone: w?.contactPhone ?? "+91 79724 13759",
     contactEmail: w?.contactEmail ?? "hello@akshavhealthycafe.com",
-    contactAddress: w?.contactAddress ?? "12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+    contactAddress: w?.contactAddress ?? "Akshav Home Kitchen, Pune, Maharashtra 411038",
     whatsappNumber: w?.whatsappNumber ?? deliveryNorm.whatsappNumber,
     socialLinks: {
       instagramUrl: w?.instagramUrl !== undefined ? w.instagramUrl : "https://instagram.com",

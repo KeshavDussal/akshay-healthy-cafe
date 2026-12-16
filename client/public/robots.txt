@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /api/sitemap.xml
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+Disallow: /account
+Disallow: /orders
+Disallow: /profile
+Disallow: /addresses
+Disallow: /loyalty
+Disallow: /notifications
+Disallow: /favorites
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /api/
+
+Sitemap: https://akshavhealthycafe.com/api/sitemap.xml
+Sitemap: https://akshavhealthycafe.com/sitemap.xml

@@ -10,8 +10,14 @@ import {
   Store,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import SeoHead from "../components/SeoHead";
 import { Button, Container, Input, Textarea } from "../components/ui";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
+import {
+  buildBreadcrumbSchema,
+  buildLocalAreaSummary,
+  buildLocalRestaurantSchema,
+} from "../lib/seo";
 
 const INQUIRY_TOPICS = [
   "Order & Delivery Support",
@@ -58,6 +64,19 @@ export default function ContactPage() {
 
   return (
     <div className="bg-oat">
+      <SeoHead
+        title={`Contact & Pickup Location in Pune | ${settings.cafeName}`}
+        description={`Contact ${settings.cafeName} on WhatsApp (${settings.whatsappNumber}) or phone (${settings.contactPhone}). Pickup at ${settings.contactAddress}, delivering across ${buildLocalAreaSummary(settings.serviceAreas)}.`}
+        canonicalPath="/contact"
+        keywords="contact Akshav Healthy Cafe Pune, healthy food kitchen pickup Pune, WhatsApp order healthy cafe Pune"
+        structuredData={[
+          buildLocalRestaurantSchema(settings),
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Contact Us", path: "/contact" },
+          ]),
+        ]}
+      />
       {/* Header Banner */}
       <section className="bg-forest text-oat">
         <Container size="xl" className="py-12 sm:py-16">

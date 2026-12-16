@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import SeoHead from "../components/SeoHead";
 import SwiggyMenuItemRow from "../components/SwiggyMenuItemRow";
 import {
   Button,
@@ -27,7 +28,9 @@ import {
   SkeletonCard,
 } from "../components/ui";
 import { useCart } from "../hooks/useCart";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchCategories, fetchHome, fetchProducts } from "../lib/api";
+import { buildBreadcrumbSchema, buildLocalAreaSummary } from "../lib/seo";
 import type {
   CategorySummary,
   DeliveryConfig,
@@ -49,6 +52,7 @@ const SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
 export default function MenuPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { cart } = useCart();
+  const { settings } = useWebsiteSettings();
   const [kitchenConfig, setKitchenConfig] = useState<DeliveryConfig | null>(null);
 
   const [categories, setCategories] = useState<CategorySummary[]>([]);
@@ -235,8 +239,22 @@ export default function MenuPage() {
     sortOption !== "category"
   );
 
+  const activeCategoryName =
+    categories.find((c) => c.slug === selectedCategory)?.name ?? "Healthy Menu";
+  const areaSummary = buildLocalAreaSummary(settings.serviceAreas);
+
   return (
     <div className="min-h-screen bg-oat pb-28 md:pb-12">
+      <SeoHead
+        title={`${selectedCategory !== "all" ? `${activeCategoryName} — ` : ""}Menu | ${settings.cafeName} Pune`}
+        description={`Browse freshly made ${selectedCategory !== "all" ? activeCategoryName.toLowerCase() : "zero-maida pizzas, avocado toast, salads, baked chips & smoothies"} delivered across ${areaSummary}.`}
+        canonicalPath="/menu"
+        keywords={`healthy menu Pune, ${activeCategoryName} Pune, order healthy food ${settings.serviceAreas.join(", ")}`}
+        structuredData={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Menu", path: "/menu" },
+        ])}
+      />
       {/* Compact Swiggy-Style Kitchen Header Card */}
       <div className="border-b border-forest/10 bg-white py-5 sm:py-7">
         <Container size="xl">

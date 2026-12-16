@@ -1,11 +1,15 @@
 import { ArrowRight, LayoutGrid } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import SeoHead from "../components/SeoHead";
 import { Container, EmptyState, ErrorState, SkeletonCard } from "../components/ui";
+import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchPublicCategories } from "../lib/categoryApi";
+import { buildBreadcrumbSchema, buildLocalAreaSummary } from "../lib/seo";
 import type { CategorySummary } from "../types/storefront";
 
 export default function CategoriesPage() {
+  const { settings } = useWebsiteSettings();
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +31,15 @@ export default function CategoriesPage() {
 
   return (
     <div className="py-12">
+      <SeoHead
+        title={`Food Categories | ${settings.cafeName} Pune`}
+        description={`Explore healthy breakfast, stone-baked millet pizzas, fruit salads, garden salads, baked chips & protein smoothies across ${buildLocalAreaSummary(settings.serviceAreas)}.`}
+        canonicalPath="/categories"
+        structuredData={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Categories", path: "/categories" },
+        ])}
+      />
       <Container size="xl">
         <div className="border-b border-forest/10 pb-8">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-terracotta">

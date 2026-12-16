@@ -139,8 +139,8 @@ export default function CheckoutPage() {
     addressLine1: "",
     addressLine2: "",
     landmark: "",
-    city: "Bengaluru",
-    state: "Karnataka",
+    city: "Pune",
+    state: "Maharashtra",
     pincode: "",
     deliveryNotes: "",
     isDefault: true,
@@ -283,8 +283,8 @@ export default function CheckoutPage() {
       addressLine1: "",
       addressLine2: "",
       landmark: "",
-      city: "Bengaluru",
-      state: "Karnataka",
+      city: "Pune",
+      state: "Maharashtra",
       pincode: summary?.deliveryConfig.servicePincodes[0] ?? "",
       deliveryNotes: "",
       isDefault: (summary?.addresses.length ?? 0) === 0,
@@ -736,8 +736,7 @@ export default function CheckoutPage() {
                 <div className="mt-5 rounded-2xl border border-forest/20 bg-oat/70 p-4 text-sm">
                   <p className="font-bold text-forest">Pickup Kitchen Location</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink">
-                    {fulfillmentOptions.pickupAddress ??
-                      "Akshav Healthy Cafe Home Kitchen, Indiranagar, Bengaluru"}
+                    {fulfillmentOptions.pickupAddress ?? "Akshav Healthy Cafe Home Kitchen, Pune"}
                   </p>
                   <p className="mt-1.5 text-[11px] text-ink-muted">
                     Operating Hours: {deliveryConfig.operatingHours}

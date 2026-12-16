@@ -27,8 +27,8 @@ const inlineAddressSchema = z.object({
   addressLine1: z.string().trim().min(5, "Enter venue/street address.").max(200),
   addressLine2: z.string().trim().max(160).optional().nullable(),
   landmark: z.string().trim().max(120).optional().nullable(),
-  city: z.string().trim().min(2).max(80).default("Bengaluru"),
-  state: z.string().trim().min(2).max(80).default("Karnataka"),
+  city: z.string().trim().min(2).max(80).default("Pune"),
+  state: z.string().trim().min(2).max(80).default("Maharashtra"),
   pincode: z
     .string()
     .trim()

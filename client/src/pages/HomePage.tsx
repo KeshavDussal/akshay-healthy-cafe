@@ -16,10 +16,12 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import SeoHead from "../components/SeoHead";
 import { Button, Container, ErrorState, SkeletonCard } from "../components/ui";
 import { useToast } from "../hooks/useToast";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchHome } from "../lib/api";
+import { buildLocalAreaSummary, buildLocalRestaurantSchema, buildWebSiteSchema } from "../lib/seo";
 import type { HomePayload } from "../types/storefront";
 
 export default function HomePage() {
@@ -30,7 +32,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string>("");
-  const [selectedArea, setSelectedArea] = useState<string>("Indiranagar");
+  const [selectedArea, setSelectedArea] = useState<string>("Kothrud");
 
   const loadHome = () => {
     setLoading(true);
@@ -66,11 +68,11 @@ export default function HomePage() {
   };
 
   const serviceAreas = data?.deliveryConfig?.serviceAreas ?? [
-    "Indiranagar",
-    "Koramangala",
-    "HSR Layout",
-    "Jayanagar",
-    "MG Road",
+    "Kothrud",
+    "Baner",
+    "Wakad",
+    "Viman Nagar",
+    "Koregaon Park",
   ];
 
   const avocadoProduct =
@@ -98,8 +100,25 @@ export default function HomePage() {
     avocadoProduct?.basePrice ??
     219;
 
+  const areaSummary = buildLocalAreaSummary(serviceAreas);
+
   return (
     <div>
+      <SeoHead
+        title={`${siteSettings.cafeName} — Healthy Cloud Kitchen in Pune | Fresh Meals & Smoothies`}
+        description={`Order freshly prepared zero-maida pizzas, smashed avocado toast, salads, baked chips & dryfruit smoothies in ${areaSummary}. Hygienic home cloud kitchen by ${siteSettings.cafeName}.`}
+        canonicalPath="/"
+        ogType="restaurant"
+        image={heroImageUrl}
+        keywords={`healthy cafe Pune, healthy food delivery ${serviceAreas.join(", ")}, home cloud kitchen Pune, avocado toast Pune, zero maida pizza Pune, fruit salad Pune`}
+        structuredData={[
+          buildLocalRestaurantSchema({
+            ...siteSettings,
+            serviceAreas,
+          }),
+          buildWebSiteSchema(siteSettings),
+        ]}
+      />
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-forest text-oat">
         {/* Subtle organic botanical glow & watermark */}
@@ -705,7 +724,8 @@ export default function HomePage() {
                     Craving clean comfort food without the guilt?
                   </h2>
                   <p className="mt-2 text-sm text-oat/80">
-                    Explore today&apos;s fresh batch—every meal is prepared only after you order.
+                    Explore today&apos;s fresh batch across {areaSummary}—every meal is prepared
+                    only after you order.
                   </p>
                 </div>
 
@@ -729,6 +749,19 @@ export default function HomePage() {
                     WhatsApp Us
                   </a>
                 </div>
+              </div>
+
+              {/* Local Pune Delivery Presence */}
+              <div className="mt-6 rounded-2xl border border-forest/10 bg-white/80 px-5 py-4 text-center sm:px-8">
+                <p className="text-xs font-bold uppercase tracking-wider text-forest">
+                  Local Cloud Kitchen Delivery in Pune
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                  Delivering fresh healthy breakfast, zero-maida stone-baked pizzas, fruit salads,
+                  protein salads, baked chips &amp; dryfruit smoothies across{" "}
+                  <strong className="font-semibold text-ink">{areaSummary}</strong> (self-pickup
+                  also available at {siteSettings.contactAddress}).
+                </p>
               </div>
             </Container>
           </section>
