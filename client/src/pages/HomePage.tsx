@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
-import { Button, Container, ErrorState, SkeletonCard } from "../components/ui";
+import { BrandLoader, Button, Container, ErrorState, SkeletonCard } from "../components/ui";
 import { useToast } from "../hooks/useToast";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
 import { fetchHome } from "../lib/api";
@@ -304,6 +304,9 @@ export default function HomePage() {
       {/* Loading Skeleton */}
       {loading && (
         <Container size="xl" className="py-14">
+          <div className="mb-8 flex justify-center">
+            <BrandLoader compact label="Preparing today's fresh kitchen menu..." />
+          </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <SkeletonCard key={n} />

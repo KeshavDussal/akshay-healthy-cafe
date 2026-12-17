@@ -19,6 +19,7 @@ import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import SwiggyMenuItemRow from "../components/SwiggyMenuItemRow";
 import {
+  BrandLoader,
   Button,
   Container,
   EmptyState,
@@ -517,7 +518,10 @@ export default function MenuPage() {
         )}
 
         {loading && !error && (
-          <div className="mt-6 space-y-4">
+          <div className="mt-6 space-y-6">
+            <div className="flex justify-center pt-2">
+              <BrandLoader compact label="Loading fresh dishes &amp; categories..." />
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <SkeletonCard key={n} />

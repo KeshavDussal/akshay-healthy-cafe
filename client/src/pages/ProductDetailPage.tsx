@@ -18,7 +18,7 @@ import DietBadge from "../components/DietBadge";
 import FavoriteButton from "../components/FavoriteButton";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
-import { Button, Container, ErrorState, Skeleton } from "../components/ui";
+import { BrandLoader, Button, Container, ErrorState, Skeleton } from "../components/ui";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import { useWebsiteSettings } from "../hooks/useWebsiteSettings";
@@ -256,7 +256,10 @@ export default function ProductDetailPage() {
     return (
       <div className="bg-oat py-8 sm:py-12">
         <Container>
-          <Skeleton className="h-5 w-64" />
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <Skeleton className="h-5 w-48" />
+            <BrandLoader compact label="Loading dish details..." />
+          </div>
           <div className="mt-8 grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <Skeleton className="aspect-[4/3] w-full rounded-3xl" />

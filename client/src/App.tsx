@@ -4,7 +4,9 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import MobileBottomNav from "./components/MobileBottomNav";
 import Navbar from "./components/Navbar";
+import RouteProgressBar from "./components/RouteProgressBar";
 import SeoHead from "./components/SeoHead";
+import SplashScreen from "./components/SplashScreen";
 import StorefrontBanners from "./components/StorefrontBanners";
 import { ToastProvider } from "./components/ui";
 import { AuthProvider } from "./contexts/AuthProvider";
@@ -100,7 +102,9 @@ export default function App() {
         <WebsiteSettingsProvider>
           <CartProvider>
             <FavoritesProvider>
+              <SplashScreen />
               <BrowserRouter>
+                <RouteProgressBar />
                 <Routes>
                   {/* Standalone Admin Login Window (no customer storefront UI) */}
                   <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -1,0 +1,17 @@
+{
+  "name": "Akshav Healthy Cafe",
+  "short_name": "Akshav Cafe",
+  "description": "Home-based healthy cloud kitchen in Pune serving zero-maida, zero-refined-sugar meals and smoothies.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#1E3A2F",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

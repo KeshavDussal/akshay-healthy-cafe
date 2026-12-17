@@ -13,3 +13,45 @@
     color: #1b201c;
   }
 }
+
+@keyframes akshav-bar-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(40%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes akshav-route-sweep {
+  0% {
+    width: 0%;
+    opacity: 1;
+  }
+  65% {
+    width: 82%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+
+.animate-akshav-bar {
+  animation: akshav-bar-slide 1.25s ease-in-out infinite;
+}
+
+.animate-akshav-route {
+  animation: akshav-route-sweep 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-akshav-bar,
+  .animate-akshav-route {
+    animation: none;
+  }
+}
