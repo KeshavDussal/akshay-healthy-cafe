@@ -53,6 +53,7 @@ export interface Product {
   isBestseller: boolean;
   popularityScore?: number;
   dailyStockLimit: number | null;
+  remainingStockToday?: number | null;
   prepTimeMins: number;
   preparationNote?: string | null;
   calories: number | null;
@@ -174,4 +175,25 @@ export interface HomePayload {
   todaysSpecials: Product[];
   bestsellers: Product[];
   reviews: CustomerReview[];
+}
+
+export interface UpsellCouponMilestone {
+  code: string;
+  title: string;
+  description: string;
+  discountType: "PERCENTAGE" | "FLAT";
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  isFirstOrderOnly: boolean;
+}
+
+export interface CartUpsellsResponse {
+  delivery: {
+    freeDeliveryThreshold: number;
+    deliveryFee: number;
+    minOrderAmount: number;
+  };
+  activeCoupons: UpsellCouponMilestone[];
+  suggestions: Product[];
 }

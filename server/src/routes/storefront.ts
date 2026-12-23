@@ -68,6 +68,70 @@ function getEffectivePrice(product: {
   return product.discountedPrice ?? product.basePrice;
 }
 
+function getTodayIstStartUtc(now = new Date()): Date {
+  const istDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  return new Date(`${istDateStr}T00:00:00.000+05:30`);
+}
+
+async function attachRemainingBatchStock<T extends { id: string; dailyStockLimit: number | null }>(
+  products: T[]
+): Promise<Array<T & { remainingStockToday?: number | null }>> {
+  if (products.length === 0) return products;
+  const limitedIds = products.filter((p) => p.dailyStockLimit !== null).map((p) => p.id);
+  if (limitedIds.length === 0) {
+    return products.map((p) => ({ ...p, remainingStockToday: null }));
+  }
+
+  const partialPrisma = prisma as Partial<typeof prisma>;
+  if (typeof partialPrisma.orderItem?.findMany !== "function") {
+    return products.map((p) => ({
+      ...p,
+      remainingStockToday: p.dailyStockLimit,
+    }));
+  }
+
+  try {
+    const startOfDay = getTodayIstStartUtc();
+    const todaysItems = await partialPrisma.orderItem.findMany({
+      where: {
+        productId: { in: limitedIds },
+        order: {
+          placedAt: { gte: startOfDay },
+          status: { notIn: ["CANCELLED", "REJECTED"] },
+        },
+      },
+      select: { productId: true, quantity: true },
+    });
+
+    const soldMap = new Map<string, number>();
+    for (const item of todaysItems) {
+      if (!item.productId) continue;
+      soldMap.set(item.productId, (soldMap.get(item.productId) ?? 0) + item.quantity);
+    }
+
+    return products.map((p) => {
+      if (p.dailyStockLimit === null) {
+        return { ...p, remainingStockToday: null };
+      }
+      const sold = soldMap.get(p.id) ?? 0;
+      return {
+        ...p,
+        remainingStockToday: Math.max(0, p.dailyStockLimit - sold),
+      };
+    });
+  } catch {
+    return products.map((p) => ({
+      ...p,
+      remainingStockToday: p.dailyStockLimit,
+    }));
+  }
+}
+
 // GET /api/website-settings — strictly customer-safe public business & branding settings
 router.get(
   "/website-settings",
@@ -147,6 +211,57 @@ router.get(
       }),
     ]);
 
+    const [enrichedSpecials, enrichedBestsellers] = await Promise.all([
+      attachRemainingBatchStock(todaysSpecials),
+      attachRemainingBatchStock(bestsellers),
+    ]);
+
+    const partialPrisma = prisma as Partial<typeof prisma>;
+    let combinedReviews = reviews;
+    if (typeof partialPrisma.orderReview?.findMany === "function") {
+      try {
+        const verifiedOrderReviews = await partialPrisma.orderReview.findMany({
+          where: { rating: { gte: 4 }, comment: { not: null } },
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
+            createdAt: true,
+            user: { select: { fullName: true } },
+            order: {
+              select: {
+                deliveryAddressSnapshot: true,
+                items: { select: { productName: true }, take: 1 },
+              },
+            },
+          },
+        });
+        const mappedVerified = verifiedOrderReviews
+          .filter((r) => Boolean(r.comment?.trim()))
+          .map((r) => {
+            const addr = r.order.deliveryAddressSnapshot as {
+              addressLine2?: string;
+              city?: string;
+            } | null;
+            return {
+              id: `verified-${r.id}`,
+              customerName: r.user.fullName,
+              location: addr?.addressLine2 || addr?.city || "Pune",
+              rating: r.rating,
+              comment: r.comment!.trim(),
+              productOrdered: r.order.items[0]?.productName ?? "Healthy Meal Order",
+              isFeatured: true,
+              createdAt: r.createdAt,
+            };
+          });
+        combinedReviews = [...mappedVerified, ...reviews].slice(0, 6);
+      } catch {
+        combinedReviews = reviews;
+      }
+    }
+
     res.json({
       deliveryConfig: normalizeDeliveryConfig(deliveryConfig),
       websiteSettings: buildPublicWebsiteSettings({
@@ -165,9 +280,9 @@ router.get(
         isActive: cat.isActive,
         productCount: cat._count.products,
       })),
-      todaysSpecials,
-      bestsellers,
-      reviews,
+      todaysSpecials: enrichedSpecials,
+      bestsellers: enrichedBestsellers,
+      reviews: combinedReviews,
     });
   })
 );
@@ -285,7 +400,7 @@ router.get(
 
       const totalItems = sorted.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / parsed.limit));
-      const items = sorted.slice(skip, skip + parsed.limit);
+      const items = await attachRemainingBatchStock(sorted.slice(skip, skip + parsed.limit));
 
       res.json({
         items,
@@ -316,9 +431,10 @@ router.get(
     ]);
 
     const totalPages = Math.max(1, Math.ceil(totalItems / parsed.limit));
+    const enrichedItems = await attachRemainingBatchStock(items);
 
     res.json({
-      items,
+      items: enrichedItems,
       pagination: {
         page: parsed.page,
         limit: parsed.limit,
@@ -353,7 +469,8 @@ router.get(
       throw new AppError("Product not found", 404);
     }
 
-    res.json(product);
+    const [enriched] = await attachRemainingBatchStock([product]);
+    res.json(enriched ?? product);
   })
 );
 
@@ -471,6 +588,77 @@ router.post(
         currency: "INR" as const,
       },
       note: "Configuration verified by server. Cart & checkout persistence will arrive in the cart update.",
+    });
+  })
+);
+
+// GET /api/cart-upsells — free delivery threshold, active coupon milestones & affordable quick-add items
+router.get(
+  "/cart-upsells",
+  asyncHandler(async (_req, res) => {
+    const now = new Date();
+    const partialPrisma = prisma as Partial<typeof prisma>;
+
+    const [deliveryRecord, candidates, coupons] = await Promise.all([
+      prisma.deliveryConfig.findUnique({ where: { id: "default" } }),
+      prisma.product.findMany({
+        where: {
+          isActive: true,
+          isAvailable: true,
+          category: { isActive: true },
+        },
+        include: productInclude,
+        orderBy: [{ popularityScore: "desc" }, { basePrice: "asc" }],
+        take: 24,
+      }),
+      typeof partialPrisma.coupon?.findMany === "function"
+        ? partialPrisma.coupon.findMany({
+            where: {
+              isActive: true,
+              startsAt: { lte: now },
+              expiresAt: { gte: now },
+            },
+            orderBy: [{ minOrderAmount: "asc" }, { discountValue: "desc" }],
+            select: {
+              code: true,
+              title: true,
+              description: true,
+              discountType: true,
+              discountValue: true,
+              maxDiscountAmount: true,
+              minOrderAmount: true,
+              isFirstOrderOnly: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const delivery = normalizeDeliveryConfig(deliveryRecord);
+    const enrichedCandidates = await attachRemainingBatchStock(candidates);
+
+    const suggestions = enrichedCandidates
+      .map((p) => ({ product: p, effectivePrice: getEffectivePrice(p) }))
+      .filter((entry) => entry.effectivePrice > 0)
+      .sort((a, b) => {
+        const aUnder100 = a.effectivePrice <= 100 ? 0 : 1;
+        const bUnder100 = b.effectivePrice <= 100 ? 0 : 1;
+        if (aUnder100 !== bUnder100) return aUnder100 - bUnder100;
+        const aUnder150 = a.effectivePrice <= 150 ? 0 : 1;
+        const bUnder150 = b.effectivePrice <= 150 ? 0 : 1;
+        if (aUnder150 !== bUnder150) return aUnder150 - bUnder150;
+        return a.effectivePrice - b.effectivePrice;
+      })
+      .slice(0, 8)
+      .map((entry) => entry.product);
+
+    res.json({
+      delivery: {
+        freeDeliveryThreshold: delivery.freeDeliveryThreshold,
+        deliveryFee: delivery.deliveryFee,
+        minOrderAmount: delivery.minOrderAmount,
+      },
+      activeCoupons: coupons,
+      suggestions,
     });
   })
 );

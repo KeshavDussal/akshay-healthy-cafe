@@ -148,6 +148,21 @@ export default function SwiggyMenuItemRow({ product }: SwiggyMenuItemRowProps) {
           </span>
           {product.calories !== null && <span>· {product.calories} kcal</span>}
           {product.proteinGrams !== null && <span>· {product.proteinGrams}g protein</span>}
+          {product.isAvailable &&
+            product.dailyStockLimit !== null &&
+            (product.remainingStockToday ?? product.dailyStockLimit) > 0 && (
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                  (product.remainingStockToday ?? product.dailyStockLimit) <= 5
+                    ? "bg-terracotta/15 text-terracotta"
+                    : "bg-amber-50 text-amber-900"
+                }`}
+              >
+                {(product.remainingStockToday ?? product.dailyStockLimit) <= 5
+                  ? `Only ${product.remainingStockToday ?? product.dailyStockLimit} left`
+                  : `${product.remainingStockToday ?? product.dailyStockLimit} in today's batch`}
+              </span>
+            )}
         </div>
 
         <p

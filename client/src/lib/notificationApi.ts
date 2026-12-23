@@ -4,6 +4,7 @@ import type {
   AdminNotificationsOverviewResponse,
   CustomerNotificationItem,
   CustomerNotificationsResponse,
+  PushConfigResponse,
 } from "../types/notifications";
 
 export function fetchCustomerNotifications(params?: {
@@ -31,13 +32,57 @@ export function markCustomerNotificationRead(
   );
 }
 
-export function updateCustomerNotificationPreferences(
-  whatsappOptIn: boolean
-): Promise<{ message: string; preferences: { whatsappOptIn: boolean } }> {
-  return api.patch<{ message: string; preferences: { whatsappOptIn: boolean } }>(
-    "/notifications/preferences",
-    { whatsappOptIn }
+export function updateCustomerNotificationPreferences(payload: {
+  whatsappOptIn?: boolean;
+  pushOptIn?: boolean;
+}): Promise<{ message: string; preferences: { whatsappOptIn: boolean; pushOptIn: boolean } }> {
+  return api.patch<{
+    message: string;
+    preferences: { whatsappOptIn: boolean; pushOptIn: boolean };
+  }>("/notifications/preferences", payload);
+}
+
+export function fetchPushConfig(): Promise<PushConfigResponse> {
+  return api.get<PushConfigResponse>("/notifications/push/config");
+}
+
+export function subscribeWebPush(subscription: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/notifications/push/subscribe", subscription);
+}
+
+export function unsubscribeWebPush(endpoint?: string): Promise<{ message: string }> {
+  return api.post<{ message: string }>("/notifications/push/unsubscribe", { endpoint });
+}
+
+export function sendTestWebPush(): Promise<{
+  message: string;
+  sentCount: number;
+  failedCount: number;
+}> {
+  return api.post<{ message: string; sentCount: number; failedCount: number }>(
+    "/notifications/push/test"
   );
+}
+
+export function broadcastAdminWebPush(payload: {
+  title: string;
+  message: string;
+  url?: string;
+}): Promise<{
+  message: string;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+}> {
+  return api.post<{
+    message: string;
+    recipientCount: number;
+    sentCount: number;
+    failedCount: number;
+  }>("/admin/notifications/broadcast-push", payload);
 }
 
 export function fetchAdminNotifications(params?: {

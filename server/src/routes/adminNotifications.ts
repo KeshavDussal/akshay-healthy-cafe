@@ -1,7 +1,10 @@
 import { NotificationChannel, NotificationDeliveryStatus } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
-import { listPublicNotificationProviderStatuses } from "../lib/notifications.js";
+import {
+  dispatchWebPushBroadcast,
+  listPublicNotificationProviderStatuses,
+} from "../lib/notifications.js";
 import { PERMISSIONS } from "../lib/permissions.js";
 import { prisma } from "../lib/prisma.js";
 import { requirePermission } from "../middleware/auth.js";
@@ -96,6 +99,38 @@ router.patch(
     });
 
     res.json({ alert: updated });
+  })
+);
+
+const broadcastPushSchema = z.object({
+  title: z.string().trim().min(3, "Title is required.").max(80),
+  message: z.string().trim().min(5, "Message is required.").max(220),
+  url: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .default("/menu")
+    .refine((val) => val.startsWith("/"), "Destination path must start with '/'."),
+});
+
+// POST /api/admin/notifications/broadcast-push — send a PWA push alert to opted-in customers
+router.post(
+  "/broadcast-push",
+  asyncHandler(async (req, res) => {
+    const parsed = broadcastPushSchema.parse(req.body ?? {});
+    const summary = await dispatchWebPushBroadcast(prisma, parsed);
+    if (!summary.configured) {
+      throw new AppError("Web Push VAPID keys are not configured on the server yet.", 503);
+    }
+
+    res.json({
+      message:
+        summary.recipientCount === 0
+          ? "No customers have subscribed to push notifications yet."
+          : `Push broadcast delivered to ${summary.sentCount} of ${summary.recipientCount} device(s).`,
+      ...summary,
+    });
   })
 );
 

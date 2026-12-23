@@ -127,6 +127,24 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
               Available
             </span>
           )}
+          {product.isAvailable &&
+            product.dailyStockLimit !== null &&
+            (() => {
+              const remaining = product.remainingStockToday ?? product.dailyStockLimit;
+              if (remaining <= 0) return null;
+              return (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                    remaining <= 5
+                      ? "bg-terracotta/15 text-terracotta"
+                      : "bg-amber-50 text-amber-900"
+                  }`}
+                >
+                  <Flame className="h-3 w-3" aria-hidden="true" />
+                  {remaining <= 5 ? `Only ${remaining} left today` : `${remaining} left in batch`}
+                </span>
+              );
+            })()}
           {(product.calories !== null || product.proteinGrams !== null) && (
             <span className="inline-flex items-center gap-1 rounded-md bg-forest/10 px-2 py-0.5 text-[11px] font-semibold text-forest">
               <Leaf className="h-3 w-3" aria-hidden="true" />

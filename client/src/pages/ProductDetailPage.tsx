@@ -473,10 +473,21 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
                 {product.isAvailable ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Available Fresh Today
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Available Fresh Today
+                    </span>
+                    {product.dailyStockLimit !== null &&
+                      (product.remainingStockToday ?? product.dailyStockLimit) > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-terracotta/15 px-3 py-1 text-xs font-bold text-terracotta">
+                          <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                          {(product.remainingStockToday ?? product.dailyStockLimit) <= 5
+                            ? `Only ${product.remainingStockToday ?? product.dailyStockLimit} left in today's batch`
+                            : `${product.remainingStockToday ?? product.dailyStockLimit} of ${product.dailyStockLimit} left today`}
+                        </span>
+                      )}
+                  </div>
                 ) : (
                   <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
                     Currently Unavailable

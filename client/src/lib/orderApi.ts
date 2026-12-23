@@ -7,6 +7,7 @@ import type {
   PaginatedOrdersResponse,
   PlaceOrderPayload,
   PlaceOrderResponse,
+  RateOrderResponse,
   ReorderResponse,
 } from "../types/order";
 
@@ -61,6 +62,13 @@ export function requestOrderCancellation(
 
 export function reorderPastOrder(orderNumber: string): Promise<ReorderResponse> {
   return api.post<ReorderResponse>(`/orders/${encodeURIComponent(orderNumber)}/reorder`, {});
+}
+
+export function rateDeliveredOrder(
+  orderNumber: string,
+  payload: { rating: number; comment?: string | null }
+): Promise<RateOrderResponse> {
+  return api.post<RateOrderResponse>(`/orders/${encodeURIComponent(orderNumber)}/rating`, payload);
 }
 
 export function fetchOrderNotifications(): Promise<OrderNotificationsResponse> {

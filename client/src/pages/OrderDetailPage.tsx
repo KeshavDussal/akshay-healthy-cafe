@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
+import OrderRatingWidget from "../components/OrderRatingWidget";
 import OrderStatusStepper from "../components/OrderStatusStepper";
 import { Button, Container, ErrorState, Modal, Skeleton, Textarea } from "../components/ui";
 import { useCart } from "../hooks/useCart";
@@ -325,6 +326,16 @@ export default function OrderDetailPage() {
               {order.cancellationPolicyMessage} You may submit a cancellation request for kitchen
               review or reach us on WhatsApp above.
             </p>
+          )}
+
+          {order.status === "DELIVERED" && (
+            <div className="mt-5">
+              <OrderRatingWidget
+                orderNumber={order.orderNumber}
+                initialReview={order.review}
+                onRated={(review) => setOrder((prev) => (prev ? { ...prev, review } : prev))}
+              />
+            </div>
           )}
         </div>
 

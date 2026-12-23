@@ -87,6 +87,14 @@ export interface CustomerOrderNotification {
   createdAt: string;
 }
 
+export interface OrderReviewRecord {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface OrderRecord {
   id: string;
   orderNumber: string;
@@ -126,6 +134,7 @@ export interface OrderRecord {
   paymentProvider: string;
   gatewayOrderId: string | null;
   items: OrderItemSnapshot[];
+  review?: OrderReviewRecord | null;
   statusHistory?: OrderStatusHistoryEntry[];
   canCancel?: boolean;
   cancellationPolicyMessage?: string;
@@ -195,4 +204,9 @@ export interface PlaceOrderResponse {
   duplicatePrevented?: boolean;
   paymentInstructions?: string;
   order: OrderTrackingRecord;
+}
+
+export interface RateOrderResponse {
+  message: string;
+  review: OrderReviewRecord;
 }

@@ -1,11 +1,13 @@
 import {
   Bell,
+  BellRing,
   CheckCheck,
   CreditCard,
   Gift,
   MessageSquare,
   Package,
   RefreshCw,
+  Send,
   ShieldCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -17,8 +19,15 @@ import {
   fetchCustomerNotifications,
   markAllCustomerNotificationsRead,
   markCustomerNotificationRead,
+  sendTestWebPush,
   updateCustomerNotificationPreferences,
 } from "../lib/notificationApi";
+import {
+  disableBrowserWebPush,
+  enableBrowserWebPush,
+  getActiveBrowserPushSubscription,
+  isWebPushBrowserSupported,
+} from "../lib/pushNotifications";
 import type { CustomerNotificationsResponse, NotificationEventType } from "../types/notifications";
 
 function getEventMeta(eventType: NotificationEventType) {
@@ -126,7 +135,7 @@ export default function NotificationsPage() {
   const handleToggleWhatsapp = async (nextVal: boolean) => {
     setSavingPref(true);
     try {
-      const res = await updateCustomerNotificationPreferences(nextVal);
+      const res = await updateCustomerNotificationPreferences({ whatsappOptIn: nextVal });
       toast.success(res.message);
       setData((prev) => (prev ? { ...prev, preferences: res.preferences } : prev));
     } catch (err: unknown) {
@@ -135,6 +144,57 @@ export default function NotificationsPage() {
       );
     } finally {
       setSavingPref(false);
+    }
+  };
+
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const pushSupported = isWebPushBrowserSupported();
+
+  useEffect(() => {
+    if (!pushSupported) return;
+    void getActiveBrowserPushSubscription().then((sub) => {
+      setPushSubscribed(Boolean(sub));
+    });
+  }, [pushSupported]);
+
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await enableBrowserWebPush();
+      setPushSubscribed(res.subscribed);
+      toast.success(res.message);
+      await loadNotifications();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not enable Web Push.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleDisablePush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await disableBrowserWebPush();
+      setPushSubscribed(false);
+      toast.info(res.message);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not disable Web Push.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendTestPush = async () => {
+    setTestingPush(true);
+    try {
+      const res = await sendTestWebPush();
+      toast.success(res.message);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not send test notification.");
+    } finally {
+      setTestingPush(false);
     }
   };
 
@@ -189,6 +249,70 @@ export default function NotificationsPage() {
                       ? "WhatsApp gateway connected"
                       : "WhatsApp ready when approved provider is enabled"}
                   </div>
+                </div>
+
+                {/* PWA Web Push Notifications */}
+                <div className="rounded-2xl border border-forest/15 bg-oat/50 p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="flex items-center gap-1.5 font-bold text-ink">
+                        <BellRing className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+                        PWA Web Push Alerts
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-ink-muted">
+                        Get instant order status &amp; fresh batch alerts on this phone or browser
+                        even when the tab is closed.
+                      </p>
+                    </div>
+                  </div>
+
+                  {!pushSupported ? (
+                    <p className="mt-2 text-[11px] font-medium text-amber-800">
+                      Install Akshav Cafe to your Home Screen or open in a supported browser to
+                      enable push alerts.
+                    </p>
+                  ) : !data?.channels.pushConfigured ? (
+                    <p className="mt-2 text-[11px] font-medium text-ink-muted">
+                      Standby: server VAPID keys not configured yet.
+                    </p>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {pushSubscribed ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            loading={testingPush}
+                            leftIcon={<Send className="h-3.5 w-3.5" />}
+                            onClick={() => void handleSendTestPush()}
+                          >
+                            Test Push
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            loading={pushBusy}
+                            onClick={() => void handleDisablePush()}
+                          >
+                            Disable
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="primary"
+                          loading={pushBusy}
+                          leftIcon={<BellRing className="h-3.5 w-3.5" />}
+                          onClick={() => void handleEnablePush()}
+                        >
+                          Enable Push Alerts
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </section>

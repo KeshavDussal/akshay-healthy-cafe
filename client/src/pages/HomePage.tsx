@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import BatchSlotBanner from "../components/BatchSlotBanner";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import { BrandLoader, Button, Container, ErrorState, SkeletonCard } from "../components/ui";
@@ -260,6 +261,8 @@ export default function HomePage() {
               <span className="font-medium text-emerald-800">
                 Available ({data?.deliveryConfig?.estimatedDeliveryMins ?? "30–40 mins"} ETA)
               </span>
+
+              <BatchSlotBanner config={data?.deliveryConfig} variant="pill" />
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-muted sm:text-sm">

@@ -1,4 +1,4 @@
-export type NotificationChannel = "IN_APP" | "WHATSAPP" | "EMAIL" | "SMS";
+export type NotificationChannel = "IN_APP" | "WHATSAPP" | "EMAIL" | "SMS" | "PUSH";
 
 export type NotificationAudience = "CUSTOMER" | "ADMIN";
 
@@ -47,11 +47,19 @@ export interface CustomerNotificationsResponse {
   };
   preferences: {
     whatsappOptIn: boolean;
+    pushOptIn?: boolean;
   };
   channels: {
     inApp: boolean;
     whatsappConfigured: boolean;
+    pushConfigured?: boolean;
   };
+}
+
+export interface PushConfigResponse {
+  configured: boolean;
+  publicKey: string | null;
+  activeDeviceCount: number;
 }
 
 export interface AdminAlertItem {

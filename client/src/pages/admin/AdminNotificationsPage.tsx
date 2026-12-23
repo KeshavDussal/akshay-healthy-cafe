@@ -1,24 +1,33 @@
 import {
   Bell,
+  BellRing,
   CheckCheck,
   CheckCircle2,
   Clock,
   MessageSquare,
   RefreshCw,
+  Send,
   ShieldCheck,
   ShoppingBag,
   XCircle,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ADMIN_NOTIFICATIONS_EVENT } from "../../components/AdminLayout";
-import { Button, Container, EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { Button, Container, EmptyState, ErrorState, Input, Skeleton } from "../../components/ui";
 import { useToast } from "../../hooks/useToast";
 import {
+  broadcastAdminWebPush,
   fetchAdminNotifications,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
 } from "../../lib/notificationApi";
+import {
+  disableBrowserWebPush,
+  enableBrowserWebPush,
+  getActiveBrowserPushSubscription,
+  isWebPushBrowserSupported,
+} from "../../lib/pushNotifications";
 import type {
   AdminNotificationsOverviewResponse,
   NotificationDeliveryStatus,
@@ -41,6 +50,64 @@ export default function AdminNotificationsPage() {
   const [channelFilter, setChannelFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [markingAll, setMarkingAll] = useState(false);
+
+  const [adminPushSubscribed, setAdminPushSubscribed] = useState(false);
+  const [adminPushBusy, setAdminPushBusy] = useState(false);
+  const [broadcastTitle, setBroadcastTitle] = useState("");
+  const [broadcastMessage, setBroadcastMessage] = useState("");
+  const [broadcastUrl, setBroadcastUrl] = useState("/menu");
+  const [broadcasting, setBroadcasting] = useState(false);
+  const pushSupported = isWebPushBrowserSupported();
+
+  useEffect(() => {
+    if (!pushSupported) return;
+    void getActiveBrowserPushSubscription().then((sub) => {
+      setAdminPushSubscribed(Boolean(sub));
+    });
+  }, [pushSupported]);
+
+  const handleAdminPushToggle = async () => {
+    setAdminPushBusy(true);
+    try {
+      if (adminPushSubscribed) {
+        const res = await disableBrowserWebPush();
+        setAdminPushSubscribed(false);
+        toast.info(res.message);
+      } else {
+        const res = await enableBrowserWebPush();
+        setAdminPushSubscribed(true);
+        toast.success("This admin device will now receive new order Web Push alerts.");
+        void res;
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not update admin push setting.");
+    } finally {
+      setAdminPushBusy(false);
+    }
+  };
+
+  const handleBroadcastSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (broadcastTitle.trim().length < 3 || broadcastMessage.trim().length < 5) {
+      toast.error("Please enter both a clear title and message for the broadcast.");
+      return;
+    }
+    setBroadcasting(true);
+    try {
+      const res = await broadcastAdminWebPush({
+        title: broadcastTitle.trim(),
+        message: broadcastMessage.trim(),
+        url: broadcastUrl.trim() || "/menu",
+      });
+      toast.success(res.message);
+      setBroadcastTitle("");
+      setBroadcastMessage("");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not send push broadcast.");
+    } finally {
+      setBroadcasting(false);
+    }
+  };
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -147,7 +214,7 @@ export default function AdminNotificationsPage() {
         {!loading && !error && data && (
           <div className="mt-8 space-y-8">
             {/* Registered Notification Providers (Sanitized Status Only) */}
-            <section className="grid gap-4 md:grid-cols-2">
+            <section className="grid gap-4 md:grid-cols-3">
               {data.providers.map((provider) => (
                 <div
                   key={provider.channel}
@@ -158,6 +225,8 @@ export default function AdminNotificationsPage() {
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest/10 text-forest">
                         {provider.channel === "WHATSAPP" ? (
                           <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                        ) : provider.channel === "PUSH" ? (
+                          <BellRing className="h-5 w-5" aria-hidden="true" />
                         ) : (
                           <Bell className="h-5 w-5" aria-hidden="true" />
                         )}
@@ -166,7 +235,9 @@ export default function AdminNotificationsPage() {
                         <h3 className="font-display text-lg font-bold text-ink">
                           {provider.channel === "IN_APP"
                             ? "In-App Notifications"
-                            : "WhatsApp Integration"}
+                            : provider.channel === "PUSH"
+                              ? "PWA Web Push"
+                              : "WhatsApp Integration"}
                         </h3>
                         <p className="font-mono text-[11px] font-semibold text-ink-muted">
                           {provider.providerKey} · {provider.mode}
@@ -191,12 +262,84 @@ export default function AdminNotificationsPage() {
                   </div>
 
                   <p className="mt-3 text-xs text-ink-muted">{provider.description}</p>
-                  <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-forest">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    Provider credentials stay strictly server-side
-                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      Provider credentials stay strictly server-side
+                    </p>
+                    {provider.channel === "PUSH" && provider.configured && pushSupported && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={adminPushSubscribed ? "outline" : "primary"}
+                        loading={adminPushBusy}
+                        onClick={() => void handleAdminPushToggle()}
+                      >
+                        {adminPushSubscribed ? "Mute This Device" : "Enable Admin Push"}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
+            </section>
+
+            {/* Customer Web Push Broadcast */}
+            <section className="rounded-3xl border border-forest/15 bg-white p-6 shadow-sm sm:p-8">
+              <div className="border-b border-forest/10 pb-4">
+                <h3 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
+                  <Send className="h-5 w-5 text-terracotta" aria-hidden="true" />
+                  Send Customer PWA Push Broadcast
+                </h3>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Announce fresh morning avocado batches, seasonal Christmas offers, or limited
+                  snacks to subscribed customers.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleBroadcastSubmit(e)}
+                className="mt-4 grid gap-4 md:grid-cols-12"
+              >
+                <div className="md:col-span-4">
+                  <Input
+                    label="Notification Title"
+                    required
+                    maxLength={80}
+                    placeholder="Fresh Morning Batch Ready!"
+                    value={broadcastTitle}
+                    onChange={(e) => setBroadcastTitle(e.target.value)}
+                  />
+                </div>
+                <div className="md:col-span-5">
+                  <Input
+                    label="Message"
+                    required
+                    maxLength={220}
+                    placeholder="Hot zero-maida pizzas & avocado toast ready for Pune delivery."
+                    value={broadcastMessage}
+                    onChange={(e) => setBroadcastMessage(e.target.value)}
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <Input
+                    label="Tap Target Path"
+                    placeholder="/menu"
+                    value={broadcastUrl}
+                    onChange={(e) => setBroadcastUrl(e.target.value)}
+                  />
+                </div>
+                <div className="flex justify-end md:col-span-12">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    loading={broadcasting}
+                    leftIcon={<Send className="h-3.5 w-3.5" />}
+                  >
+                    Send Push Broadcast
+                  </Button>
+                </div>
+              </form>
             </section>
 
             {/* Admin New Order Alerts Queue */}

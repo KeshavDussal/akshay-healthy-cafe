@@ -103,6 +103,8 @@ model User {
   referralsMade         Referral[]               @relation("ReferrerRelation")
   referredBy            Referral?                @relation("RefereeRelation")
   notifications         CustomerNotification[]
+  pushSubscriptions     PushSubscription[]
+  orderReviews          OrderReview[]
   favorites             CustomerFavorite[]
   passwordResetTokens PasswordResetToken[]
   createdAt           DateTime             @default(now())
@@ -116,6 +118,7 @@ model CustomerProfile {
   dietPreference       DietType?
   deliveryInstructions String?
   whatsappOptIn        Boolean   @default(true)
+  pushOptIn            Boolean   @default(true)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 }
@@ -454,6 +457,7 @@ model Order {
   items                     OrderItem[]
   statusHistory             OrderStatusHistory[]
   notifications             CustomerNotification[]
+  review                    OrderReview?
   couponUsage               CouponUsage?
   partyOrderSource          PartyOrderRequest?
   placedAt                DateTime               @default(now())
@@ -1021,6 +1025,7 @@ enum NotificationChannel {
   WHATSAPP
   EMAIL
   SMS
+  PUSH
 }
 
 enum NotificationAudience {
@@ -1090,4 +1095,33 @@ model NotificationDeliveryLog {
   @@index([channel, status, createdAt])
   @@index([orderNumber])
   @@index([recipientUserId, createdAt])
+}
+
+model OrderReview {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, isActive])
 }

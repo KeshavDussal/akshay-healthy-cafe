@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import CustomerAccountHeader from "../components/CustomerAccountHeader";
 import DietBadge from "../components/DietBadge";
+import OrderRatingWidget from "../components/OrderRatingWidget";
 import OrderStatusStepper from "../components/OrderStatusStepper";
 import {
   Button,
@@ -450,6 +451,21 @@ export default function OrdersPage() {
                       </li>
                     ))}
                   </ul>
+
+                  {order.status === "DELIVERED" && (
+                    <div className="mt-3">
+                      <OrderRatingWidget
+                        compact
+                        orderNumber={order.orderNumber}
+                        initialReview={order.review}
+                        onRated={(review) =>
+                          setOrders((prev) =>
+                            prev.map((o) => (o.id === order.id ? { ...o, review } : o))
+                          )
+                        }
+                      />
+                    </div>
+                  )}
 
                   {/* Actions */}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">

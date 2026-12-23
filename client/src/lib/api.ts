@@ -1,4 +1,5 @@
 import type {
+  CartUpsellsResponse,
   CategorySummary,
   DietType,
   HomePayload,
@@ -118,4 +119,8 @@ export function validateProductSelection(
     `/products/${encodeURIComponent(slug)}/validate-selection`,
     payload
   );
+}
+
+export function fetchCartUpsells(): Promise<CartUpsellsResponse> {
+  return api.get<CartUpsellsResponse>("/cart-upsells");
 }

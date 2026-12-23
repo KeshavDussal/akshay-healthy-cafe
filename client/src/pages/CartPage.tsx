@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Clock,
   Minus,
   Plus,
@@ -9,8 +10,9 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  Truck,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DietBadge from "../components/DietBadge";
 import {
@@ -24,6 +26,8 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
+import { fetchCartUpsells } from "../lib/api";
+import type { CartUpsellsResponse, Product } from "../types/storefront";
 
 const MAX_QUANTITY = 20;
 
@@ -35,6 +39,7 @@ export default function CartPage() {
     mutating,
     error,
     refreshCart,
+    addItem,
     updateQuantity,
     removeItem,
     clearCart,
@@ -44,6 +49,35 @@ export default function CartPage() {
 
   const [busyItemKey, setBusyItemKey] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [upsells, setUpsells] = useState<CartUpsellsResponse | null>(null);
+  const [addingUpsellId, setAddingUpsellId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchCartUpsells()
+      .then(setUpsells)
+      .catch(() => undefined);
+  }, []);
+
+  const handleQuickAddUpsell = async (product: Product) => {
+    const defaultVariant =
+      product.variants.find((v) => v.isDefault && v.isAvailable) ??
+      product.variants.find((v) => v.isAvailable) ??
+      product.variants[0];
+    setAddingUpsellId(product.id);
+    try {
+      await addItem({
+        productId: product.id,
+        variantId: defaultVariant?.id ?? null,
+        addonIds: [],
+        quantity: 1,
+      });
+      toast.success(`${product.name} added to your cart.`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not add item.");
+    } finally {
+      setAddingUpsellId(null);
+    }
+  };
 
   const handleQuantityUpdate = async (key: string, nextQuantity: number) => {
     setBusyItemKey(key);
@@ -237,6 +271,165 @@ export default function CartPage() {
             </div>
           </div>
         )}
+
+        {/* Live Free-Delivery & Coupon Milestone Bar + Quick-Add Upsells */}
+        {(() => {
+          const freeThreshold = upsells?.delivery.freeDeliveryThreshold ?? 499;
+          const deliveryFee = upsells?.delivery.deliveryFee ?? 35;
+          const coupons = upsells?.activeCoupons ?? [];
+          const nextUnmetCoupon = coupons.find((c) => cart.subtotal < c.minOrderAmount) ?? null;
+          const bestUnlockedCoupon =
+            [...coupons].reverse().find((c) => cart.subtotal >= c.minOrderAmount) ?? null;
+
+          const activeTarget = nextUnmetCoupon
+            ? {
+                kind: "coupon" as const,
+                threshold: nextUnmetCoupon.minOrderAmount,
+                code: nextUnmetCoupon.code,
+                label:
+                  nextUnmetCoupon.discountType === "PERCENTAGE"
+                    ? `${nextUnmetCoupon.discountValue}% Off`
+                    : `₹${nextUnmetCoupon.discountValue} Off`,
+              }
+            : {
+                kind: "delivery" as const,
+                threshold: freeThreshold,
+                code: null,
+                label: `Free Delivery (save ₹${deliveryFee})`,
+              };
+
+          const remaining = Math.max(0, activeTarget.threshold - cart.subtotal);
+          const progressPct = Math.min(
+            100,
+            Math.round((cart.subtotal / Math.max(1, activeTarget.threshold)) * 100)
+          );
+          const freeDeliveryRemaining = Math.max(0, freeThreshold - cart.subtotal);
+
+          const inCartProductIds = new Set(cart.items.map((item) => item.productId));
+          const quickAdds = (upsells?.suggestions ?? [])
+            .filter((p) => !inCartProductIds.has(p.id) && p.isAvailable)
+            .slice(0, 4);
+
+          return (
+            <section
+              aria-label="Unlock free delivery and coupon rewards"
+              className="mt-6 rounded-2xl border border-forest/15 bg-white p-4 shadow-sm sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                  {freeDeliveryRemaining === 0 ? (
+                    <>
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0 text-emerald-700"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Free Delivery unlocked!
+                        {bestUnlockedCoupon
+                          ? ` Coupon ${bestUnlockedCoupon.code} also ready at checkout.`
+                          : ""}
+                      </span>
+                    </>
+                  ) : remaining > 0 && activeTarget.kind === "coupon" ? (
+                    <>
+                      <Sparkles className="h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
+                      <span>
+                        Add <strong className="text-terracotta">₹{remaining}</strong> more to unlock{" "}
+                        <strong className="font-mono text-forest">{activeTarget.code}</strong> (
+                        {activeTarget.label})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Truck className="h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
+                      <span>
+                        Add <strong className="text-terracotta">₹{freeDeliveryRemaining}</strong>{" "}
+                        more to unlock <strong>Free Delivery (₹{freeThreshold})</strong>
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {activeTarget.kind === "coupon" && freeDeliveryRemaining > 0 && (
+                  <span className="text-xs font-medium text-ink-muted">
+                    Free delivery at ₹{freeThreshold}
+                  </span>
+                )}
+              </div>
+
+              <div
+                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-oat-warm"
+                role="progressbar"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    freeDeliveryRemaining === 0
+                      ? "bg-emerald-600"
+                      : "bg-gradient-to-r from-forest via-terracotta to-terracotta"
+                  }`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+
+              {quickAdds.length > 0 && (
+                <div className="mt-4 border-t border-forest/10 pt-3.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                    1-Tap Quick Add · Complete Your Healthy Meal
+                  </p>
+                  <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {quickAdds.map((sug) => {
+                      const defVar =
+                        sug.variants.find((v) => v.isDefault && v.isAvailable) ??
+                        sug.variants.find((v) => v.isAvailable) ??
+                        sug.variants[0];
+                      const price =
+                        defVar?.discountedPrice ??
+                        defVar?.price ??
+                        sug.discountedPrice ??
+                        sug.basePrice;
+                      const isAdding = addingUpsellId === sug.id;
+
+                      return (
+                        <div
+                          key={sug.id}
+                          className="flex items-center justify-between gap-2.5 rounded-xl border border-forest/10 bg-oat/55 p-2.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <img
+                              src={sug.imageUrl}
+                              alt={sug.name}
+                              className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-bold text-ink">{sug.name}</p>
+                              <p className="text-[11px] font-semibold text-forest">
+                                ₹{price}
+                                {defVar ? ` · ${defVar.label}` : ""}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={mutating || isAdding}
+                            onClick={() => void handleQuickAddUpsell(sug)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-forest px-2.5 py-1.5 text-[11px] font-bold text-oat transition hover:bg-forest-dark disabled:opacity-50"
+                          >
+                            <Plus className="h-3 w-3" aria-hidden="true" />
+                            {isAdding ? "..." : "Add"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
         {/* Main Grid: Items List + Summary */}
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">

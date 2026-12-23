@@ -59,6 +59,21 @@ const cancelOrderSchema = z.object({
     .optional(),
 });
 
+const rateOrderSchema = z.object({
+  rating: z.coerce
+    .number()
+    .int("Rating must be a whole number from 1 to 5.")
+    .min(1, "Minimum rating is 1 star.")
+    .max(5, "Maximum rating is 5 stars."),
+  comment: z
+    .union([
+      z.string().trim().max(300, "Review comment must be 300 characters or fewer."),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : null)),
+});
+
 export function generateOrderNumber(now = new Date()): string {
   const datePart = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -79,6 +94,13 @@ function enrichOrderForCustomer<
     fulfillmentType: string;
     estimatedDeliveryText?: string | null;
     internalNotes?: string | null;
+    review?: {
+      id: string;
+      rating: number;
+      comment: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+    } | null;
     statusHistory?: Array<{
       id: string;
       status: OrderStatus;
@@ -235,8 +257,40 @@ router.get(
     const config = normalizeDeliveryConfig(configRecord);
     const totalPages = Math.max(1, Math.ceil(totalItems / limit));
 
+    const reviewMap = new Map<
+      string,
+      { id: string; rating: number; comment: string | null; createdAt: Date; updatedAt: Date }
+    >();
+    const partialPrisma = prisma as Partial<typeof prisma>;
+    if (orders.length > 0 && typeof partialPrisma.orderReview?.findMany === "function") {
+      const reviews = await partialPrisma.orderReview
+        .findMany({
+          where: { orderId: { in: orders.map((o) => o.id) } },
+          select: {
+            id: true,
+            orderId: true,
+            rating: true,
+            comment: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        })
+        .catch(() => []);
+      for (const r of reviews) {
+        reviewMap.set(r.orderId, {
+          id: r.id,
+          rating: r.rating,
+          comment: r.comment,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+        });
+      }
+    }
+
     res.json({
-      items: orders.map((order) => enrichOrderForCustomer(order, config)),
+      items: orders.map((order) =>
+        enrichOrderForCustomer({ ...order, review: reviewMap.get(order.id) ?? null }, config)
+      ),
       pagination: {
         page,
         limit,
@@ -671,8 +725,19 @@ router.get(
     }
 
     const config = normalizeDeliveryConfig(configRecord);
+    const partialPrisma = prisma as Partial<typeof prisma>;
+    const review =
+      typeof partialPrisma.orderReview?.findUnique === "function"
+        ? await partialPrisma.orderReview
+            .findUnique({
+              where: { orderId: order.id },
+              select: { id: true, rating: true, comment: true, createdAt: true, updatedAt: true },
+            })
+            .catch(() => null)
+        : null;
+
     res.json({
-      order: enrichOrderForCustomer(order, config),
+      order: enrichOrderForCustomer({ ...order, review }, config),
     });
   })
 );
@@ -987,6 +1052,59 @@ router.post(
       skippedCount: skippedItems.length,
       skippedItems,
       cart: updatedCart,
+    });
+  })
+);
+
+// POST /api/orders/:orderNumber/rating — post-delivery 1-tap customer rating & optional feedback
+router.post(
+  "/:orderNumber/rating",
+  asyncHandler(async (req, res) => {
+    const userId = req.auth!.userId;
+    const orderNumber = String(req.params.orderNumber ?? "").trim();
+    const { rating, comment } = rateOrderSchema.parse(req.body ?? {});
+
+    const order = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: { id: true, userId: true, status: true, orderNumber: true },
+    });
+
+    if (!order) {
+      throw new AppError("Order not found.", 404);
+    }
+
+    if (order.userId !== userId) {
+      throw new AppError("Forbidden: you can only rate your own orders.", 403);
+    }
+
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new AppError("You can rate an order once it has been delivered.", 409);
+    }
+
+    const review = await prisma.orderReview.upsert({
+      where: { orderId: order.id },
+      update: {
+        rating,
+        ...(comment !== undefined ? { comment } : {}),
+      },
+      create: {
+        orderId: order.id,
+        userId,
+        rating,
+        comment: comment ?? null,
+      },
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    res.json({
+      message: `Thanks for rating order ${order.orderNumber} (${rating}★)!`,
+      review,
     });
   })
 );

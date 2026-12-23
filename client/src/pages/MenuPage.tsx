@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import BatchSlotBanner from "../components/BatchSlotBanner";
 import ProductCard from "../components/ProductCard";
 import SeoHead from "../components/SeoHead";
 import SwiggyMenuItemRow from "../components/SwiggyMenuItemRow";
@@ -291,6 +292,10 @@ export default function MenuPage() {
                 <span>· {kitchenConfig?.operatingHours ?? "7:30 AM – 10:30 PM Daily"}</span>
                 <span>· Zero Maida &amp; Freshly Made</span>
               </p>
+
+              <div className="mt-3 max-w-xl">
+                <BatchSlotBanner config={kitchenConfig} variant="inline" />
+              </div>
             </div>
 
             {!loading && !error && (

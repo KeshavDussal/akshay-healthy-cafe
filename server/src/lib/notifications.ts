@@ -8,8 +8,10 @@ import {
   PaymentStatus,
   Prisma,
   PrismaClient,
+  RoleCode,
 } from "@prisma/client";
 import { buildRenewalReminderCopy } from "./subscriptions.js";
+import { getVapidRuntimeConfig, sendWebPushMessage } from "./webPush.js";
 
 export type NotificationDbClient = PrismaClient | Prisma.TransactionClient;
 
@@ -49,6 +51,7 @@ export interface PublicNotificationProviderStatus {
 export interface NotificationProviderContext {
   db: NotificationDbClient;
   whatsappOptIn: boolean;
+  pushOptIn: boolean;
 }
 
 export interface NotificationProviderAdapter {
@@ -446,12 +449,154 @@ const whatsappNotificationProvider: NotificationProviderAdapter = {
 };
 
 // ----------------------------------------------------------------------------
+// Built-in Provider 3: PWA Web Push Provider (VAPID / RFC 8291)
+// ----------------------------------------------------------------------------
+
+function resolvePushDeepLink(payload: NotificationDispatchPayload): string {
+  if (payload.metadata && typeof payload.metadata.url === "string" && payload.metadata.url.trim()) {
+    return payload.metadata.url.trim();
+  }
+  if (payload.audience === NotificationAudience.ADMIN) {
+    return payload.orderNumber ? "/admin/orders" : "/admin/notifications";
+  }
+  if (payload.orderNumber) {
+    return `/orders/${encodeURIComponent(payload.orderNumber)}`;
+  }
+  if (payload.subscriptionId) {
+    return "/subscriptions";
+  }
+  return "/account/notifications";
+}
+
+const webPushNotificationProvider: NotificationProviderAdapter = {
+  channel: NotificationChannel.PUSH,
+  providerKey: "PWA_WEB_PUSH",
+  isConfigured() {
+    return getVapidRuntimeConfig().configured;
+  },
+  getPublicStatus() {
+    const cfg = getVapidRuntimeConfig();
+    return cfg.configured
+      ? {
+          channel: NotificationChannel.PUSH,
+          providerKey: "PWA_WEB_PUSH",
+          configured: true,
+          mode: "VAPID_WEBPUSH",
+          description: "PWA Web Push notifications active via server VAPID keys.",
+        }
+      : {
+          channel: NotificationChannel.PUSH,
+          providerKey: "PWA_WEB_PUSH_NOT_CONFIGURED",
+          configured: false,
+          mode: "STANDBY",
+          description:
+            "Standby: set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (npm --prefix server run vapid:generate) to enable live Web Push alerts.",
+        };
+  },
+  async send(payload, ctx) {
+    const cfg = getVapidRuntimeConfig();
+    if (!cfg.configured) {
+      return {
+        status: NotificationDeliveryStatus.SKIPPED,
+        providerKey: "PWA_WEB_PUSH_NOT_CONFIGURED",
+        errorMessage: "VAPID keys are not configured.",
+      };
+    }
+
+    if (payload.audience === NotificationAudience.CUSTOMER && !ctx.pushOptIn) {
+      return {
+        status: NotificationDeliveryStatus.SKIPPED,
+        providerKey: "PWA_WEB_PUSH",
+        errorMessage: "Customer opted out of Web Push notifications.",
+      };
+    }
+
+    const partialDb = ctx.db as Partial<PrismaClient>;
+    if (typeof partialDb.pushSubscription?.findMany !== "function") {
+      return {
+        status: NotificationDeliveryStatus.SKIPPED,
+        providerKey: "PWA_WEB_PUSH",
+        errorMessage: "Push subscription delegate unavailable.",
+      };
+    }
+
+    const subscriptions =
+      payload.audience === NotificationAudience.ADMIN
+        ? await partialDb.pushSubscription.findMany({
+            where: {
+              isActive: true,
+              user: { role: { code: RoleCode.ADMIN } },
+            },
+            select: { id: true, endpoint: true, p256dh: true, auth: true },
+          })
+        : payload.recipientUserId
+          ? await partialDb.pushSubscription.findMany({
+              where: {
+                userId: payload.recipientUserId,
+                isActive: true,
+              },
+              select: { id: true, endpoint: true, p256dh: true, auth: true },
+            })
+          : [];
+
+    if (subscriptions.length === 0) {
+      return {
+        status: NotificationDeliveryStatus.SKIPPED,
+        providerKey: "PWA_WEB_PUSH",
+        errorMessage: "No active Web Push subscriptions for recipient.",
+      };
+    }
+
+    const deepLink = resolvePushDeepLink(payload);
+    const results = await Promise.all(
+      subscriptions.map((sub) =>
+        sendWebPushMessage(sub, {
+          title: payload.title,
+          body: payload.message,
+          url: deepLink,
+          tag: payload.orderNumber
+            ? `akshav-order-${payload.orderNumber}`
+            : `akshav-${payload.eventType.toLowerCase()}`,
+        })
+      )
+    );
+
+    const goneIds = subscriptions.filter((_, idx) => results[idx]?.gone).map((sub) => sub.id);
+    if (goneIds.length > 0 && typeof partialDb.pushSubscription?.updateMany === "function") {
+      await partialDb.pushSubscription
+        .updateMany({
+          where: { id: { in: goneIds } },
+          data: { isActive: false },
+        })
+        .catch(() => undefined);
+    }
+
+    const sentCount = results.filter((r) => r.ok).length;
+    if (sentCount > 0) {
+      return {
+        status: NotificationDeliveryStatus.SENT,
+        providerKey: "PWA_WEB_PUSH",
+        externalMessageId: `push:${sentCount}/${subscriptions.length}`,
+      };
+    }
+
+    return {
+      status: NotificationDeliveryStatus.FAILED,
+      providerKey: "PWA_WEB_PUSH",
+      errorMessage:
+        results.find((r) => r.errorMessage)?.errorMessage ?? "Web Push delivery failed.",
+    };
+  },
+};
+
+// ----------------------------------------------------------------------------
 // Centralized Extensible Notification Service Registry
 // ----------------------------------------------------------------------------
 
 const providerRegistry = new Map<NotificationChannel, NotificationProviderAdapter>([
   [NotificationChannel.IN_APP, inAppNotificationProvider],
   [NotificationChannel.WHATSAPP, whatsappNotificationProvider],
+  [NotificationChannel.PUSH, webPushNotificationProvider],
 ]);
 
 /**
@@ -499,27 +644,31 @@ async function resolveCustomerContactContext(
   db: NotificationDbClient,
   recipientUserId?: string | null,
   providedPhone?: string | null
-): Promise<{ phone: string | null; whatsappOptIn: boolean }> {
+): Promise<{ phone: string | null; whatsappOptIn: boolean; pushOptIn: boolean }> {
   let phone = providedPhone ?? null;
   let whatsappOptIn = true;
+  let pushOptIn = true;
 
   const partialDb = db as Partial<PrismaClient>;
   // Skip extra lookups when running against lightweight mocked clients without notification logs
   const hasNotificationLogDelegate =
     typeof partialDb.notificationDeliveryLog?.create === "function";
   if (!recipientUserId || !hasNotificationLogDelegate) {
-    return { phone, whatsappOptIn };
+    return { phone, whatsappOptIn, pushOptIn };
   }
 
   if (typeof partialDb.customerProfile?.findUnique === "function") {
     const profile = await partialDb.customerProfile
       .findUnique({
         where: { userId: recipientUserId },
-        select: { whatsappOptIn: true },
+        select: { whatsappOptIn: true, pushOptIn: true },
       })
       .catch(() => null);
     if (profile && typeof profile.whatsappOptIn === "boolean") {
       whatsappOptIn = profile.whatsappOptIn;
+    }
+    if (profile && typeof profile.pushOptIn === "boolean") {
+      pushOptIn = profile.pushOptIn;
     }
   }
 
@@ -535,7 +684,7 @@ async function resolveCustomerContactContext(
     }
   }
 
-  return { phone, whatsappOptIn };
+  return { phone, whatsappOptIn, pushOptIn };
 }
 
 async function writeDeliveryLogSafe(
@@ -587,7 +736,12 @@ async function writeDeliveryLogSafe(
 export async function dispatchNotification(
   params: DispatchNotificationParams
 ): Promise<Array<{ channel: NotificationChannel; result: NotificationProviderResult }>> {
-  const channels = params.channels ?? [NotificationChannel.IN_APP, NotificationChannel.WHATSAPP];
+  const pushAdapter = providerRegistry.get(NotificationChannel.PUSH);
+  const channels = params.channels ?? [
+    NotificationChannel.IN_APP,
+    NotificationChannel.WHATSAPP,
+    ...(pushAdapter?.isConfigured() ? [NotificationChannel.PUSH] : []),
+  ];
 
   const contact =
     params.audience === NotificationAudience.CUSTOMER
@@ -596,7 +750,7 @@ export async function dispatchNotification(
           params.recipientUserId,
           params.recipientPhone
         )
-      : { phone: params.recipientPhone ?? null, whatsappOptIn: true };
+      : { phone: params.recipientPhone ?? null, whatsappOptIn: true, pushOptIn: true };
 
   const results: Array<{ channel: NotificationChannel; result: NotificationProviderResult }> = [];
 
@@ -635,6 +789,7 @@ export async function dispatchNotification(
     const result = await adapter.send(payload, {
       db: params.db,
       whatsappOptIn: contact.whatsappOptIn,
+      pushOptIn: contact.pushOptIn,
     });
 
     await writeDeliveryLogSafe(params.db, {
@@ -765,12 +920,16 @@ export async function dispatchAdminNewOrderNotification(
   const title = `New Order ${params.orderNumber} (₹${params.totalAmount})`;
   const message = `${params.customerName} placed a ${params.fulfillmentType} order (${params.paymentMethod}) worth ₹${params.totalAmount}.`;
 
-  // Always dispatch in-app admin alert
+  // Always dispatch in-app admin alert (+ Web Push when configured)
+  const pushAdapter = providerRegistry.get(NotificationChannel.PUSH);
   await dispatchNotification({
     db,
     eventType: NotificationEventType.ADMIN_NEW_ORDER,
     audience: NotificationAudience.ADMIN,
-    channels: [NotificationChannel.IN_APP],
+    channels: [
+      NotificationChannel.IN_APP,
+      ...(pushAdapter?.isConfigured() ? [NotificationChannel.PUSH] : []),
+    ],
     orderId: params.orderId,
     orderNumber: params.orderNumber,
     title,
@@ -917,4 +1076,69 @@ export async function dispatchSubscriptionRenewalReminderNotification(
   });
 
   return { title: copy.title, message: finalMessage };
+}
+
+export async function dispatchWebPushBroadcast(
+  db: NotificationDbClient,
+  params: { title: string; message: string; url?: string }
+): Promise<{
+  configured: boolean;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+}> {
+  const cfg = getVapidRuntimeConfig();
+  if (!cfg.configured) {
+    return { configured: false, recipientCount: 0, sentCount: 0, failedCount: 0 };
+  }
+
+  const partialDb = db as Partial<PrismaClient>;
+  if (typeof partialDb.pushSubscription?.findMany !== "function") {
+    return { configured: true, recipientCount: 0, sentCount: 0, failedCount: 0 };
+  }
+
+  const subscriptions = await partialDb.pushSubscription.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        { userId: null },
+        { user: { customerProfile: { is: { pushOptIn: true } } } },
+        { user: { customerProfile: { is: null } } },
+      ],
+    },
+    select: { id: true, endpoint: true, p256dh: true, auth: true },
+  });
+
+  if (subscriptions.length === 0) {
+    return { configured: true, recipientCount: 0, sentCount: 0, failedCount: 0 };
+  }
+
+  const results = await Promise.all(
+    subscriptions.map((sub) =>
+      sendWebPushMessage(sub, {
+        title: params.title,
+        body: params.message,
+        url: params.url || "/menu",
+        tag: "akshav-promo-broadcast",
+      })
+    )
+  );
+
+  const goneIds = subscriptions.filter((_, idx) => results[idx]?.gone).map((s) => s.id);
+  if (goneIds.length > 0 && typeof partialDb.pushSubscription?.updateMany === "function") {
+    await partialDb.pushSubscription
+      .updateMany({
+        where: { id: { in: goneIds } },
+        data: { isActive: false },
+      })
+      .catch(() => undefined);
+  }
+
+  const sentCount = results.filter((r) => r.ok).length;
+  return {
+    configured: true,
+    recipientCount: subscriptions.length,
+    sentCount,
+    failedCount: subscriptions.length - sentCount,
+  };
 }
