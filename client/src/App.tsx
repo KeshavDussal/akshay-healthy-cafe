@@ -4,6 +4,7 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import Footer from "./components/Footer";
 import MobileBottomNav from "./components/MobileBottomNav";
 import Navbar from "./components/Navbar";
+import PwaPrompt from "./components/PwaPrompt";
 import RouteProgressBar from "./components/RouteProgressBar";
 import SeoHead from "./components/SeoHead";
 import SplashScreen from "./components/SplashScreen";
@@ -105,6 +106,7 @@ export default function App() {
               <SplashScreen />
               <BrowserRouter>
                 <RouteProgressBar />
+                <PwaPrompt />
                 <Routes>
                   {/* Standalone Admin Login Window (no customer storefront UI) */}
                   <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -1,17 +1,62 @@
 {
-  "name": "Akshav Healthy Cafe",
+  "id": "/",
+  "name": "Akshav Healthy Cafe — Pune Cloud Kitchen",
   "short_name": "Akshav Cafe",
   "description": "Home-based healthy cloud kitchen in Pune serving zero-maida, zero-refined-sugar meals and smoothies.",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#FAF7F2",
   "theme_color": "#1E3A2F",
+  "categories": ["food", "health", "shopping"],
   "icons": [
+    {
+      "src": "/icons/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Browse Menu",
+      "short_name": "Menu",
+      "description": "Explore fresh zero-maida pizzas, toasts, salads, and smoothies",
+      "url": "/menu",
+      "icons": [{ "src": "/icons/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "My Cart",
+      "short_name": "Cart",
+      "description": "Review your cart and place an order",
+      "url": "/cart",
+      "icons": [{ "src": "/icons/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "My Orders",
+      "short_name": "Orders",
+      "description": "Track your live kitchen orders",
+      "url": "/orders",
+      "icons": [{ "src": "/icons/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
